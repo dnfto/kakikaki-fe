@@ -91,8 +91,6 @@ async function getFirebaseAccessToken(): Promise<string | null> {
 
 Deno.serve(async (req: Request) => {
 
-  console.log("AUTH HEADER:", req.headers.get("authorization"))
-
   if (req.method === 'OPTIONS') {
     return new Response('ok', {
       headers: {
@@ -104,6 +102,7 @@ Deno.serve(async (req: Request) => {
   }
 
   let payload: any = null
+  let claimedDiary: { id: string; userId: string; content: string } | null = null
 
   try {
     try {
@@ -217,7 +216,7 @@ Deno.serve(async (req: Request) => {
     const oldRecord = payload?.old_record
     const isRetryFailed = oldRecord?.feedback_status === 'failed'
 
-    if (record && record.feedback_status === 'pending' && record.content) {
+    if (record && record.feedback_status === 'pending' && typeof record.content === 'string') {
       const diary_id = record.id
       const content = record.content
       const user_id = record.user_id
@@ -225,36 +224,49 @@ Deno.serve(async (req: Request) => {
 
       const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
       const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      const webhookSecret = Deno.env.get('DIARY_WEBHOOK_SECRET')
+      const authorized = (supabaseKey && req.headers.get('authorization') === `Bearer ${supabaseKey}`) ||
+        (webhookSecret && req.headers.get('x-diary-webhook-secret') === webhookSecret)
+      if (!authorized) return new Response('Unauthorized', { status: 401 })
       const supabase = createClient(supabaseUrl, supabaseKey)
 
-      // 1. 유저의 기본 role 확인
-      const { data: userData } = await supabase
+      // Claim the current job before calling the model. Duplicate webhooks
+      // return successfully without writing results or charging quota twice.
+      const { data: claimed, error: claimError } = await supabase.from('diaries')
+        .update({ feedback_status: 'processing' })
+        .eq('id', diary_id)
+        .eq('user_id', user_id)
+        .eq('content', content)
+        .eq('feedback_status', 'pending')
+        .select('id')
+        .maybeSingle()
+      if (claimError) throw claimError
+      if (!claimed) return new Response('No pending diary to claim', { status: 200 })
+      claimedDiary = { id: diary_id, userId: user_id, content }
+
+      const { data: userData, error: userError } = await supabase
         .from('users')
         .select('role')
         .eq('id', user_id)
-        .maybeSingle()
-        
-      let isPremium = userData?.role === 'premium' || userData?.role === 'admin'
+        .single()
+      if (userError) throw userError
+      let isPremium = userData.role === 'admin' || userData.role === 'premium'
 
-      // 2. 만약 기본 role이 free라면, subscriptions 테이블 검사!
       if (!isPremium) {
-        const nowStr = new Date().toISOString()
-        const { data: subData } = await supabase
+        const { data: subData, error: subscriptionError } = await supabase
           .from('subscriptions')
           .select('id')
           .eq('user_id', user_id)
           .eq('status', 'active')
-          .gt('end_date', nowStr)
+          .gt('end_date', new Date().toISOString())
           .limit(1)
           .maybeSingle()
-
-        if (subData) {
-          isPremium = true
-        }
+        if (subscriptionError) throw subscriptionError
+        isPremium = subData != null
       }
 
       const maxChars = isPremium ? 1000 : 50
-      if (typeof content === 'string' && Array.from(content).length > maxChars) {
+      if (Array.from(content).length > maxChars) {
         throw new Error('글자 수 제한을 초과했습니다.')
       }
 
@@ -264,11 +276,12 @@ Deno.serve(async (req: Request) => {
       if (!isPremium && !isRetryFailed) {
         todayUtcStr = new Date().toISOString().split("T")[0]
 
-        const { data: statsData } = await supabase
+        const { data: statsData, error: statsError } = await supabase
           .from('user_stats')
           .select('daily_write_count, last_write_date')
           .eq('user_id', user_id)
           .maybeSingle();
+        if (statsError) throw statsError
         stats = statsData ?? null
 
         const lastUtcDay = stats?.last_write_date
@@ -282,7 +295,6 @@ Deno.serve(async (req: Request) => {
           throw new Error('무료 회원은 하루에 두 번만 작성할 수 있습니다.');
         }
       }
-      await supabase.from('diaries').update({ feedback_status: 'processing', user_id: user_id }).eq('id', diary_id)
 
       let correctionLanguage = '한국어';
       if (language_code === 'ja') correctionLanguage = '日本語';
@@ -590,14 +602,20 @@ const mergedGrammarList = grammarList.map(newGrammar => {
     }
   }
 }
-  await supabase.from('diaries').update({
+  const { data: completed, error: completionError } = await supabase.from('diaries').update({
     corrected_content: parsed.corrected_text,
     content_furigana: parsed.content_furigana,
     corrected_content_furigana: parsed.corrected_content_furigana,
     correction_notes: correctionNotes,
     feedback_status: 'completed',
-    user_id: user_id,
   }).eq('id', diary_id)
+    .eq('user_id', user_id)
+    .eq('content', content)
+    .eq('feedback_status', 'processing')
+    .select('id')
+    .maybeSingle()
+  if (completionError) throw completionError
+  if (!completed) return new Response('Diary is no longer processing', { status: 200 })
 
   if (!isPremium && todayUtcStr && !isRetryFailed) {
     const nowIso = new Date().toISOString()
@@ -682,14 +700,21 @@ return new Response("No-op: not a pending diary", { status: 200 })
 } catch (error: any) {
 console.error("Error caught in Edge Function:", error);
 try {
-  if (payload?.record?.id) {
+  if (claimedDiary) {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     const supabase = createClient(supabaseUrl, supabaseKey)
-    const userId = payload.record.user_id
-    const diaryId = payload.record.id
-
-    await supabase.from('diaries').update({ feedback_status: 'failed', user_id: userId }).eq('id', diaryId)
+    const { id: diaryId, userId, content } = claimedDiary
+    const { data: failed, error: failureError } = await supabase.from('diaries')
+      .update({ feedback_status: 'failed' })
+      .eq('id', diaryId)
+      .eq('user_id', userId)
+      .eq('content', content)
+      .eq('feedback_status', 'processing')
+      .select('id')
+      .maybeSingle()
+    if (failureError) throw failureError
+    if (!failed) return new Response('Diary is no longer processing', { status: 200 })
 
     // =========================================================================
     // 🚀 [복구] 분석 실패 푸시 알림 발송
