@@ -6,8 +6,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3"
 // @ts-ignore
 import {
   GoogleGenerativeAI,
-  HarmCategory,
-  HarmBlockThreshold,
 } from "https://esm.sh/@google/generative-ai@0.19.0"
 
 function base64UrlEncode(bytes: Uint8Array): string {
@@ -199,10 +197,10 @@ Deno.serve(async (req: Request) => {
     10. [STRICT LANGUAGE ISOLATION]: The fields "word", "reading", "ruby", and "example_jp" MUST consist of 100% pure Japanese characters ONLY (Kanji, Hiragana, Katakana, and standard Japanese punctuation). ABSOLUTELY NO non-Japanese characters (such as Korean Hangul, English alphabets, etc.) are allowed in these fields. (e.g., NEVER output a mixed word like "魅力적な", it MUST be strictly "魅力的な").`;
 
     const diaryModel = genAI.getGenerativeModel({
-      model: "gemini-flash-latest",
+      model: Deno.env.get('DIARY_GEMINI_MODEL') ?? 'gemini-flash-latest',
       systemInstruction: diarySystemInstruction,
       generationConfig: {
-        responseMimeType: "application/json",
+        responseMimeType: 'application/json',
         responseSchema: combinedSchema,
       },
     })
@@ -265,13 +263,15 @@ const stripCodeFence = (text: string) => text
     const out: any[] = [];
     for (const item of items) {
       if (!isValidRec(item)) continue;
-      const type = String(item.type ?? 'word').toLowerCase().trim();
+      const rawType = String(item.type ?? 'word').toLowerCase().trim();
+      const type = rawType.includes('grammar') || rawType.includes('文法') ||
+        rawType.includes('문형') ? 'grammar' : 'word';
       const word = String(item.word ?? '').toLowerCase().trim();
       if (!word) continue;
       const key = `${type}:${word}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push(item);
+      out.push({ ...item, type, word: String(item.word).trim() });
     }
     return out;
   };
@@ -288,6 +288,10 @@ const stripCodeFence = (text: string) => text
       const combinedResult = await diaryModel.generateContent(combinedPrompt);
       const combinedText = stripCodeFence(combinedResult.response.text().trim());
       parsed = JSON.parse(combinedText);
+      if (typeof parsed.corrected_text !== 'string' || !parsed.corrected_text.trim() ||
+          !Array.isArray(parsed.spelling_feedback)) {
+        throw new Error('Invalid diary correction response');
+      }
       break; // 성공 시 while 루프 정상 탈출
     } catch (error) {
       console.error(`[Attempt ${attempts}] Gemini 호출 또는 JSON 파싱 실패:`, error);
@@ -308,7 +312,7 @@ const stripCodeFence = (text: string) => text
   );
 
   let fallbackAttempts = 0;
-  while (recommendations.length < 5 && fallbackAttempts < 2) {
+  while (recommendations.length < 5 && fallbackAttempts < 1) {
     fallbackAttempts++;
     const need = 5 - recommendations.length;
     const existingWords = recommendations.map((r) => String(r.word ?? '').trim()).filter((w) => w);
@@ -350,12 +354,6 @@ Return ONLY a pure JSON array matching this exact structure:
 
   parsed.recommendations = recommendations;
 
-  await supabase.from('user_recommendations').delete().eq('diary_id', diary_id).eq('is_bookmarked', false)
-  await supabase.from('user_recommendations').update({ diary_id: null }).eq('diary_id', diary_id).eq('is_bookmarked', true)
-
- // 💡 여기서부터 Bulk Insert (가장 빠르고 안전한 로직)
-// 💡 1. 단어/문법 DB에 일괄 저장 (Bulk Upsert) - 기존 데이터 병합 로직 추가
-if (parsed.recommendations && parsed.recommendations.length > 0) {
   const vocabularyList: any[] = [];
   const grammarList: any[] = [];
 
@@ -388,8 +386,7 @@ if (parsed.recommendations && parsed.recommendations.length > 0) {
     return 'ETC';
   };
   for (const item of parsed.recommendations) {
-    const typeRaw = (item.type || 'word').toString().toLowerCase();
-    const isGrammar = typeRaw.includes('grammar') || typeRaw.includes('문法') || typeRaw.includes('문형');
+    const isGrammar = item.type === 'grammar';
     
     const newExample = {
       jp: item.example_jp || '',
@@ -422,136 +419,101 @@ if (parsed.recommendations && parsed.recommendations.length > 0) {
     }
   }
 
-  // 💡 1-1. 기존 데이터 일괄 조회 (병합을 위함)
   const newWords = vocabularyList.map(v => v.word);
   const newTitles = grammarList.map(g => g.title);
-
-  let existingVocabs: any[] = [];
-  let existingGrammars: any[] = [];
-
-  if (newWords.length > 0) {
-    const { data } = await supabase.from('vocabulary').select('id, word, examples').in('word', newWords);
-    existingVocabs = data || [];
+  const [vocab, grammar, pilot] = await Promise.all([
+    newWords.length ? supabase.from('vocabulary')
+      .select('word, reading, ruby, pos, meanings, examples, level').in('word', newWords) : { data: [] },
+    newTitles.length ? supabase.from('grammar')
+      .select('title, reading, ruby, meaning, examples, connection, level').in('title', newTitles) : { data: [] },
+    newWords.length ? supabase.from('dictionary_lookup_entries')
+      .select('word, reading, pos, entry').in('word', newWords) : { data: [] },
+  ]);
+  if (vocab.error || grammar.error || pilot.error) {
+    throw vocab.error ?? grammar.error ?? pilot.error;
   }
-  if (newTitles.length > 0) {
-    const { data } = await supabase.from('grammar').select('id, title, examples, connection').in('title', newTitles);
-    existingGrammars = data || [];
-  }
 
- // 💡 1-2. 기존 데이터와 병합 (Merge)
- const mergedVocabularyList = vocabularyList.map(newVocab => {
-  const existing = existingVocabs.find(v => v.word === newVocab.word);
-  if (existing) {
-    // 기존 예문에 새 예문 추가 (Append)
-    const mergedExamples = [...(existing.examples || []), ...newVocab.examples];
-    
-    // 🚨 수정됨: id를 명시하지 않고 예문만 덮어씌웁니다. 
-    // 배열 내 모든 객체의 형태를 동일하게 맞추기 위함입니다.
-    return { ...newVocab, examples: mergedExamples };
-  }
-  return newVocab;
-});
+  const wordsByName = new Map((vocab.data ?? []).map((row: any) => [row.word, row]));
+  const grammarByTitle = new Map((grammar.data ?? []).map((row: any) => [row.title, row]));
 
-const mergedGrammarList = grammarList.map(newGrammar => {
-  const existing = existingGrammars.find(g => g.title === newGrammar.title);
-  if (existing) {
-    // 기존 예문에 새 예문 추가 (Append)
-    const mergedExamples = Array.from(
-      new Map([...(existing.examples || []), ...newVocab.examples].map(e => [e.jp, e])).values()
-    );
-    
-    // 문법 connection 조건부 업데이트
-    const isConnectionEmpty = !existing.connection || existing.connection.trim() === '';
-    const finalConnection = isConnectionEmpty && newGrammar.connection 
-      ? newGrammar.connection 
-      : existing.connection;
-
-    // 🚨 수정됨: id를 명시하지 않고 속성만 덮어씌웁니다.
-    return { 
-      ...newGrammar, 
-      examples: mergedExamples, 
-      connection: finalConnection 
+  const hiragana = (reading: string) => reading?.normalize('NFKC')
+    .replace(/[ァ-ヶ]/g, char => String.fromCharCode(char.charCodeAt(0) - 0x60));
+  const examples = (...lists: any[][]) => {
+    const entries = new Map();
+    for (const example of lists.flat()) {
+      if (example?.jp && !entries.has(example.jp)) entries.set(example.jp, example);
+    }
+    return [...entries.values()];
+  };
+  const meanings = (existing: any, fallback: any) => {
+    if (Array.isArray(existing) && existing.length) return existing;
+    return {
+      ...fallback,
+      ...Object.fromEntries(Object.entries(existing ?? {}).filter(([, value]) => Boolean(value))),
     };
-  }
-  return newGrammar;
-});
+  };
 
-  // 💡 1-3. 병합된 최종 데이터로 Upsert 실행
-  let upsertedWords: any[] = [];
-  let upsertedGrammars: any[] = [];
+  const mergedWords = vocabularyList.map(candidate => {
+    const existing: any = wordsByName.get(candidate.word);
+    const reading = existing?.reading || candidate.reading;
+    const curated = (pilot.data ?? []).find((row: any) =>
+      row.word === candidate.word && row.reading === hiragana(reading) &&
+      (existing?.pos?.length ? existing.pos : candidate.pos).includes(row.pos)
+    )?.entry;
+    const pair = curated?.tatoeba;
+    const curatedExamples = pair ? [{
+      jp: pair.ja.text, ko: pair.ko.text, source: { name: 'Tatoeba', ...pair },
+    }] : [];
+    return {
+      ...candidate,
+      reading,
+      ruby: existing?.ruby || candidate.ruby,
+      pos: existing?.pos?.length ? existing.pos : candidate.pos,
+      level: existing?.level?.length ? existing.level : candidate.level,
+      meanings: meanings(existing?.meanings, {
+        ...candidate.meanings,
+        ...(curated ? { ko: curated.wiktionary.gloss } : {}),
+      }),
+      examples: examples(existing?.examples ?? [], curatedExamples, candidate.examples),
+    };
+  });
 
-  if (mergedVocabularyList.length > 0) {
-    const { data, error } = await supabase.from('vocabulary')
-      .upsert(mergedVocabularyList, { onConflict: 'word' })
-      .select('id, word');
-    if (error) throw new Error(`Vocab Upsert Error: ${error.message}`);
-    upsertedWords = data || [];
-  }
-  
-  if (mergedGrammarList.length > 0) {
-    const { data, error } = await supabase.from('grammar')
-      .upsert(mergedGrammarList, { onConflict: 'title' })
-      .select('id, title');
-    if (error) throw new Error(`Grammar Upsert Error: ${error.message}`);
-    upsertedGrammars = data || [];
-  }
+  const mergedGrammar = grammarList.map(candidate => {
+    const existing: any = grammarByTitle.get(candidate.title);
+    return {
+      ...candidate,
+      reading: existing?.reading || candidate.reading,
+      ruby: existing?.ruby || candidate.ruby,
+      level: existing?.level || candidate.level,
+      meaning: meanings(existing?.meaning, candidate.meaning),
+      connection: existing?.connection || candidate.connection,
+      examples: examples(existing?.examples ?? [], candidate.examples),
+    };
+  });
 
-  // 3. 유저 매핑
-  for (const item of parsed.recommendations) {
-    const typeRaw = (item.type || 'word').toString().toLowerCase();
-    const isGrammar = typeRaw.includes('grammar') || typeRaw.includes('문法') || typeRaw.includes('문형');
-    const normalizedType = isGrammar ? 'grammar' : 'word';
+  const [wordSave, grammarSave] = await Promise.all([
+    mergedWords.length ? supabase.from('vocabulary')
+      .upsert(mergedWords, { onConflict: 'word' }).select('id') : { data: [] },
+    mergedGrammar.length ? supabase.from('grammar')
+      .upsert(mergedGrammar, { onConflict: 'title' }).select('id') : { data: [] },
+  ]);
+  if (wordSave.error || grammarSave.error) throw wordSave.error ?? grammarSave.error;
 
-    let wordId = null;
-    let grammarId = null;
-
-    if (normalizedType === 'word') {
-      const matched = upsertedWords.find(w => w.word === item.word);
-      if (matched) wordId = matched.id;
-    } else {
-      const matched = upsertedGrammars.find(g => g.title === item.word);
-      if (matched) grammarId = matched.id;
-    }
-
-    if (wordId || grammarId) {
-      let query = supabase.from('user_recommendations').select('id, is_bookmarked').eq('user_id', user_id).eq('item_type', normalizedType);
-      if (wordId) query = query.eq('word_id', wordId);
-      if (grammarId) query = query.eq('grammar_id', grammarId);
-      
-      const { data: existingRec, error: selectErr } = await query.limit(1).maybeSingle();
-      if (selectErr) throw selectErr;
-
-      if (existingRec) {
-        const { error: updateErr } = await supabase.from('user_recommendations').update({ diary_id: diary_id }).eq('id', existingRec.id);
-        if (updateErr) throw updateErr;
-      } else {
-        const { error: insertErr } = await supabase.from('user_recommendations').insert({
-          user_id: user_id,
-          diary_id: diary_id,
-          item_type: normalizedType,
-          word_id: wordId,
-          grammar_id: grammarId,
-          is_bookmarked: false
-        });
-        if (insertErr) throw insertErr;
-      }
-    }
-  }
-}
-  const { data: completed, error: completionError } = await supabase.from('diaries').update({
-    corrected_content: parsed.corrected_text,
-    content_furigana: parsed.content_furigana,
-    corrected_content_furigana: parsed.corrected_content_furigana,
-    correction_notes: correctionNotes,
-    feedback_status: 'completed',
-  }).eq('id', diary_id)
-    .eq('user_id', user_id)
-    .eq('content', content)
-    .eq('feedback_status', 'processing')
-    .select('id')
-    .maybeSingle()
-  if (completionError) throw completionError
-  if (!completed) return new Response('Diary is no longer processing', { status: 200 })
+  const { data: completed, error: completionError } = await supabase.rpc(
+    'complete_diary_analysis', {
+      p_diary_id: diary_id,
+      p_user_id: user_id,
+      p_content: content,
+      p_corrected: parsed.corrected_text,
+      p_original_furigana: parsed.content_furigana ?? '',
+      p_corrected_furigana: parsed.corrected_content_furigana ?? '',
+      p_notes: correctionNotes,
+      p_word_ids: (wordSave.data ?? []).map((row: any) => row.id),
+      p_grammar_ids: (grammarSave.data ?? []).map((row: any) => row.id),
+    },
+  );
+  if (completionError) throw completionError;
+  if (!completed) return new Response('Diary is no longer processing', { status: 200 });
 
   // =========================================================================
   // 분석 완료 푸시 알림 발송 (FCM HTTP v1)
