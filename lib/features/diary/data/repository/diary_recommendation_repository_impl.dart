@@ -77,7 +77,7 @@ class DiaryRecommendationRepositoryImpl extends BaseRepository
                   : null,
               pos: PartOfSpeech.etc,
               meaningTranslated: _extractLocalizedMeaning(item['meaning']),
-              connection: '',
+              connection: (item['connection'] ?? '').toString(),
               exampleJp: (firstExample['jp'] ?? '').toString(),
               exampleTranslated: (firstExample['ko'] ?? '').toString(),
               exampleEn: (firstExample['en'] ?? '').toString(),

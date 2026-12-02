@@ -11,9 +11,7 @@ import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
 import 'package:kakikaki/app/constants/notification.dart';
 import 'package:kakikaki/app/router/router.dart';
 import 'package:kakikaki/app/service/analytics_service.dart';
-import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
-import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
-import 'package:kakikaki/features/diary/domain/model/spelling_feedback_item.dart';
+import 'package:kakikaki/features/diary/domain/usecase/get_diary_feedback_usecase.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide User, LocalStorage;
 import 'package:kakikaki/app/enums/auth_enums.dart';
 import 'package:kakikaki/app/service/auth_service.dart';
@@ -171,7 +169,7 @@ class App extends StatelessWidget {
         retries++;
       }
 
-      if (context == null) {
+      if (context == null || !context.mounted) {
         Log.e('🚨 [푸시 에러] 화면(context)이 준비되지 않아 이동을 취소합니다.');
         return;
       }
@@ -182,7 +180,7 @@ class App extends StatelessWidget {
           type == NotificationConstants.diaryFeedbackFailed) {
         if (diaryId != null) {
           Log.i('🚀 [푸시 라우팅] 일기 상세 정보 조회 시작!');
-          _fetchDiaryAndNavigate(context, diaryId);
+          await _fetchDiaryAndNavigate(context, diaryId);
         }
       }
     }
@@ -192,49 +190,9 @@ class App extends StatelessWidget {
   static Future<void> _fetchDiaryAndNavigate(
       BuildContext context, String diaryId) async {
     try {
-      Log.i('⏳ [푸시 라우팅] 데이터 fetching 시작...');
-      final client = SupabaseUtils.getClientOrNull();
-      if (client == null) throw Exception("Supabase client is null");
-
-      // 1. 일기 본문 정보 가져오기
-      final diaryData =
-          await client.from('diaries').select().eq('id', diaryId).single();
-
-      // 2. 추천 정보 조인해서 가져오기
-      final List<dynamic> recData = await client
-          .from('user_recommendations')
-          .select('*, word:word_id(*), grammar:grammar_id(*)')
-          .eq('diary_id', diaryId);
-
-      Log.i('✅ [푸시 라우팅] DB 조회 성공! 객체 조립 시작...');
-
-      // 3. 🚨 [핵심] 수동 객체 생성 (Null 에러 방지)
-      final result = DiaryFeedbackResult(
-        diaryId: diaryData['id']?.toString() ?? '',
-        date: DateTime.tryParse(diaryData['created_at']?.toString() ?? '') ??
-            DateTime.now(),
-        originalText: diaryData['content']?.toString() ?? '',
-        correctedText: diaryData['corrected_content']?.toString() ?? '',
-        contentFurigana: diaryData['content_furigana']?.toString() ?? '',
-        correctedContentFurigana:
-            diaryData['corrected_content_furigana']?.toString() ?? '',
-        // 교정 노트 리스트 변환
-        spellingFeedback: (diaryData['correction_notes'] as List? ?? [])
-            .map((e) =>
-                SpellingFeedbackItem.fromJson(Map<String, dynamic>.from(e)))
-            .toList(),
-        // 추천 리스트 변환 (방금 만든 수동 헬퍼 사용)
-        recommendations: recData
-            .map((e) => DiaryRecommendationItem.fromJoinedData(
-                Map<String, dynamic>.from(e)))
-            .toList(),
-      );
-
-      Log.i('✅ [푸시 라우팅] 객체 조립 완료! 페이지로 이동합니다.');
-
-      if (context.mounted) {
-        // extra로 조립된 result 객체를 통째로 넘깁니다.
-        context.push('/diary/feedback?fromHome=true', extra: result);
+      final response = await getIt<GetDiaryFeedbackUseCase>()(diaryId);
+      if (context.mounted && response.result != null) {
+        context.push('/diary/feedback?fromHome=true', extra: response.result);
       }
     } catch (e, stackTrace) {
       Log.e('🚨 [푸시 이동 실패] 에러: $e');
@@ -267,16 +225,6 @@ class App extends StatelessWidget {
 
     Bloc.observer = GlobalBlocObserver();
 
-// 1. [앱이 완전히 꺼진 상태]에서 알림을 누르고 들어왔을 때
-    final RemoteMessage? initialMessage =
-        await FirebaseMessaging.instance.getInitialMessage();
-    if (initialMessage != null) {
-      _handleNotificationClick(initialMessage);
-    }
-
-    // 2. [앱이 백그라운드에 있는 상태]에서 알림을 누르고 들어왔을 때
-    FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationClick);
-
     await Hive.initFlutter();
     Hive.registerAdapter<GlobalState>(GlobalStateAdapter());
     Hive.registerAdapter<SocialType>(SocialTypeAdapter());
@@ -291,6 +239,14 @@ class App extends StatelessWidget {
       DiaryFeedbackRealtimeNotificationService.instance.start(
         messengerKey: rootScaffoldMessengerKey,
       );
+      FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationClick);
+      final initialMessage =
+          await FirebaseMessaging.instance.getInitialMessage();
+      if (initialMessage != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(_handleNotificationClick(initialMessage));
+        });
+      }
     } catch (e, stackTrace) {
       await ErrorReporter.report(
         e,

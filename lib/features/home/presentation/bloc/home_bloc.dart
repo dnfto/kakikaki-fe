@@ -5,13 +5,11 @@ import 'package:injectable/injectable.dart';
 import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/core/base/base.dart';
 import 'package:kakikaki/core/config/injector.dart';
-import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 import 'package:kakikaki/features/diary/domain/usecase/get_diary_feedback_usecase.dart';
 import 'package:kakikaki/l10n/app_localizations.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 part 'home_bloc.freezed.dart';
 part 'home_event.dart';
@@ -41,11 +39,11 @@ class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
   final GetDiaryFeedbackUseCase _getDiaryFeedbackUseCase;
 
   static const _writtenDatesCacheDuration = Duration(minutes: 5);
-  RealtimeChannel? _homeDiaryChannel;
+  StreamSubscription<DiaryListItem?>? _diaryUpdates;
 
   @override
-  Future<void> close() {
-    _homeDiaryChannel?.unsubscribe();
+  Future<void> close() async {
+    await _diaryUpdates?.cancel();
     return super.close();
   }
 
@@ -53,29 +51,11 @@ class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
     final writtenDates = await _loadWrittenDates(emit);
     emit(state.copyWith(writtenDates: writtenDates));
 
-    // 웹소켓 통신
-    final client = SupabaseUtils.getClientOrNull();
-    final userId = _resolveUserId();
-    if (client != null && userId != null) {
-      _homeDiaryChannel?.unsubscribe();
-      _homeDiaryChannel = client
-          .channel('public:diaries_home')
-          .onPostgresChanges(
-            event: PostgresChangeEvent.update,
-            schema: 'public',
-            table: 'diaries',
-            filter: PostgresChangeFilter(
-                type: PostgresChangeFilterType.eq,
-                column: 'user_id',
-                value: userId),
-            callback: (payload) {
-              if (!isClosed) {
-                add(const HomeEvent.refreshDiary());
-              }
-            },
-          )
-          .subscribe();
-    }
+    await _diaryUpdates?.cancel();
+    if (_resolveUserId() == null || isClosed) return;
+    _diaryUpdates = _diaryRepository.watchUpdates().listen((_) {
+      if (!isClosed) add(const HomeEvent.refreshDiary());
+    });
   }
 
   Future<Set<DateTime>> _loadWrittenDates(Emitter<HomeState> emit,
@@ -110,8 +90,7 @@ class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
   }
 
   String? _resolveUserId() {
-    return getIt<GlobalBloc>().state.user?.id ??
-        SupabaseUtils.getClientOrNull()?.auth.currentUser?.id;
+    return _diaryRepository.currentUserId;
   }
 
   void _onDateChanged(HomeDateChanged event, Emitter<HomeState> emit) {
@@ -172,6 +151,8 @@ class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
   }
 
   void _onResetOnLogout(HomeResetOnLogout event, Emitter<HomeState> emit) {
+    unawaited(_diaryUpdates?.cancel());
+    _diaryUpdates = null;
     emit(HomeState.initial());
   }
 
@@ -185,24 +166,11 @@ class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
       return;
     }
 
-    final isProcessing = diaryData.feedbackStatus == 'pending' ||
-        diaryData.feedbackStatus == 'processing' ||
-        (diaryData.feedbackStatus == null &&
-            diaryData.content.isNotEmpty &&
-            (diaryData.correctedContent ?? '').isEmpty);
-
-    if (isProcessing) {
-      addToastMessage(lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
-          .home_ai_analyzing_toast);
-      return;
-    }
-
     await runBlocCatching(
       handleLoading: false,
       handleToast: true,
       doOnEventStart: () => emit(state.copyWith(isLoadingFeedback: true)),
-      action: () async =>
-          await _getDiaryFeedbackUseCase.call(diaryData.toJson()),
+      action: () async => await _getDiaryFeedbackUseCase(diaryData.id),
       doOnSuccess: (response) {
         if (response.status == FeedbackProcessStatus.processing) {
           addToastMessage(

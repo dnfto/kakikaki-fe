@@ -58,7 +58,8 @@ class DiaryRecommendationRemoteDataSource {
       if (grammarIds.isNotEmpty)
         client
             .from('grammar')
-            .select('id, title, reading, ruby, level, meaning, examples')
+            .select(
+                'id, title, reading, ruby, level, meaning, connection, examples')
             .inFilter('id', grammarIds)
             .then((response) {
           for (final item in (response as List).cast<Map<String, dynamic>>()) {

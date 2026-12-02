@@ -12,6 +12,7 @@ class DiaryFeedbackResult with _$DiaryFeedbackResult {
     required DateTime date,
     required String originalText,
     required String correctedText,
+    @Default(false) bool analysisFailed,
     @Default('') String contentFurigana,
     @Default('') String correctedContentFurigana,
     required List<SpellingFeedbackItem> spellingFeedback,

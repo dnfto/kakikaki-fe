@@ -1,4 +1,5 @@
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 
 /// 일기 CRUD 관련 Repository 인터페이스
 abstract class DiaryRepository {
@@ -17,9 +18,18 @@ abstract class DiaryRepository {
     required String userId,
   });
 
-  /// 일기 수정
-  Future<void> updateDiary({
-    required String diaryId,
-    required String newContent,
+  String? get currentUserId;
+
+  Future<List<DiaryListItem>> getDiaries({required String userId});
+
+  Future<DiaryListItem> getDiary(String diaryId);
+
+  Future<String> submitForFeedback(
+    DiaryWritePayload payload, {
+    required String languageCode,
   });
+
+  /// Emits null when the subscription is ready so consumers can reconcile
+  /// changes that happened before Realtime connected.
+  Stream<DiaryListItem?> watchUpdates({String? diaryId});
 }

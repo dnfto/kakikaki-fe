@@ -1,0 +1,67 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
+import 'package:kakikaki/features/diary/domain/repository/diary_recommendation_repository.dart';
+import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
+import 'package:kakikaki/features/diary/domain/usecase/build_diary_feedback_result_usecase.dart';
+import 'package:kakikaki/features/diary/domain/usecase/get_diary_feedback_usecase.dart';
+
+void main() {
+  test('feedback reads the latest diary state on each request', () async {
+    final diaryRepository = _DiaryRepository();
+    final recommendations = _Recommendations();
+    final getFeedback = GetDiaryFeedbackUseCase(
+      BuildDiaryFeedbackResultUseCase(recommendations),
+      diaryRepository,
+    );
+
+    final pending = await getFeedback('diary');
+    expect(pending.status, FeedbackProcessStatus.processing);
+    expect(pending.result, isNull);
+    expect(recommendations.reads, 0);
+
+    diaryRepository.diary = diaryRepository.diary.copyWith(
+      feedbackStatus: 'completed',
+      correctedContent: '今日は暑かった。',
+    );
+    final completed = await getFeedback('diary');
+    expect(completed.status, FeedbackProcessStatus.completed);
+    expect(completed.result?.correctedText, '今日は暑かった。');
+    expect(completed.result?.analysisFailed, false);
+    expect(recommendations.reads, 1);
+
+    diaryRepository.diary = diaryRepository.diary.copyWith(
+      feedbackStatus: 'failed',
+      correctedContent: null,
+    );
+    final failed = await getFeedback('diary');
+    expect(failed.status, FeedbackProcessStatus.failed);
+    expect(failed.result?.correctedText, diaryRepository.diary.content);
+    expect(failed.result?.analysisFailed, true);
+    expect(recommendations.reads, 1);
+  });
+}
+
+class _DiaryRepository extends Fake implements DiaryRepository {
+  var diary = DiaryListItem(
+    id: 'diary',
+    createdAt: DateTime.utc(2026, 12, 2),
+    content: '今日暑かった。',
+    feedbackStatus: 'pending',
+  );
+
+  @override
+  Future<DiaryListItem> getDiary(String diaryId) async => diary;
+}
+
+class _Recommendations extends Fake implements DiaryRecommendationRepository {
+  int reads = 0;
+
+  @override
+  Future<List<DiaryRecommendationItem>> fetchRecommendationsByDiaryId({
+    required String diaryId,
+  }) async {
+    reads++;
+    return [];
+  }
+}

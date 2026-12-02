@@ -153,19 +153,6 @@ class VocabularyDetailRemoteDataSource {
       folderId: folderId,
     );
   }
-
-  Future<Map<String, dynamic>?> fetchDiaryById(String diaryId) async {
-    final client = SupabaseUtils.getClientOrNull();
-    if (client == null) return null;
-
-    return client
-        .from('diaries')
-        .select(
-            'id, content, corrected_content, correction_notes, content_furigana, corrected_content_furigana, created_at, feedback_status')
-        .eq('id', diaryId)
-        .limit(1)
-        .maybeSingle();
-  }
 }
 
 String _extractLocalizedMeaning(dynamic raw) {

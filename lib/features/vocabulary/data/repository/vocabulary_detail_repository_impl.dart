@@ -11,7 +11,6 @@ class VocabularyDetailRepositoryImpl implements VocabularyDetailRepository {
   final VocabularyDetailRemoteDataSource _dataSource;
 
   final Map<String, VocabularyDetailInfo?> _detailCache = {};
-  final Map<String, Map<String, dynamic>?> _diaryCache = {};
 
   String _detailCacheKey(int id, VocabularyType type) => '${type.name}_$id';
 
@@ -30,20 +29,6 @@ class VocabularyDetailRepositoryImpl implements VocabularyDetailRepository {
     final result =
         await _dataSource.fetchDetailById(id, userId: userId, type: type);
     _detailCache[cacheKey] = result;
-    return result;
-  }
-
-  @override
-  Future<Map<String, dynamic>?> fetchDiaryById(
-    String diaryId, {
-    bool forceRefresh = false,
-  }) async {
-    if (!forceRefresh && _diaryCache.containsKey(diaryId)) {
-      return _diaryCache[diaryId];
-    }
-
-    final result = await _dataSource.fetchDiaryById(diaryId);
-    _diaryCache[diaryId] = result;
     return result;
   }
 }

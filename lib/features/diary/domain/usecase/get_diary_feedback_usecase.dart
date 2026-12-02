@@ -1,4 +1,6 @@
 import 'package:injectable/injectable.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
+import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
 import 'package:kakikaki/features/diary/domain/usecase/build_diary_feedback_result_usecase.dart';
 
@@ -15,41 +17,34 @@ class FeedbackProcessResponse {
 class GetDiaryFeedbackUseCase {
   final BuildDiaryFeedbackResultUseCase _buildResultUseCase;
 
-  GetDiaryFeedbackUseCase(this._buildResultUseCase);
+  GetDiaryFeedbackUseCase(this._buildResultUseCase, this._diaryRepository);
 
-  /// JSON 형태의 DB 데이터를 받아 공통된 규칙으로 결과를 검사하고 조립합니다.
-  Future<FeedbackProcessResponse> call(Map<String, dynamic> diaryData) async {
-    final statusStr = diaryData['feedback_status']?.toString() ?? '';
+  final DiaryRepository _diaryRepository;
 
-    // 1. 처리 중일 때는 거부!
-    if (statusStr == 'pending' || statusStr == 'processing') {
-      return FeedbackProcessResponse(status: FeedbackProcessStatus.processing);
+  static FeedbackProcessStatus statusFor(DiaryListItem diary) =>
+      switch (diary.feedbackStatus) {
+        'pending' || 'processing' => FeedbackProcessStatus.processing,
+        'failed' => FeedbackProcessStatus.failed,
+        _ => FeedbackProcessStatus.completed,
+      };
+
+  Future<FeedbackProcessResponse> call(String diaryId) async {
+    final diary = await _diaryRepository.getDiary(diaryId);
+    final status = statusFor(diary);
+    if (status == FeedbackProcessStatus.processing) {
+      return FeedbackProcessResponse(status: status);
     }
 
-    // 2. 완료 또는 실패일 때는 조립 시작
-    final diaryId = diaryData['id']?.toString() ?? '';
-    final createdAtStr = diaryData['created_at']?.toString() ?? '';
-    final createdAt = DateTime.tryParse(createdAtStr) ?? DateTime.now();
-
     final result = await _buildResultUseCase.call(
-      diaryId: diaryId,
-      createdAt: createdAt,
-      content: (diaryData['content'] ?? '').toString(),
-      // 교정본이 비어있으면(실패 등) 안전하게 원문을 꽂아주기
-      correctedContent:
-          (diaryData['corrected_content'] ?? diaryData['content'] ?? '')
-              .toString(),
-      contentFurigana: (diaryData['content_furigana'] ?? '').toString(),
-      correctedContentFurigana:
-          (diaryData['corrected_content_furigana'] ?? '').toString(),
-      correctionNotes: diaryData['correction_notes'],
+      diaryId: diary.id,
+      createdAt: diary.createdAt,
+      content: diary.content,
+      correctedContent: diary.correctedContent ?? diary.content,
+      contentFurigana: diary.contentFurigana ?? '',
+      correctedContentFurigana: diary.correctedContentFurigana ?? '',
+      correctionNotes: diary.correctionNotes,
+      analysisFailed: status == FeedbackProcessStatus.failed,
     );
-
-    return FeedbackProcessResponse(
-      status: statusStr == 'failed'
-          ? FeedbackProcessStatus.failed
-          : FeedbackProcessStatus.completed,
-      result: result,
-    );
+    return FeedbackProcessResponse(status: status, result: result);
   }
 }

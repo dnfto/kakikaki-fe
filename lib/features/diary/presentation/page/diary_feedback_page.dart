@@ -46,10 +46,7 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
   final ScrollController _recommendationScrollController = ScrollController();
   late final TabController _tabController;
 
-  bool get _isFailed =>
-      widget.result.recommendations.isEmpty &&
-      widget.result.spellingFeedback.isEmpty &&
-      widget.result.correctedText == widget.result.originalText;
+  bool get _isFailed => widget.result.analysisFailed;
 
   @override
   void initState() {
@@ -323,8 +320,7 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
           final item = entry.value;
           final isBookmarked = state.bookmarkedIndices.contains(index);
           return Container(
-            key: ValueKey(
-                'diary_feedback_rec_${widget.result.diaryId}_$index'),
+            key: ValueKey('diary_feedback_rec_${widget.result.diaryId}_$index'),
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -418,9 +414,11 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
   }
 
   Future<void> _onEditPressed(BuildContext context) async {
-    // 내용을 수정해서 재분석을 받는 것은 '새 일기'와 동일하게 취급합니다.
-    final canWrite = await DiaryUsageHelper.checkCanWriteToday(context);
-    if (!canWrite) return; // 횟수가 없으면 팝업 띄우고 진입 차단!
+    final canWrite = await DiaryUsageHelper.checkCanWriteToday(
+      context,
+      isRetryFailed: _isFailed,
+    );
+    if (!canWrite || !context.mounted) return;
 
     final originalText = widget.result.originalText;
     final correctedText = widget.result.correctedText;
@@ -442,7 +440,7 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
         onOutlinedButtonPressed: () {},
         onElevatedButtonPressed: () {},
       );
-      if (choice == null || !mounted) return;
+      if (choice == null || !context.mounted) return;
       selectedContent = choice == 'original' ? originalText : correctedText;
     } else {
       selectedContent = originalText;

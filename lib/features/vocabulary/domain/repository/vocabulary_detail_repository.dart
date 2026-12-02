@@ -9,9 +9,4 @@ abstract class VocabularyDetailRepository {
     VocabularyType type = VocabularyType.word,
     bool forceRefresh = false,
   });
-
-  Future<Map<String, dynamic>?> fetchDiaryById(
-    String diaryId, {
-    bool forceRefresh = false,
-  });
 }

@@ -10,6 +10,8 @@ import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 import 'package:kakikaki/core/domain/model/part_of_speech.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
+import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 import 'package:kakikaki/features/diary/domain/usecase/get_diary_feedback_usecase.dart';
 import 'package:kakikaki/features/study/domain/repository/study_repository.dart';
 import 'package:kakikaki/features/vocabulary/domain/enum/vocabulary_type.dart';
@@ -27,6 +29,7 @@ class VocabularyDetailBloc
   VocabularyDetailBloc(
     this._repository,
     this._getDiaryFeedbackUseCase,
+    this._diaryRepository,
     this._vocabularyBloc,
     this._studyRepository,
   ) : super(const VocabularyDetailState()) {
@@ -46,10 +49,11 @@ class VocabularyDetailBloc
 
   final VocabularyDetailRepository _repository;
   final GetDiaryFeedbackUseCase _getDiaryFeedbackUseCase;
+  final DiaryRepository _diaryRepository;
   final VocabularyListBloc _vocabularyBloc;
   final StudyRepository _studyRepository;
 
-  StreamSubscription<List<Map<String, dynamic>>>? _realtimeSubscription;
+  StreamSubscription<DiaryListItem?>? _realtimeSubscription;
   Timer? _fallbackTimer;
 
   void _cleanupRealtimeAndTimer() {
@@ -157,54 +161,48 @@ class VocabularyDetailBloc
       handleLoading: false,
       handleToast: true,
       action: () async {
-        final diaryResponse = await _repository.fetchDiaryById(diaryId);
-        if (diaryResponse == null) throw Exception('일기 정보를 찾을 수 없어요.');
-
-        return await _getDiaryFeedbackUseCase.call(diaryResponse);
+        return _getDiaryFeedbackUseCase(diaryId);
       },
       doOnSuccess: (response) async {
         if (response.status == FeedbackProcessStatus.processing) {
           emit(state.copyWith(isDiaryFetching: false, isDiaryProcessing: true));
           _cleanupRealtimeAndTimer();
 
-          // 1. [웹소켓]
-          final client = SupabaseUtils.getClientOrNull();
-          if (client != null) {
-            _realtimeSubscription = client
-                .from('diaries')
-                .stream(primaryKey: ['id'])
-                .eq('id', diaryId)
-                .listen((streamData) {
-                  if (streamData.isNotEmpty) {
-                    if (!isClosed) {
-                      add(VocabularyDetailEvent.realtimeUpdated(
-                          streamData.first));
-                    }
-                  }
-                });
+          void report(DiaryListItem diary) {
+            if (!isClosed &&
+                state.diaryId == diaryId &&
+                state.isDiaryProcessing) {
+              add(VocabularyDetailEvent.realtimeUpdated(diary.toJson()));
+            }
           }
 
-          // 2. [타이머]
+          Future<void> check() async {
+            try {
+              report(await _diaryRepository.getDiary(diaryId));
+            } catch (_) {}
+          }
+
+          _realtimeSubscription =
+              _diaryRepository.watchUpdates(diaryId: diaryId).listen((diary) {
+            if (diary == null) {
+              unawaited(check());
+            } else {
+              report(diary);
+            }
+          });
+
           int attempts = 0;
-          _fallbackTimer =
-              Timer.periodic(const Duration(seconds: 3), (timer) async {
+          _fallbackTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
             attempts++;
             if (attempts >= 6) {
               _cleanupRealtimeAndTimer();
-              if (!isClosed) {
+              if (!isClosed && state.diaryId == diaryId) {
                 add(const VocabularyDetailEvent.realtimeUpdated(
                     {'feedback_status': 'timeout'}));
               }
               return;
             }
-            try {
-              final check = await _repository.fetchDiaryById(diaryId);
-              if (check != null) {
-                if (!isClosed) {
-                  add(VocabularyDetailEvent.realtimeUpdated(check));
-                }
-              }
-            } catch (_) {}
+            unawaited(check());
           });
 
           return;
