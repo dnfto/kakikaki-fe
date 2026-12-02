@@ -294,8 +294,16 @@ const stripCodeFence = (text: string) => text
       }
       break; // 성공 시 while 루프 정상 탈출
     } catch (error) {
-      console.error(`[Attempt ${attempts}] Gemini 호출 또는 JSON 파싱 실패:`, error);
-      if (attempts >= maxAttempts) throw error;
+      const status = typeof error === 'object' && error !== null &&
+          'status' in error && typeof error.status === 'number'
+        ? error.status
+        : null;
+      const shouldRetry = status === null || status === 408 || status === 429 || status >= 500;
+      const failure = status === null
+        ? 'Gemini response was unavailable or invalid'
+        : `Gemini diary analysis failed (HTTP ${status})`;
+      console.warn(`[Attempt ${attempts}] ${failure}`);
+      if (!shouldRetry || attempts >= maxAttempts) throw new Error(failure);
       const backoff = 1000 * Math.pow(2, attempts - 1);
       await delay(backoff);
     }
