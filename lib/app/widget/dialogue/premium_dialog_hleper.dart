@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:kakikaki/app/bloc/global_bloc.dart';
-import 'package:kakikaki/app/enums/user_role.dart';
 import 'package:kakikaki/app/widget/dialogue/common_dialogue.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
@@ -77,10 +76,6 @@ class PremiumDialogHelper {
                 : '';
 
             if (success) {
-              await client
-                  .from('users')
-                    .update({'role': UserRole.premium.name}).eq('id', userId);
-
               getIt<GlobalBloc>().add(const GlobalEvent.refreshUserInfo());
 
               if (context.mounted) {
