@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
+import 'package:kakikaki/features/diary/domain/model/local_diary_feedback.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_recommendation_repository.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
@@ -12,6 +13,20 @@ void main() {
     expect(DiaryLengthLimit.maximum(hasPremiumAccess: false), 50);
     expect(DiaryLengthLimit.maximum(hasPremiumAccess: true), 1000);
     expect(DiaryLengthLimit.count('日本語𠮷'), 4);
+  });
+
+  test('local feedback requires a correction and reason', () {
+    final feedback = LocalDiaryFeedback.fromJson({
+      'corrected': ' 友達と会いました。 ',
+      'reason': '助詞を修正した',
+      'terms': ['友達', '友達', '会う', '映画', '明日'],
+    });
+    expect(feedback.corrected, '友達と会いました。');
+    expect(feedback.terms, ['友達', '会う', '映画']);
+    expect(
+      () => LocalDiaryFeedback.fromJson({'corrected': '下書き'}),
+      throwsFormatException,
+    );
   });
 
   test('feedback reads the latest diary state on each request', () async {

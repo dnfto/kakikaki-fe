@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- MainActivity gates the optional on-device model to Android 8 or newer. -->
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt,com.google.mlkit.genai.common" />
+
     <!-- 디버그 모드에서는 INTERNET 권한이 없어도 API 요청가능, 릴리즈 모드에서 사용하기 위해서는 해당 권한이 필요 -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- 위치 권한 -->

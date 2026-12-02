@@ -156,6 +156,7 @@ flutter {
 }
 
 dependencies {
+    implementation 'com.google.mlkit:genai-prompt:1.0.0-beta4'
     implementation 'com.google.android.gms:play-services-auth:20.7.0'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
     implementation "com.kakao.sdk:v2-user:2.15.0"

@@ -13,6 +13,8 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/core/utils/formatter_utils.dart';
 import 'package:kakikaki/core/utils/weekday_utils.dart';
+import 'package:kakikaki/features/diary/data/source/local_diary_ai.dart';
+import 'package:kakikaki/features/dictionary/data/offline_dictionary.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/write/diary_write_bloc.dart';
@@ -51,6 +53,10 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
   bool _isRequestingFeedback = false;
   bool _isTopicExpanded = false;
   late StreamSubscription _globalBlocSubscription;
+  final _localAi = LocalDiaryAi();
+  bool _useLocalAi = false;
+  bool _isPreparingLocalAi = false;
+  LocalDiaryAiAvailability? _localAvailability;
 
   @override
   void initState() {
@@ -164,7 +170,8 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                       .copyWith(color: context.palette.surface),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
+              _buildAiMode(context),
             ],
           ),
         ),
@@ -185,7 +192,10 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                   final isEnabled = length >= 10 &&
                       length <= maxLength &&
                       value.composing.isCollapsed &&
-                      !_isRequestingFeedback;
+                      !_isRequestingFeedback &&
+                      (!_useLocalAi ||
+                          _localAvailability ==
+                              LocalDiaryAiAvailability.available);
                   if (length > maxLength) {
                     return Text(
                       context.l10n.diary_length_limit(maxLength),
@@ -193,7 +203,9 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                     );
                   }
                   return CommonElevatedButton(
-                    text: context.l10n.diary_write_feedback_request,
+                    text: _useLocalAi
+                        ? context.l10n.diary_ai_local_review
+                        : context.l10n.diary_write_feedback_request,
                     backgroundColor: isEnabled ? Palette.black : Palette.gray20,
                     enabledTextColor: Palette.white,
                     isEnabled: isEnabled,
@@ -206,6 +218,126 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
         ),
       ],
     );
+  }
+
+  Widget _buildAiMode(BuildContext context) {
+    final l10n = context.l10n;
+    final status = _localAvailability;
+    final busy = _isPreparingLocalAi || _isRequestingFeedback;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SegmentedButton<bool>(
+          segments: [
+            ButtonSegment(value: false, label: Text(l10n.diary_ai_online)),
+            ButtonSegment(value: true, label: Text(l10n.diary_ai_offline)),
+          ],
+          selected: {_useLocalAi},
+          onSelectionChanged: busy
+              ? null
+              : (selection) {
+                  setState(() => _useLocalAi = selection.single);
+                  if (_useLocalAi) unawaited(_prepareLocalAi());
+                },
+        ),
+        if (_useLocalAi) ...[
+          const SizedBox(height: 8),
+          if (_isPreparingLocalAi)
+            const LinearProgressIndicator()
+          else if (status == LocalDiaryAiAvailability.available)
+            Text(l10n.diary_ai_local_available)
+          else if (status == LocalDiaryAiAvailability.downloadable)
+            OutlinedButton(
+              onPressed: () => _prepareLocalAi(download: true),
+              child: Text(l10n.diary_ai_local_download),
+            )
+          else ...[
+            Text(status == LocalDiaryAiAvailability.downloading
+                ? l10n.diary_ai_local_downloading
+                : l10n.diary_ai_local_unavailable),
+            TextButton(
+              onPressed: _prepareLocalAi,
+              child: Text(l10n.diary_ai_local_check),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  Future<void> _prepareLocalAi({bool download = false}) async {
+    safeSetState(() => _isPreparingLocalAi = true);
+    try {
+      if (download) await _localAi.download();
+      final status = await _localAi.availability();
+      safeSetState(() => _localAvailability = status);
+    } catch (_) {
+      safeSetState(
+          () => _localAvailability = LocalDiaryAiAvailability.unavailable);
+    } finally {
+      safeSetState(() => _isPreparingLocalAi = false);
+    }
+  }
+
+  Future<void> _reviewLocally(String content) async {
+    final language = getIt<GlobalBloc>().state.languageCode;
+    try {
+      final feedback = await _localAi.correct(content, language);
+      final dictionary = OfflineDictionary();
+      final matched = <Map<String, dynamic>>[];
+      for (final term in feedback.terms) {
+        try {
+          final results = await dictionary.search(term);
+          matched.addAll(
+              results.where((entry) => entry['jmdict']['word'] == term));
+        } catch (_) {
+          break;
+        }
+      }
+
+      if (!mounted) return;
+      final l10n = context.l10n;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.diary_ai_local_review),
+          scrollable: true,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l10n.admin_corrected),
+              SelectableText(feedback.corrected),
+              const SizedBox(height: 12),
+              Text(l10n.diary_ai_local_reason),
+              SelectableText(feedback.reason),
+              for (final entry in matched) ...[
+                const SizedBox(height: 12),
+                Text(
+                    "${entry['jmdict']['word']} (${entry['jmdict']['reading']})"),
+                Text(entry['wiktionary']['gloss'] as String),
+                Text(entry['tatoeba']['ja']['text'] as String),
+                Text(entry['tatoeba']['ko']['text'] as String),
+                Text("JMdict · 한국어 위키낱말사전 · Tatoeba "
+                    "${entry['tatoeba']['ja']['author']} / ${entry['tatoeba']['ko']['author']}"),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.action_confirm),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.diary_ai_local_error)),
+        );
+      }
+    }
   }
 
   Widget _buildTopicCard(BuildContext context) {
@@ -396,6 +528,10 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
     if (length < 10 || length > _maximumLength || _isRequestingFeedback) return;
     safeSetState(() => _isRequestingFeedback = true);
     try {
+      if (_useLocalAi) {
+        await _reviewLocally(content);
+        return;
+      }
       final payload = DiaryWritePayload(
         date: widget.initialDate,
         topic: bloc.state.topic.isNotEmpty
