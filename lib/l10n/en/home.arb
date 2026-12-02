@@ -1,5 +1,12 @@
 {
   "@@locale": "en",
+  "@admin_member_viewing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@home_greeting": {
     "placeholders": {
       "userName": {
@@ -68,6 +75,41 @@
       }
     }
   },
+  "admin_allowed": "Allowed",
+  "admin_category": "Category",
+  "admin_completed": "Completed",
+  "admin_corrected": "Corrected text",
+  "admin_denied": "Denied",
+  "admin_diaries": "Diaries",
+  "admin_empty": "No entries found",
+  "admin_failed": "Failed",
+  "admin_grammar": "Grammar",
+  "admin_inquiries": "Inquiries",
+  "admin_learning": "Learning",
+  "admin_member_select": "Select member",
+  "admin_member_viewing": "Viewing {name}’s records",
+  "admin_mfa": "Verify administrator identity",
+  "admin_mfa_code": "6-digit verification code",
+  "admin_mfa_retry": "Retry verification",
+  "admin_mfa_setup": "Add this setup key to your authenticator app. Then enter the 6-digit code.",
+  "admin_next": "Next page",
+  "admin_next_review": "Next review",
+  "admin_notifications": "Notification permission",
+  "admin_original": "Original text",
+  "admin_pending": "Pending",
+  "admin_previous": "Previous page",
+  "admin_processing": "In progress",
+  "admin_provisional": "Provisionally allowed",
+  "admin_read_purpose": "Reason for viewing",
+  "admin_relearning": "Relearning",
+  "admin_review": "Review",
+  "admin_search": "Search by name or email",
+  "admin_status": "Status",
+  "admin_study": "Vocabulary and grammar",
+  "admin_synced": "Last synced",
+  "admin_unfiled": "Entries without a folder",
+  "admin_unknown": "Unknown",
+  "admin_word": "Word",
   "home_ai_analyzing": "AI Analyzing...",
   "home_ai_analyzing_toast": "AI is analyzing feedback. Please try again in a moment.",
   "home_ai_correct_failed_toast": "AI correction failed. Showing original diary.",

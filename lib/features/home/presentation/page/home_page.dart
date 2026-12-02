@@ -1,6 +1,9 @@
 import 'dart:convert';
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/app/constants/constants.dart';
@@ -14,6 +17,7 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/core/utils/permission_request_handler.dart';
 import 'package:kakikaki/core/utils/weekday_utils.dart';
+import 'package:kakikaki/features/admin/presentation/admin_member_entry.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:kakikaki/l10n/app_localizations.dart';
@@ -147,7 +151,10 @@ class _HomePageState
       if (!mounted) return;
       bloc.add(const HomeEvent.started());
       bloc.add(HomeEvent.loadDiaryForDate(bloc.state.selectedDay, false));
-      PermissionRequestHandler.requestNotificationPermission();
+      unawaited(
+          PermissionRequestHandler.requestNotificationPermission().whenComplete(
+        PermissionRequestHandler.syncNotificationPermission,
+      ));
     });
   }
 
@@ -162,6 +169,7 @@ class _HomePageState
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
       getIt<GlobalBloc>().add(const GlobalEvent.checkPremiumStatus());
+      unawaited(PermissionRequestHandler.syncNotificationPermission());
       bloc.add(const HomeEvent.refreshDiary());
     }
   }
@@ -180,6 +188,13 @@ class _HomePageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          BlocSelector<GlobalBloc, GlobalState, String?>(
+            bloc: getIt<GlobalBloc>(),
+            selector: (state) => state.isLoggedIn ? state.user?.id : null,
+            builder: (context, userId) => userId == null
+                ? const SizedBox.shrink()
+                : AdminMemberEntry(key: ValueKey(userId)),
+          ),
           Container(
             decoration: const BoxDecoration(
                 color: Palette.white,

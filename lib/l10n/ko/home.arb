@@ -1,5 +1,12 @@
 {
   "@@locale": "ko",
+  "@admin_member_viewing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@home_greeting": {
     "placeholders": {
       "userName": {
@@ -68,6 +75,41 @@
       }
     }
   },
+  "admin_allowed": "허용",
+  "admin_category": "유형",
+  "admin_completed": "완료",
+  "admin_corrected": "교정문",
+  "admin_denied": "거부",
+  "admin_diaries": "작성한 일기",
+  "admin_empty": "항목이 없습니다",
+  "admin_failed": "실패",
+  "admin_grammar": "문법",
+  "admin_inquiries": "문의 내역",
+  "admin_learning": "학습 중",
+  "admin_member_select": "회원 선택",
+  "admin_member_viewing": "{name} 회원 열람 중",
+  "admin_mfa": "관리자 본인 인증",
+  "admin_mfa_code": "6자리 인증 코드",
+  "admin_mfa_retry": "인증 다시 시도",
+  "admin_mfa_setup": "인증 앱에 아래 설정 키를 추가한 뒤 6자리 코드를 입력하세요.",
+  "admin_next": "다음 페이지",
+  "admin_next_review": "다음 복습",
+  "admin_notifications": "알림 허용 상태",
+  "admin_original": "원문",
+  "admin_pending": "대기 중",
+  "admin_previous": "이전 페이지",
+  "admin_processing": "처리 중",
+  "admin_provisional": "임시 허용",
+  "admin_read_purpose": "열람 목적",
+  "admin_relearning": "재학습 중",
+  "admin_review": "복습 중",
+  "admin_search": "이름 또는 이메일 검색",
+  "admin_status": "상태",
+  "admin_study": "단어장",
+  "admin_synced": "마지막 동기화",
+  "admin_unfiled": "폴더 미지정",
+  "admin_unknown": "확인되지 않음",
+  "admin_word": "단어",
   "home_ai_analyzing": "AI 분석 중...",
   "home_ai_analyzing_toast": "AI가 피드백을 분석하고 있어요. 잠시 후 다시 눌러 주세요.",
   "home_ai_correct_failed_toast": "AI 교정에 실패했습니다. 원문 일기를 보여드릴게요.",

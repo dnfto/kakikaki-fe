@@ -1,5 +1,12 @@
 {
   "@@locale": "ja",
+  "@admin_member_viewing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@date_format_month_day": {
     "placeholders": {
       "monthName": {
@@ -147,6 +154,41 @@
   "action_edit": "編集",
   "action_go_back_to_first_page": "最初のページに戻る",
   "action_retry": "再試行",
+  "admin_allowed": "許可",
+  "admin_category": "種類",
+  "admin_completed": "完了",
+  "admin_corrected": "添削文",
+  "admin_denied": "拒否",
+  "admin_diaries": "日記",
+  "admin_empty": "項目がありません",
+  "admin_failed": "失敗",
+  "admin_grammar": "文法",
+  "admin_inquiries": "お問い合わせ",
+  "admin_learning": "学習中",
+  "admin_member_select": "会員を選択",
+  "admin_member_viewing": "{name}さんの記録を閲覧中",
+  "admin_mfa": "管理者本人確認",
+  "admin_mfa_code": "6桁の認証コード",
+  "admin_mfa_retry": "認証を再試行",
+  "admin_mfa_setup": "認証アプリに下の設定キーを追加し、6桁のコードを入力してください。",
+  "admin_next": "次のページ",
+  "admin_next_review": "次回の復習",
+  "admin_notifications": "通知の許可状態",
+  "admin_original": "原文",
+  "admin_pending": "待機中",
+  "admin_previous": "前のページ",
+  "admin_processing": "処理中",
+  "admin_provisional": "暫定許可",
+  "admin_read_purpose": "閲覧目的",
+  "admin_relearning": "再学習中",
+  "admin_review": "復習中",
+  "admin_search": "名前またはメールで検索",
+  "admin_status": "状態",
+  "admin_study": "単語帳",
+  "admin_synced": "最終同期",
+  "admin_unfiled": "フォルダー未設定",
+  "admin_unknown": "未確認",
+  "admin_word": "単語",
   "ai_chat_message_hint": "メッセージを入力...",
   "ai_chat_placeholder": "AIに質問してみましょう！",
   "ai_chat_thinking": "AIが回答を考えています...",

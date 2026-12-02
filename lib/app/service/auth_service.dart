@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart' hide User, LocalStorage;
 import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/app/constants/constants.dart';
@@ -7,6 +9,7 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/error/error_reporter.dart';
 import 'package:kakikaki/core/storage/local_storage.dart';
 import 'package:kakikaki/core/utils/log_utils.dart';
+import 'package:kakikaki/core/utils/permission_request_handler.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/router/routing.dart';
 
@@ -73,6 +76,7 @@ class AuthService {
         await bloc.stream.firstWhere((state) => state.isLoggedIn);
       }
       bloc.add(const GlobalEvent.checkPremiumStatus());
+      unawaited(PermissionRequestHandler.syncNotificationPermission());
       Routing.router.go('/home');
     } catch (e, stackTrace) {
       await ErrorReporter.report(

@@ -60,6 +60,23 @@ class PermissionRequestHandler {
     return newStatus;
   }
 
+  static Future<void> syncNotificationPermission() async {
+    final client = SupabaseUtils.getClientOrNull();
+    final userId = client?.auth.currentUser?.id;
+    if (client == null || userId == null) return;
+
+    try {
+      final settings =
+          await FirebaseMessaging.instance.getNotificationSettings();
+      if (client.auth.currentUser?.id != userId) return;
+      await client.rpc('report_notification_permission', params: {
+        'p_status': settings.authorizationStatus.name,
+      });
+    } catch (_) {
+      // The next login or app resume will try again.
+    }
+  }
+
   /// 현재(또는 주어진) FCM 토큰을 Supabase에 동기화합니다.
   ///
   /// 재로그인 엣지 케이스 대응:
@@ -80,7 +97,8 @@ class PermissionRequestHandler {
       if (client == null || userId == null) return;
 
       final localStorage = getIt<LocalStorage>();
-      final lastSyncedToken = await localStorage.getEncrypted(AuthConstants.fcmTokenKey);
+      final lastSyncedToken =
+          await localStorage.getEncrypted(AuthConstants.fcmTokenKey);
       if (lastSyncedToken != null && lastSyncedToken == token) return;
 
       print("FCM token sync: $token");
