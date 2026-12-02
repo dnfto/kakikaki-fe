@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kakikaki/features/dictionary/presentation/offline_dictionary_page.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/app/constants/constants.dart';
 import 'package:kakikaki/app/widget/dialogue/common_dialogue.dart';
@@ -81,6 +82,15 @@ class _MyPageState extends BaseScaffoldPageState<MyPage, MyBloc, MyState>
             icon: Icons.chat_outlined,
             title: l10n.my_page_inquiry,
             onTap: () => context.push('/my/inquiry')),
+        _buildSettingItem(
+          context,
+          icon: Icons.menu_book_outlined,
+          title: l10n.dictionary_offline,
+          onTap: () => Navigator.of(context, rootNavigator: true).push(
+            MaterialPageRoute<void>(
+                builder: (_) => const OfflineDictionaryPage()),
+          ),
+        ),
         _buildSettingItem(context,
             icon: Icons.language,
             title: l10n.my_page_language_settings,

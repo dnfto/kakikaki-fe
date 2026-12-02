@@ -30,6 +30,30 @@ class OpenSourceLicensePage extends StatelessWidget {
                 description: context.l10n.open_source_kanjivg_description,
                 websiteUrl: 'http://kanjivg.tagaini.net',
               ),
+              const SizedBox(height: 24),
+              _buildSectionTitle(context, context.l10n.dictionary_sources),
+              const SizedBox(height: 12),
+              _buildLicenseCard(
+                context,
+                title: 'JMdict · EDRDG',
+                description: 'CC BY-SA 4.0',
+                websiteUrl: 'https://www.edrdg.org/edrdg/licence.html',
+              ),
+              const SizedBox(height: 8),
+              _buildLicenseCard(
+                context,
+                title: '한국어 위키낱말사전 · Kaikki',
+                description: 'CC BY-SA 4.0',
+                websiteUrl: 'https://ko.wiktionary.org/',
+              ),
+              const SizedBox(height: 8),
+              _buildLicenseCard(
+                context,
+                title: 'Tatoeba',
+                description:
+                    'CC BY 2.0 FR\nal_ex_an_der, atitarev, bunbuku, e4zh1nmcz, Eunhee, Jamlo555, kanameyu, Melvin05, qiwiwi, Queserasera, rainbow4us, Sim5634, small_snow, SN_H, Sudajaengi, tommy__san, tommy_san',
+                websiteUrl: 'https://tatoeba.org/en/downloads#sentence-pairs',
+              ),
               const SizedBox(height: 32),
               _buildSectionTitle(
                   context, context.l10n.open_source_license_info),
