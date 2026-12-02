@@ -1,7 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:kakikaki/core/extension/context_extension.dart';
+import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+import 'package:kakikaki/app/widget/button/common_outlined_button.dart';
+import 'package:kakikaki/core/base/pagination/app_paging_controller.dart';
 import 'package:kakikaki/features/dictionary/data/offline_dictionary.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:kakikaki/app/widget/input/inline_search_field.dart';
+import 'package:kakikaki/core/extension/context_extension.dart';
+import 'package:kakikaki/features/dictionary/data/dictionary_lookup.dart';
+import 'package:kakikaki/features/dictionary/presentation/dictionary_entry.dart';
 
 class OfflineDictionaryPage extends StatefulWidget {
   const OfflineDictionaryPage({super.key});
@@ -11,19 +18,34 @@ class OfflineDictionaryPage extends StatefulWidget {
 }
 
 class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
-  final _dictionary = OfflineDictionary();
-  late Future<bool> _installed = _dictionary.isInstalled();
-  Future<List<Map<String, dynamic>>>? _entries;
+  final _dictionary = DictionaryLookup();
+  late Future<int?> _installed = _dictionary.offline.installedVersion();
   bool _downloading = false;
+  bool _useInstalledPilot = true;
+  Timer? _searchDelay;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchDelay?.cancel();
+    super.dispose();
+  }
+
+  void _findEntries(String query, {required bool useOfflinePack}) {
+    _searchDelay?.cancel();
+    if (_query == query.trim()) return;
+    _searchDelay = Timer(Duration(milliseconds: useOfflinePack ? 0 : 250), () {
+      setState(() => _query = query.trim());
+    });
+  }
 
   Future<void> _install() async {
     setState(() => _downloading = true);
     try {
-      await _dictionary.install();
+      await _dictionary.offline.install();
       if (mounted) {
         setState(() {
-          _installed = Future.value(true);
-          _entries = _dictionary.search('');
+          _installed = Future.value(OfflineDictionary.version);
         });
       }
     } catch (_) {
@@ -41,60 +63,52 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.dictionary_offline)),
-      body: FutureBuilder<bool>(
+      appBar: AppBar(title: Text(l10n.dictionary_title)),
+      body: FutureBuilder<int?>(
         future: _installed,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) return Center(child: Text(l10n.error_generic));
-          if (snapshot.data != true) {
-            return Center(
-              child: _downloading
-                  ? const CircularProgressIndicator()
-                  : FilledButton.icon(
-                      onPressed: _install,
-                      icon: const Icon(Icons.download),
-                      label: Text(l10n.dictionary_download),
-                    ),
-            );
-          }
+          final hasPilot = snapshot.data == 1;
+          final installed = snapshot.data == OfflineDictionary.version ||
+              (hasPilot && _useInstalledPilot);
+          final query = _query;
           return SafeArea(
             child: Column(children: [
+              if (hasPilot)
+                TextButton(
+                  onPressed: () => setState(() {
+                    _useInstalledPilot = !_useInstalledPilot;
+                  }),
+                  child: Text(installed
+                      ? l10n.dictionary_switch_online
+                      : l10n.dictionary_offline),
+                )
+              else if (installed)
+                Text(l10n.dictionary_offline),
+              if (_dictionary.offline.isSupported &&
+                  snapshot.data != OfflineDictionary.version)
+                TextButton.icon(
+                  onPressed: _downloading ? null : _install,
+                  icon: const Icon(Icons.download),
+                  label: Text(l10n.dictionary_download),
+                ),
+              if (_downloading) const LinearProgressIndicator(),
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: TextField(
-                  decoration: InputDecoration(
-                    labelText: l10n.dictionary_search,
-                    prefixIcon: const Icon(Icons.search),
-                  ),
-                  onChanged: (query) {
-                    setState(() => _entries = _dictionary.search(query));
-                  },
+                child: InlineSearchField(
+                  hintText: l10n.dictionary_search,
+                  onChanged: (query) =>
+                      _findEntries(query, useOfflinePack: installed),
                 ),
               ),
               Expanded(
-                child: FutureBuilder(
-                  future: _entries ??= _dictionary.search(''),
-                  builder: (context, data) {
-                    if (data.hasError) {
-                      return Center(child: Text(l10n.error_generic));
-                    }
-                    if (data.connectionState != ConnectionState.done) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final entries = data.data!;
-                    if (entries.isEmpty) {
-                      return Center(child: Text(l10n.admin_empty));
-                    }
-
-                    return ListView.builder(
-                      itemCount: entries.length,
-                      itemBuilder: (context, index) =>
-                          _DictionaryEntry(entry: entries[index]),
-                    );
-                  },
+                child: _DictionaryEntries(
+                  key: ValueKey((query, snapshot.data, installed)),
+                  load: (offset) => _dictionary.search(query,
+                      useOfflinePack: installed, offset: offset),
                 ),
               ),
             ]),
@@ -105,46 +119,63 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
   }
 }
 
-class _DictionaryEntry extends StatelessWidget {
-  const _DictionaryEntry({required this.entry});
-  final Map<String, dynamic> entry;
+class _DictionaryEntries extends StatefulWidget {
+  const _DictionaryEntries({super.key, required this.load});
+
+  final Future<List<Map<String, dynamic>>> Function(int offset) load;
+
+  @override
+  State<_DictionaryEntries> createState() => _DictionaryEntriesState();
+}
+
+class _DictionaryEntriesState extends State<_DictionaryEntries> {
+  final _paging = AppPagingController<Map<String, dynamic>>();
+
+  @override
+  void initState() {
+    super.initState();
+    _paging.trigger(onLoadMore: _load);
+  }
+
+  @override
+  void dispose() {
+    _paging.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load(int offset) async {
+    try {
+      final rows = await widget.load(offset);
+      if (!mounted) return;
+      if (rows.length < OfflineDictionary.pageSize) {
+        _paging.appendLastPage(rows);
+      } else {
+        _paging.appendPage(rows, offset + OfflineDictionary.pageSize);
+      }
+    } catch (error) {
+      if (mounted) _paging.error = error;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final jmdict = entry['jmdict'] as Map<String, dynamic>;
-    final wiktionary = entry['wiktionary'] as Map<String, dynamic>;
-    final pair = entry['tatoeba'] as Map<String, dynamic>;
-    final japanese = pair['ja'] as Map<String, dynamic>;
-    final korean = pair['ko'] as Map<String, dynamic>;
-    return ExpansionTile(
-      title: Text(jmdict['word'] as String),
-      subtitle: Text("${jmdict['reading']} · ${wiktionary['gloss']}"),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(japanese['text'] as String),
-        Text(korean['text'] as String),
-        Wrap(
-          children: [
-            _sourceLink('JMdict · EDRDG',
-                Uri.https('www.edrdg.org', '/edrdg/licence.html')),
-            _sourceLink('한국어 위키낱말사전 · CC BY-SA 4.0',
-                Uri.https('ko.wiktionary.org', "/wiki/${wiktionary['page']}")),
-            for (final sentence in [japanese, korean])
-              _sourceLink(
-                  "Tatoeba · ${sentence['author']}",
-                  Uri.https(
-                      'tatoeba.org', "/en/sentences/show/${sentence['id']}")),
-          ],
-        ),
-      ],
+    return PagedListView<int, Map<String, dynamic>>(
+      pagingController: _paging,
+      builderDelegate: PagedChildBuilderDelegate(
+        itemBuilder: (context, entry, index) => DictionaryEntry(entry: entry),
+        noItemsFoundIndicatorBuilder: (context) =>
+            Center(child: Text(context.l10n.admin_empty)),
+        firstPageErrorIndicatorBuilder: _retry,
+        newPageErrorIndicatorBuilder: _retry,
+      ),
     );
   }
 
-  Widget _sourceLink(String label, Uri uri) => TextButton(
-        onPressed: () async {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        },
-        child: Text(label),
+  Widget _retry(BuildContext context) => Center(
+        child: CommonOutlinedButton(
+          isExpandedWidth: false,
+          label: context.l10n.action_retry,
+          onPressed: _paging.retryLastFailedRequest,
+        ),
       );
 }

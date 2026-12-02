@@ -249,7 +249,7 @@ class InquiryListRoute extends GoRouteData with FadeTransitionRouteMixin {
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    return buildWithFadeTransition(context, const InquiryListPage());
+    return buildWithFadeTransition(context, const InquiryPageForMember());
   }
 }
 

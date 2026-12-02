@@ -5,6 +5,7 @@ import 'package:kakikaki/features/diary/domain/model/local_diary_feedback.dart';
 
 enum LocalDiaryAiAvailability {
   unavailable,
+  disabled,
   downloadable,
   downloading,
   available
@@ -14,9 +15,12 @@ class LocalDiaryAi {
   static const _channel =
       MethodChannel('com.lingorithm.kakikaki/local-diary-ai');
 
-  Future<LocalDiaryAiAvailability> availability() async {
+  Future<LocalDiaryAiAvailability> availability(String languageCode) async {
     try {
-      final value = await _channel.invokeMethod<String>('availability');
+      final value = await _channel.invokeMethod<String>(
+        'availability',
+        {'language': _supportedLanguage(languageCode)},
+      );
       return LocalDiaryAiAvailability.values.firstWhere(
         (status) => status.name == value,
         orElse: () => LocalDiaryAiAvailability.unavailable,
@@ -28,9 +32,15 @@ class LocalDiaryAi {
 
   Future<void> download() async => _channel.invokeMethod<void>('download');
 
+  String _supportedLanguage(String languageCode) => switch (languageCode) {
+        'ko' || 'ja' => languageCode,
+        _ => 'en',
+      };
+
   Future<LocalDiaryFeedback> correct(
       String content, String languageCode) async {
-    final language = switch (languageCode) {
+    final locale = _supportedLanguage(languageCode);
+    final language = switch (locale) {
       'ko' => 'Korean',
       'ja' => 'Japanese',
       _ => 'English',
@@ -44,16 +54,21 @@ Return only a JSON object containing "corrected" (the Japanese text),
 "reason" (the explanation), and "terms" (up to three dictionary-form Japanese words).
 Diary: ${jsonEncode(content)}
 ''';
-    final raw =
-        await _channel.invokeMethod<String>('correct', {'prompt': prompt});
-    final clean = (raw ?? '')
-        .trim()
-        .replaceFirst(RegExp(r'^\x60{3}(?:json)?\s*', caseSensitive: false), '')
-        .replaceFirst(RegExp(r'\s*\x60{3}$'), '');
-    final parsed = jsonDecode(clean);
-    if (parsed is! Map<String, dynamic>) {
+    final response = await _channel.invokeMethod<Object>('correct', {
+      'language': locale,
+      'prompt': prompt,
+    });
+    final parsed = switch (response) {
+      String text => jsonDecode(text
+          .trim()
+          .replaceFirst(
+              RegExp(r'^\x60{3}(?:json)?\s*', caseSensitive: false), '')
+          .replaceFirst(RegExp(r'\s*\x60{3}$'), '')),
+      _ => response,
+    };
+    if (parsed is! Map) {
       throw const FormatException('Invalid local diary feedback');
     }
-    return LocalDiaryFeedback.fromJson(parsed);
+    return LocalDiaryFeedback.fromJson(Map<String, dynamic>.from(parsed));
   }
 }

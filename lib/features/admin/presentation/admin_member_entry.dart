@@ -5,7 +5,9 @@ import 'package:kakikaki/features/admin/data/admin_member_repository.dart';
 import 'package:kakikaki/features/admin/presentation/admin_member_page.dart';
 
 class AdminMemberEntry extends StatefulWidget {
-  const AdminMemberEntry({super.key});
+  const AdminMemberEntry({super.key, required this.buildButton});
+
+  final Widget Function(String label, VoidCallback onPressed) buildButton;
 
   @override
   State<AdminMemberEntry> createState() => _AdminMemberEntryState();
@@ -23,15 +25,14 @@ class _AdminMemberEntryState extends State<AdminMemberEntry> {
       builder: (context, snapshot) {
         if (snapshot.data != true) return const SizedBox.shrink();
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: OutlinedButton.icon(
-            onPressed: () => Navigator.of(context, rootNavigator: true).push(
+          padding: const EdgeInsets.only(top: 12),
+          child: widget.buildButton(
+            context.l10n.admin_member_select,
+            () => Navigator.of(context, rootNavigator: true).push(
               MaterialPageRoute<void>(
                 builder: (_) => AdminMemberPage(client: _client!),
               ),
             ),
-            icon: const Icon(Icons.manage_accounts_outlined),
-            label: Text(context.l10n.admin_member_select),
           ),
         );
       },

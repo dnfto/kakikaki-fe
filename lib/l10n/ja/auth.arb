@@ -3,7 +3,7 @@
   "auth_admin_password": "パスワード",
   "auth_admin_rejected": "管理者の認証情報を確認して、もう一度お試しください。",
   "auth_admin_sign_in": "管理者ログイン",
-  "auth_admin_username": "ユーザー名",
+  "auth_admin_username": "ユーザー名またはメールアドレス",
   "auth_sign_in_apple": "Appleでログイン",
   "auth_sign_in_google": "Googleでログイン",
   "auth_sign_in_kakao": "カカオでログイン",

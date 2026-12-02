@@ -5,7 +5,44 @@ import 'package:kakikaki/app/widget/view/empty_state_widget.dart';
 import 'package:kakikaki/app/widget/widget.dart';
 import 'package:kakikaki/core/base/base_page_state.dart';
 import 'package:kakikaki/core/extension/extension.dart';
+import 'package:kakikaki/core/utils/supabase_utils.dart';
+import 'package:kakikaki/features/admin/data/admin_member_repository.dart';
+import 'package:kakikaki/features/admin/presentation/admin_member_page.dart';
 import 'package:kakikaki/features/my/presentation/bloc/my_bloc.dart';
+
+class InquiryPageForMember extends StatefulWidget {
+  const InquiryPageForMember({super.key});
+
+  @override
+  State<InquiryPageForMember> createState() => _InquiryPageForMemberState();
+}
+
+class _InquiryPageForMemberState extends State<InquiryPageForMember> {
+  late final _client = SupabaseUtils.getClientOrNull();
+  late final _isAdmin = _client == null
+      ? Future.value(false)
+      : AdminMemberRepository(_client).isAdmin();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+        future: _isAdmin,
+        builder: (context, snapshot) {
+          if (snapshot.hasData) {
+            return snapshot.data == true
+                ? AdminMemberPage.inquiries(client: _client!)
+                : const InquiryListPage();
+          }
+          return Scaffold(
+            appBar: AppBar(title: Text(context.l10n.my_page_inquiry)),
+            body: Center(
+              child: snapshot.hasError
+                  ? Text(context.l10n.error_generic)
+                  : const CircularProgressIndicator(),
+            ),
+          );
+        },
+      );
+}
 
 class InquiryListPage extends StatefulWidget {
   const InquiryListPage({super.key});

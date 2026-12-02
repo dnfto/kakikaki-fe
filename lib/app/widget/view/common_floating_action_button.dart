@@ -2,9 +2,16 @@ import 'package:kakikaki/core/extension/extension.dart';
 import 'package:flutter/material.dart';
 
 class CommonFloatingActionButton extends StatelessWidget {
-  const CommonFloatingActionButton({super.key, this.onPressed});
+  const CommonFloatingActionButton({
+    super.key,
+    this.onPressed,
+    this.icon = Icons.add,
+    this.tooltip,
+  });
 
   final VoidCallback? onPressed;
+  final IconData icon;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +24,8 @@ class CommonFloatingActionButton extends StatelessWidget {
         backgroundColor: context.palette.primary,
         foregroundColor: context.palette.surface,
         onPressed: onPressed,
-        child: const Icon(Icons.add, size: 24),
+        tooltip: tooltip,
+        child: Icon(icon, size: 24),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:kakikaki/app/widget/input/inline_search_field.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -219,25 +220,13 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
         const SizedBox(height: 12),
         Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _buildSearchField(context, state)),
+            child: InlineSearchField(
+              controller: _searchController,
+              hintText: context.l10n.vocabulary_search_hint,
+            )),
         const SizedBox(height: 12),
         Expanded(child: _buildBody(context, state)),
       ],
-    );
-  }
-
-  Widget _buildSearchField(BuildContext context, VocabularyListState state) {
-    return Container(
-      decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(12)),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: TextField(
-        controller: _searchController,
-        decoration: InputDecoration(
-            border: InputBorder.none,
-            icon: const Icon(Icons.search, color: Colors.black38),
-            hintText: context.l10n.vocabulary_search_hint),
-      ),
     );
   }
 

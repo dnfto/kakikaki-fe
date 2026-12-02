@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kakikaki/app/service/auth_service.dart';
+import 'package:kakikaki/app/widget/widget.dart';
 import 'package:kakikaki/core/extension/context_extension.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -64,23 +65,29 @@ class _AdminSignInDialogState extends State<AdminSignInDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
+            CommonTextFormField(
               controller: _username,
               enabled: !_submitting,
               autofocus: true,
               autocorrect: false,
+              textCapitalization: TextCapitalization.none,
+              maxLength: null,
+              keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: l10n.auth_admin_username),
+              label: Text(l10n.auth_admin_username),
             ),
-            TextField(
+            const SizedBox(height: 12),
+            CommonTextFormField(
               controller: _password,
               enabled: !_submitting,
               obscureText: true,
               autocorrect: false,
               enableSuggestions: false,
+              textCapitalization: TextCapitalization.none,
+              maxLength: null,
               textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(labelText: l10n.auth_admin_password),
+              onFieldSubmitted: (_) => _submit(),
+              label: Text(l10n.auth_admin_password),
             ),
             if (_rejected) ...[
               const SizedBox(height: 12),
@@ -92,18 +99,24 @@ class _AdminSignInDialogState extends State<AdminSignInDialog> {
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-            child: Text(l10n.action_cancel),
-          ),
-          FilledButton(
-            onPressed: _submitting ? null : _submit,
-            child: _submitting
-                ? const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.auth_admin_sign_in),
+          Row(
+            children: [
+              Expanded(
+                child: CommonOutlinedButton(
+                  label: l10n.action_cancel,
+                  onPressed:
+                      _submitting ? null : () => Navigator.of(context).pop(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: CommonElevatedButton(
+                  text: l10n.auth_admin_sign_in,
+                  isLoading: _submitting,
+                  onPressed: _submit,
+                ),
+              ),
+            ],
           ),
         ],
       ),

@@ -9,8 +9,14 @@ class AdminMemberRepository {
     final id = _client.auth.currentUser?.id;
     if (id == null) return false;
     final row =
-        await _client.from('users').select('role').eq('id', id).single();
-    return row['role'] == 'admin';
+        await _client.from('users').select('role').eq('id', id).maybeSingle();
+    return row?['role'] == 'admin';
+  }
+
+  Future<List<Map<String, dynamic>>> inquiries(int offset) async {
+    final rows = await _client.rpc<List<dynamic>>('admin_list_inquiries',
+        params: {'p_offset': offset});
+    return List<Map<String, dynamic>>.from(rows);
   }
 
   Future<List<Map<String, dynamic>>> search(String query, int offset) async {

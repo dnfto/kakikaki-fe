@@ -1,9 +1,9 @@
 {
   "@@locale": "ko",
   "auth_admin_password": "비밀번호",
-  "auth_admin_rejected": "관리자 아이디와 비밀번호를 확인해 주세요.",
+  "auth_admin_rejected": "관리자 로그인 정보와 비밀번호를 확인해 주세요.",
   "auth_admin_sign_in": "관리자 로그인",
-  "auth_admin_username": "아이디",
+  "auth_admin_username": "아이디 또는 이메일",
   "auth_sign_in_apple": "Apple로 로그인",
   "auth_sign_in_google": "구글로 로그인",
   "auth_sign_in_kakao": "카카오톡으로 로그인",

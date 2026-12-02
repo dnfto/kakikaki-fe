@@ -94,6 +94,8 @@ Deno.serve(async (req: Request) => {
     })
   }
 
+  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 })
+
   let payload: any = null
   let claimedDiary: { id: string; userId: string; content: string } | null = null
 
@@ -103,12 +105,6 @@ Deno.serve(async (req: Request) => {
     } catch {
       payload = null
     }
-
-    const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
-    if (!geminiApiKey) throw new Error('GEMINI_API_KEY is not set')
-
-    const genAI = new GoogleGenerativeAI(geminiApiKey)
-    const chatModel = genAI.getGenerativeModel({ model: "gemini-flash-latest" })
 
     // ===== JSON 스키마 정의 (교정 + 추천 통합) =====
     const combinedSchema = {
@@ -196,15 +192,6 @@ Deno.serve(async (req: Request) => {
     9. [GRAMMAR FORMAT RULE]: If type is "grammar", the "word" and "ruby" MUST start with a tilde "〜".
     10. [STRICT LANGUAGE ISOLATION]: The fields "word", "reading", "ruby", and "example_jp" MUST consist of 100% pure Japanese characters ONLY (Kanji, Hiragana, Katakana, and standard Japanese punctuation). ABSOLUTELY NO non-Japanese characters (such as Korean Hangul, English alphabets, etc.) are allowed in these fields. (e.g., NEVER output a mixed word like "魅力적な", it MUST be strictly "魅力的な").`;
 
-    const diaryModel = genAI.getGenerativeModel({
-      model: Deno.env.get('DIARY_GEMINI_MODEL') ?? 'gemini-flash-latest',
-      systemInstruction: diarySystemInstruction,
-      generationConfig: {
-        responseMimeType: 'application/json',
-        responseSchema: combinedSchema,
-      },
-    })
-
     const record = payload?.record
 
     if (record && record.feedback_status === 'pending' && typeof record.content === 'string') {
@@ -229,6 +216,18 @@ Deno.serve(async (req: Request) => {
       if (claimError) throw claimError
       if (claim !== 'claimed') return new Response('No diary analysis claimed', { status: 200 })
       claimedDiary = { id: diary_id, userId: user_id, content }
+
+      const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
+      if (!geminiApiKey) throw new Error('GEMINI_API_KEY is not set')
+
+      const diaryModel = new GoogleGenerativeAI(geminiApiKey).getGenerativeModel({
+        model: Deno.env.get('DIARY_GEMINI_MODEL') ?? 'gemini-flash-latest',
+        systemInstruction: diarySystemInstruction,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: combinedSchema,
+        },
+      })
 
       let correctionLanguage = '한국어';
       if (language_code === 'ja') correctionLanguage = '日本語';
@@ -576,7 +575,17 @@ Return ONLY a pure JSON array matching this exact structure:
   return new Response(JSON.stringify({ success: true, result: parsed }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } })
 }
 
-if (payload?.message) {
+if (typeof payload?.message === 'string' && payload.message.trim()) {
+  const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) return new Response('Unauthorized', { status: 401, headers: { 'Access-Control-Allow-Origin': '*' } });
+
+  const supabase = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_ANON_KEY'));
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data.user) return new Response('Unauthorized', { status: 401, headers: { 'Access-Control-Allow-Origin': '*' } });
+
+  const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
+  if (!geminiApiKey) throw new Error('GEMINI_API_KEY is not set');
+  const chatModel = new GoogleGenerativeAI(geminiApiKey).getGenerativeModel({ model: 'gemini-flash-latest' });
   const result = await chatModel.generateContent(payload.message)
   const text = result.response.text()
   return new Response(JSON.stringify({ reply: text }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } })

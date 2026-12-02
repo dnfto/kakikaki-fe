@@ -85,7 +85,7 @@ class _MyPageState extends BaseScaffoldPageState<MyPage, MyBloc, MyState>
         _buildSettingItem(
           context,
           icon: Icons.menu_book_outlined,
-          title: l10n.dictionary_offline,
+          title: l10n.dictionary_title,
           onTap: () => Navigator.of(context, rootNavigator: true).push(
             MaterialPageRoute<void>(
                 builder: (_) => const OfflineDictionaryPage()),

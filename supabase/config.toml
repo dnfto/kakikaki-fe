@@ -1,4 +1,9 @@
 
+[functions.gemini-agent]
+enabled = true
+# Diary webhooks use a shared secret. Chat requests validate the user's JWT in the handler.
+verify_jwt = false
+
 [functions.delete-account]
 enabled = true
 verify_jwt = true

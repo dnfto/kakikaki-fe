@@ -109,6 +109,10 @@ make ios-prod-build
 make supa-deploy
 ```
 
+온라인 일기 교정에는 Edge Function의 `GEMINI_API_KEY`와 `DIARY_WEBHOOK_SECRET`이 필요합니다. 같은 Supabase 프로젝트의 Vault에 함수 URL을 `kakikaki_diary_webhook_url`로, `DIARY_WEBHOOK_SECRET`과 같은 값을 `kakikaki_diary_webhook_secret`으로 저장합니다. DB가 일기 분석 요청을 보내면 함수가 이 공유 비밀을 확인한 뒤 분석을 시작합니다.
+
+개발 환경에서는 운영과 다른 Supabase 프로젝트 또는 로컬 인스턴스를 사용합니다. 마이그레이션은 기존 앱 스키마 위에 적용되므로 빈 DB에서 시작할 때는 기존 스키마가 먼저 필요합니다.
+
 ---
 
 ## 유지보수 및 유틸리티

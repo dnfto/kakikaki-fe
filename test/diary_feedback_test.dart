@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kakikaki/features/diary/data/source/local_diary_ai.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/local_diary_feedback.dart';
@@ -9,6 +11,8 @@ import 'package:kakikaki/features/diary/domain/usecase/build_diary_feedback_resu
 import 'package:kakikaki/features/diary/domain/usecase/get_diary_feedback_usecase.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('limits count supplementary kanji as single characters', () {
     expect(DiaryLengthLimit.maximum(hasPremiumAccess: false), 50);
     expect(DiaryLengthLimit.maximum(hasPremiumAccess: true), 1000);
@@ -27,6 +31,44 @@ void main() {
       () => LocalDiaryFeedback.fromJson({'corrected': '下書き'}),
       throwsFormatException,
     );
+  });
+
+  test('local AI reads native structured results and fenced JSON', () async {
+    const channel = MethodChannel('com.lingorithm.kakikaki/local-diary-ai');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final ai = LocalDiaryAi();
+    const feedback = {
+      'corrected': '友達と映画を観に行きました。',
+      'reason': '조사를 고쳤습니다.',
+      'terms': ['映画'],
+    };
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.arguments['language'], 'ko');
+      return switch (call.method) {
+        'availability' => 'disabled',
+        'correct' => feedback,
+        _ => throw MissingPluginException(),
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    expect(await ai.availability('ko'), LocalDiaryAiAvailability.disabled);
+    final structured = await ai.correct('友達が映画を観に行きました。', 'ko');
+    expect(structured.corrected, feedback['corrected']);
+    expect(structured.reason, feedback['reason']);
+    expect(structured.terms, feedback['terms']);
+
+    messenger.setMockMethodCallHandler(
+      channel,
+      (_) async => '''```json
+{"corrected":"友達と映画を観に行きました。","reason":"조사를 고쳤습니다.","terms":["映画"]}
+```''',
+    );
+    final decoded = await ai.correct('友達が映画を観に行きました。', 'ko');
+    expect(decoded.corrected, structured.corrected);
+    expect(decoded.reason, structured.reason);
+    expect(decoded.terms, structured.terms);
   });
 
   test('feedback reads the latest diary state on each request', () async {

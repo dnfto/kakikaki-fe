@@ -30,14 +30,17 @@ class _SignInPageState
         );
 
   /// 로고와 달 이미지를 포함한 상단 섹션
-  Widget _buildHeaderSection(BuildContext context) {
+  Widget _buildHeaderSection(BuildContext context, {required bool isLoading}) {
     return Column(
       children: [
         const SizedBox(height: 60), // 최상단 여백
-        Text(
-          context.l10n.auth_tagline,
-          style: context.h5_500Style.copyWith(color: Palette.white),
-          textAlign: TextAlign.center,
+        GestureDetector(
+          onLongPress: isLoading ? null : _showAdminSignIn,
+          child: Text(
+            context.l10n.auth_tagline,
+            style: context.h5_500Style.copyWith(color: Palette.white),
+            textAlign: TextAlign.center,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
@@ -109,7 +112,7 @@ class _SignInPageState
     return Column(
       children: [
         const Spacer(),
-        _buildHeaderSection(context),
+        _buildHeaderSection(context, isLoading: isAnyLoading),
 
         // 기기별 맞춤 여백
         SizedBox(
@@ -156,11 +159,6 @@ class _SignInPageState
                 isAnyLoading: isAnyLoading,
                 onPressed: () =>
                     bloc.add(const SignInPageEvent.googleSignInRequested()),
-              ),
-              TextButton(
-                onPressed: isAnyLoading ? null : _showAdminSignIn,
-                style: TextButton.styleFrom(foregroundColor: Palette.white),
-                child: Text(context.l10n.auth_admin_sign_in),
               ),
             ],
           ),

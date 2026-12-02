@@ -11,7 +11,6 @@ import 'package:kakikaki/app/router/router.dart';
 import 'package:kakikaki/app/widget/calendar/home_calendar_widget.dart';
 import 'package:kakikaki/app/widget/card/diary_card.dart';
 import 'package:kakikaki/app/widget/dialogue/common_dialogue.dart';
-import 'package:kakikaki/app/widget/dialogue/diary_usage_helper.dart';
 import 'package:kakikaki/core/base/base_page_state.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
@@ -169,7 +168,6 @@ class _HomePageState
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
       getIt<GlobalBloc>().add(const GlobalEvent.checkPremiumStatus());
-      unawaited(PermissionRequestHandler.syncNotificationPermission());
       bloc.add(const HomeEvent.refreshDiary());
     }
   }
@@ -188,13 +186,6 @@ class _HomePageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          BlocSelector<GlobalBloc, GlobalState, String?>(
-            bloc: getIt<GlobalBloc>(),
-            selector: (state) => state.isLoggedIn ? state.user?.id : null,
-            builder: (context, userId) => userId == null
-                ? const SizedBox.shrink()
-                : AdminMemberEntry(key: ValueKey(userId)),
-          ),
           Container(
             decoration: const BoxDecoration(
                 color: Palette.white,
@@ -284,30 +275,41 @@ class _HomePageState
             _buildDateRangeNotice(context)
           else
             _buildDiaryWriteButton(context),
+          BlocSelector<GlobalBloc, GlobalState, String?>(
+            bloc: getIt<GlobalBloc>(),
+            selector: (state) => state.isLoggedIn ? state.user?.id : null,
+            builder: (context, userId) => userId == null
+                ? const SizedBox.shrink()
+                : AdminMemberEntry(
+                    key: ValueKey(userId),
+                    buildButton: (label, onPressed) =>
+                        _buildHomeButton(context, label, onPressed),
+                  ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildDiaryWriteButton(BuildContext context) {
+  Widget _buildDiaryWriteButton(BuildContext context) => _buildHomeButton(
+        context,
+        context.l10n.home_diary_write_button,
+        () => DiaryWriteRoute(
+          dateMillis: bloc.state.selectedDay.millisecondsSinceEpoch,
+          topic: '',
+          topicKo: '',
+        ).push<bool>(context),
+      );
+
+  Widget _buildHomeButton(
+      BuildContext context, String label, VoidCallback onPressed) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: CommonElevatedButton(
-        text: context.l10n.home_diary_write_button,
+        text: label,
         backgroundColor: Palette.black,
         enabledTextColor: Colors.white,
-        onPressed: () async {
-          final canWrite = await DiaryUsageHelper.checkCanWriteToday(context);
-          if (!canWrite) return;
-
-          // 통과된 경우 정상적으로 일기장 진입
-          if (!context.mounted) return;
-          await DiaryWriteRoute(
-            dateMillis: bloc.state.selectedDay.millisecondsSinceEpoch,
-            topic: '',
-            topicKo: '',
-          ).push<bool>(context);
-        },
+        onPressed: onPressed,
         textStyle: context.h5_700Style.copyWith(color: Colors.white),
       ),
     );

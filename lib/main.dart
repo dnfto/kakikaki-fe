@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:kakikaki/core/config/config.dart';
 import 'package:kakikaki/core/error/error_reporter.dart';
 import 'package:kakikaki/core/utils/log_utils.dart';
+import 'package:kakikaki/core/utils/permission_request_handler.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:kakikaki/firebase_options.dart';
@@ -63,19 +64,15 @@ Future<void> _runApp() async {
   final binding = WidgetsBinding.instance;
   App.preserveSplash(widgetsBinding: binding);
 
-  // 릴리즈 모드에서 생명주기 관리
-  if (kReleaseMode) {
-    binding.addObserver(
-      LifecycleEventHandler(
-        detachedCallBack: () async {
-          Log.i('앱이 백그라운드로 이동');
-        },
-        resumedCallBack: () async {
-          Log.i('앱이 포그라운드로 복귀');
-        },
-      ),
-    );
-  }
+  binding.addObserver(
+    LifecycleEventHandler(
+      detachedCallBack: kReleaseMode ? () async => Log.i('앱이 백그라운드로 이동') : null,
+      resumedCallBack: () async {
+        if (kReleaseMode) Log.i('앱이 포그라운드로 복귀');
+        await PermissionRequestHandler.syncNotificationPermission();
+      },
+    ),
+  );
 
   try {
     await App.initialize();

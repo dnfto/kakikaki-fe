@@ -36,12 +36,13 @@ class AuthService {
     String password,
   ) async {
     final client = SupabaseUtils.getClientOrNull();
-    if (client == null || identifier.trim() != 'admin' || password.isEmpty) {
+    final login = identifier.trim();
+    if (client == null || login.isEmpty || password.isEmpty) {
       throw const AuthException('Administrator sign-in failed');
     }
 
     final response = await client.auth.signInWithPassword(
-      email: 'admin-test@kakikaki.example',
+      email: login == 'admin' ? 'admin-test@kakikaki.example' : login,
       password: password,
     );
     final session = response.session;
@@ -140,7 +141,9 @@ class AuthService {
       final currentSession = supabaseClient.auth.currentSession;
       if (currentSession != null && bloc.state.user != null) return;
 
-      final response = await supabaseClient.auth.refreshSession();
+      final response = await supabaseClient.auth.refreshSession(
+        currentSession?.refreshToken ?? refreshToken,
+      );
 
       if (response.session != null && response.user != null) {
         final user = response.user!;
@@ -172,6 +175,11 @@ class AuthService {
         await storage.deleteEncrypted(AuthConstants.refreshTokenKey);
         bloc.add(const GlobalEvent.signOut());
       }
+    } on AuthRetryableFetchException {
+      Log.w(
+        'Session refresh deferred after a temporary auth failure',
+        name: 'AuthService',
+      );
     } catch (e, stackTrace) {
       await ErrorReporter.report(
         e,

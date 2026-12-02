@@ -1,13 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+import 'package:kakikaki/app/widget/input/inline_search_field.dart';
+import 'package:kakikaki/app/widget/widget.dart';
+import 'package:kakikaki/core/base/pagination/app_paging_controller.dart';
 import 'package:kakikaki/core/extension/context_extension.dart';
 import 'package:kakikaki/features/admin/data/admin_member_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AdminMemberPage extends StatefulWidget {
-  const AdminMemberPage({super.key, required this.client});
+  const AdminMemberPage({super.key, required this.client})
+      : showInquiries = false;
+  const AdminMemberPage.inquiries({super.key, required this.client})
+      : showInquiries = true;
   final SupabaseClient client;
+  final bool showInquiries;
 
   @override
   State<AdminMemberPage> createState() => _AdminMemberPageState();
@@ -16,7 +26,7 @@ class AdminMemberPage extends StatefulWidget {
 class _AdminMemberPageState extends State<AdminMemberPage> {
   late final _repository = AdminMemberRepository(widget.client);
   late final String? _adminId;
-  final _query = TextEditingController();
+  Timer? _searchDelay;
   Future<bool>? _authentication;
   String _searchTerm = '';
 
@@ -31,11 +41,25 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
 
   @override
   void dispose() {
-    _query.dispose();
+    _searchDelay?.cancel();
     super.dispose();
   }
 
-  void _authenticate() => setState(() => _authentication = _verifyMfa());
+  void _search(String value) {
+    _searchDelay?.cancel();
+    final term = value.trim();
+    if (term == _searchTerm) return;
+    _searchDelay = Timer(const Duration(milliseconds: 300), () {
+      setState(() => _searchTerm = term);
+    });
+  }
+
+  void _authenticate() {
+    final authentication = _verifyMfa();
+    setState(() {
+      _authentication = authentication;
+    });
+  }
 
   Future<bool> _verifyMfa() async {
     if (!await _repository.isAdmin() || !mounted) return false;
@@ -96,7 +120,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
 
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
+        appBar: _memberAppBar(context, title),
         body: ListView(children: [
           for (final (section, label, icon) in [
             ('diaries', l10n.admin_diaries, Icons.edit_note),
@@ -121,6 +145,24 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
     ));
   }
 
+  AppBar _memberAppBar(BuildContext context, String title) {
+    return AppBar(
+      title: Text(title),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.close),
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          onPressed: () {
+            final selectionRoute = ModalRoute.of(this.context);
+            final navigator = Navigator.of(context);
+            navigator.popUntil((route) => route == selectionRoute);
+            navigator.pop();
+          },
+        ),
+      ],
+    );
+  }
+
   void _showEntries(
     BuildContext context,
     String title,
@@ -131,7 +173,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
   }) {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
+        appBar: _memberAppBar(context, title),
         body: Column(children: [
           if (section == 'folders')
             ListTile(
@@ -151,7 +193,9 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
                   leading: Icon(section == 'folders'
                       ? Icons.folder_outlined
                       : Icons.article_outlined),
-                  title: Text(label ?? date ?? context.l10n.admin_unknown),
+                  title: Text(section == 'inquiries'
+                      ? _statusLabel(context, label)
+                      : label ?? date ?? context.l10n.admin_unknown),
                   subtitle: Text([
                     if (label != null && date != null) date,
                     if (row['status'] != null)
@@ -189,7 +233,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
     final detail = _repository.detail(memberId, section, purpose, item);
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
+        appBar: _memberAppBar(context, title),
         body: FutureBuilder(
           future: detail,
           builder: (context, snapshot) {
@@ -208,8 +252,16 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
                   (l10n.feedback, _feedbackText(row['feedback'])),
                 ],
               'inquiries' => [
-                  (l10n.admin_category, row['category']),
-                  (l10n.admin_status, _statusLabel(context, row['status'])),
+                  (l10n.admin_category, _statusLabel(context, row['category'])),
+                  (
+                    l10n.admin_status,
+                    _statusLabel(
+                      context,
+                      (row['reply'] as String?)?.trim().isNotEmpty == true
+                          ? 'resolved'
+                          : row['status'],
+                    )
+                  ),
                   (
                     l10n.admin_original,
                     [row['title'], row['content']]
@@ -219,6 +271,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
                   (l10n.inquiry_admin_reply, row['reply']),
                 ],
               'study_items' => [
+                  (l10n.admin_category, _statusLabel(context, row['type'])),
                   (
                     l10n.admin_study,
                     [row['word'], row['reading'], row['meaning']]
@@ -269,7 +322,18 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.admin_member_select)),
+      appBar: AppBar(
+        title: Text(widget.showInquiries
+            ? l10n.my_page_inquiry
+            : l10n.admin_member_select),
+      ),
+      floatingActionButton: widget.showInquiries
+          ? null
+          : CommonFloatingActionButton(
+              icon: Icons.arrow_back,
+              tooltip: l10n.admin_back_home,
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
       body: FutureBuilder<bool>(
         future: _authentication,
         builder: (context, snapshot) {
@@ -278,52 +342,69 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
           }
           if (snapshot.data != true) {
             return Center(
-                child: FilledButton(
-              onPressed: _authenticate,
-              child: Text(
-                  snapshot.hasError ? l10n.admin_mfa_retry : l10n.admin_mfa),
-            ));
+              child: CommonElevatedButton(
+                isExpandedWidth: false,
+                onPressed: _authenticate,
+                text: snapshot.hasError ? l10n.admin_mfa_retry : l10n.admin_mfa,
+              ),
+            );
           }
+          if (widget.showInquiries) {
+            return _PagedEntries(
+                load: _repository.inquiries, tile: _inquiryTile);
+          }
+          final searchTerm = _searchTerm;
           return Column(children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: TextField(
-                controller: _query,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  labelText: l10n.admin_search,
-                  suffixIcon: IconButton(
-                    tooltip: l10n.admin_search,
-                    icon: const Icon(Icons.search),
-                    onPressed: () =>
-                        setState(() => _searchTerm = _query.text.trim()),
-                  ),
-                ),
-                onSubmitted: (value) =>
-                    setState(() => _searchTerm = value.trim()),
+              child: InlineSearchField(
+                hintText: l10n.admin_search,
+                onChanged: _search,
               ),
             ),
-            if (_searchTerm.length >= 2)
-              Expanded(
-                child: _PagedEntries(
-                  key: ValueKey(_searchTerm),
-                  load: (offset) => _repository.search(_searchTerm, offset),
-                  tile: (context, row) => ListTile(
-                    title: Text((row['nickname'] ??
-                            row['email'] ??
-                            l10n.custom_default_nickname)
-                        .toString()),
-                    subtitle: row['email'] == null
-                        ? null
-                        : Text(row['email'].toString()),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _openMember(row),
-                  ),
+            Expanded(
+              child: _PagedEntries(
+                key: ValueKey(searchTerm),
+                load: (offset) => _repository.search(searchTerm, offset),
+                tile: (context, row) => ListTile(
+                  title: Text((row['nickname'] ??
+                          row['email'] ??
+                          l10n.custom_default_nickname)
+                      .toString()),
+                  subtitle: Text((row['email'] ?? row['id']).toString()),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openMember(row),
                 ),
               ),
+            ),
           ]);
         },
       ),
+    );
+  }
+
+  Widget _inquiryTile(BuildContext context, Map<String, dynamic> row) {
+    final l10n = context.l10n;
+    final member = row['nickname'] as String? ?? l10n.custom_default_nickname;
+    return ListTile(
+      title: Text('$member · ${_statusLabel(context, row['category'])}'),
+      subtitle: Text([
+        _statusLabel(context, row['status']),
+        _dateLabel(context, row['recorded_at']),
+      ].whereType<String>().join(' · ')),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        final purpose = await _requestText(context,
+            title: l10n.admin_read_purpose, label: l10n.admin_read_purpose);
+        if (!context.mounted ||
+            purpose == null ||
+            widget.client.auth.currentUser?.id != _adminId) {
+          return;
+        }
+        _showEntry(context, l10n.admin_member_viewing(member),
+            row['member_id'] as String, 'inquiries', purpose,
+            item: row['id'] as String);
+      },
     );
   }
 }
@@ -339,45 +420,74 @@ class _PagedEntries extends StatefulWidget {
 
 class _PagedEntriesState extends State<_PagedEntries> {
   static const _pageSize = 30;
-  int _offset = 0;
-  late Future<List<Map<String, dynamic>>> _page = widget.load(_offset);
+  final _paging = AppPagingController<Map<String, dynamic>>(firstPageKey: 0);
 
-  void _move(int offset) => setState(() {
-        _offset = offset;
-        _page = widget.load(_offset);
-      });
+  @override
+  void initState() {
+    super.initState();
+    _paging.trigger(onLoadMore: _load);
+  }
+
+  @override
+  void dispose() {
+    _paging.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load(int offset) async {
+    try {
+      final rows = await widget.load(offset);
+      if (!mounted) return;
+      if (rows.length < _pageSize) {
+        _paging.appendLastPage(rows);
+      } else {
+        _paging.appendPage(rows, offset + _pageSize);
+      }
+    } catch (error) {
+      if (mounted) _paging.error = error;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: _page,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Center(child: Text(context.l10n.error_generic));
-        }
-        final rows = snapshot.data ?? const [];
-        return ListView(
+    return PagedListView<int, Map<String, dynamic>>(
+      padding: const EdgeInsets.only(bottom: 80),
+      pagingController: _paging,
+      builderDelegate: PagedChildBuilderDelegate(
+        itemBuilder: (context, row, index) => widget.tile(context, row),
+        noItemsFoundIndicatorBuilder: (context) =>
+            Center(child: Text(context.l10n.admin_empty)),
+        firstPageErrorIndicatorBuilder: _retry,
+        newPageErrorIndicatorBuilder: _retry,
+      ),
+    );
+  }
+
+  Widget _retry(BuildContext context) {
+    final l10n = context.l10n;
+    final error = _paging.error;
+    final code = error is PostgrestException ? error.code : null;
+    final message = switch (code) {
+      'PGRST202' || '42883' => l10n.admin_list_api_unavailable,
+      '42501' || 'PGRST301' || 'PGRST303' => l10n.admin_list_auth_failed,
+      _ => l10n.admin_list_load_failed,
+    };
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            if (_offset != 0)
-              ListTile(
-                leading: const Icon(Icons.chevron_left),
-                title: Text(context.l10n.admin_previous),
-                onTap: () => _move(_offset - _pageSize),
-              ),
-            if (rows.isEmpty) ListTile(title: Text(context.l10n.admin_empty)),
-            for (final row in rows) widget.tile(context, row),
-            if (rows.length == _pageSize)
-              ListTile(
-                trailing: const Icon(Icons.chevron_right),
-                title: Text(context.l10n.admin_next),
-                onTap: () => _move(_offset + _pageSize),
-              ),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            CommonOutlinedButton(
+              isExpandedWidth: false,
+              label: l10n.action_retry,
+              onPressed: _paging.retryLastFailedRequest,
+            ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -407,9 +517,11 @@ Future<String?> _requestText(
               width: 140,
             ),
           if (setupKey != null) SelectableText(setupKey),
-          TextField(
+          CommonTextFormField(
             autofocus: setupKey == null,
-            decoration: InputDecoration(labelText: label),
+            label: Text(label),
+            autocorrect: !numeric,
+            enableSuggestions: !numeric,
             keyboardType: numeric ? TextInputType.number : TextInputType.text,
             inputFormatters:
                 numeric ? [FilteringTextInputFormatter.digitsOnly] : null,
@@ -418,14 +530,24 @@ Future<String?> _requestText(
           ),
         ]),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.l10n.action_cancel)),
-          FilledButton(
-            onPressed: (numeric ? input.length == 6 : input.isNotEmpty)
-                ? () => Navigator.pop(context, input)
-                : null,
-            child: Text(context.l10n.action_confirm),
+          Row(
+            children: [
+              Expanded(
+                child: CommonOutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  label: context.l10n.action_cancel,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: CommonElevatedButton(
+                  onPressed: (numeric ? input.length == 6 : input.isNotEmpty)
+                      ? () => Navigator.pop(context, input)
+                      : null,
+                  text: context.l10n.action_confirm,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -444,13 +566,18 @@ String _statusLabel(BuildContext context, Object? value) => switch (value) {
       'authorized' => context.l10n.admin_allowed,
       'denied' => context.l10n.admin_denied,
       'provisional' => context.l10n.admin_provisional,
-      'notDetermined' || null => context.l10n.admin_unknown,
+      'notDetermined' => context.l10n.admin_notification_not_determined,
+      null => context.l10n.admin_unknown,
       'pending' => context.l10n.admin_pending,
       'in_progress' || 'processing' => context.l10n.admin_processing,
-      'resolved' || 'completed' => context.l10n.admin_completed,
+      'resolved' => context.l10n.inquiry_status_answered,
+      'completed' => context.l10n.admin_completed,
       'failed' => context.l10n.admin_failed,
       'word' => context.l10n.admin_word,
       'grammar' => context.l10n.admin_grammar,
+      'bug' => context.l10n.inquiry_category_error,
+      'feature_request' => context.l10n.inquiry_category_suggestion,
+      'etc' => context.l10n.category_other,
       _ => value.toString(),
     };
 

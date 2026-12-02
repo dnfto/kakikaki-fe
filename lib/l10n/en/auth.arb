@@ -3,7 +3,7 @@
   "auth_admin_password": "Password",
   "auth_admin_rejected": "Check your administrator credentials and try again.",
   "auth_admin_sign_in": "Administrator sign-in",
-  "auth_admin_username": "Username",
+  "auth_admin_username": "Username or email",
   "auth_sign_in_apple": "Sign in with Apple",
   "auth_sign_in_google": "Sign in with Google",
   "auth_sign_in_kakao": "Sign in with Kakao",
