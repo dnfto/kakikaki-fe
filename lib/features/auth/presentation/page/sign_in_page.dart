@@ -1,6 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:kakikaki/app/bloc/global_bloc.dart';
+import 'package:kakikaki/app/service/auth_service.dart';
+import 'package:kakikaki/core/config/injector.dart';
+import 'package:kakikaki/features/auth/presentation/widget/admin_sign_in_form.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kakikaki/app/enums/auth_enums.dart';
 import 'package:kakikaki/features/auth/presentation/bloc/sign_in_bloc.dart';
 import 'package:kakikaki/app/constants/constants.dart';
@@ -86,6 +91,16 @@ class _SignInPageState
     );
   }
 
+  Future<void> _showAdminSignIn() async {
+    final session = await showDialog<Session>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const AdminSignInDialog(),
+    );
+    if (session == null || !mounted) return;
+    await AuthService.processAuthSession(session, getIt<GlobalBloc>());
+  }
+
   @override
   Widget buildPage(BuildContext context, SignInPageState state) {
     final loadingType = state.loadingSocialType;
@@ -142,10 +157,15 @@ class _SignInPageState
                 onPressed: () =>
                     bloc.add(const SignInPageEvent.googleSignInRequested()),
               ),
+              TextButton(
+                onPressed: isAnyLoading ? null : _showAdminSignIn,
+                style: TextButton.styleFrom(foregroundColor: Palette.white),
+                child: Text(context.l10n.auth_admin_sign_in),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 48),
+        const SizedBox(height: 16),
       ],
     );
   }

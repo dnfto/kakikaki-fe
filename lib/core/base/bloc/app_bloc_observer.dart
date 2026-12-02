@@ -1,3 +1,4 @@
+import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/core/config/config.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kakikaki/core/utils/log_utils.dart';
@@ -73,7 +74,8 @@ class GlobalBlocObserver extends BlocObserver {
     super.onEvent(bloc, event);
     if (logOnEvent) {
       // 이벤트 내용을 로그에 출력
-      Log.d('onEvent $event', name: bloc.runtimeType.toString());
+      final details = event is GlobalChangeToken ? event.runtimeType : event;
+      Log.d('onEvent $details', name: bloc.runtimeType.toString());
     }
   }
 
@@ -85,7 +87,10 @@ class GlobalBlocObserver extends BlocObserver {
       Bloc<dynamic, dynamic> bloc, Transition<dynamic, dynamic> transition) {
     super.onTransition(bloc, transition);
     if (logOnTransition) {
-      Log.d('onTransition $transition', name: bloc.runtimeType.toString());
+      final details = transition.event is GlobalChangeToken
+          ? transition.event.runtimeType
+          : transition;
+      Log.d('onTransition $details', name: bloc.runtimeType.toString());
     }
   }
 }

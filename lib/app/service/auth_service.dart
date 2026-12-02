@@ -31,6 +31,39 @@ class AuthService {
     return null;
   }
 
+  static Future<Session> signInAdministrator(
+    String identifier,
+    String password,
+  ) async {
+    final client = SupabaseUtils.getClientOrNull();
+    if (client == null || identifier.trim() != 'admin' || password.isEmpty) {
+      throw const AuthException('Administrator sign-in failed');
+    }
+
+    final response = await client.auth.signInWithPassword(
+      email: 'admin-test@kakikaki.example',
+      password: password,
+    );
+    final session = response.session;
+    if (session == null) {
+      throw const AuthException('Administrator sign-in failed');
+    }
+    try {
+      final profile = await client
+          .from('users')
+          .select('role')
+          .eq('id', session.user.id)
+          .single();
+      if (profile['role'] != 'admin') {
+        throw const AuthException('Administrator sign-in failed');
+      }
+      return session;
+    } catch (_) {
+      await client.auth.signOut(scope: SignOutScope.local);
+      rethrow;
+    }
+  }
+
   static Future<void> processAuthSession(
     Session session,
     GlobalBloc bloc, {
@@ -171,7 +204,7 @@ class AuthService {
           .timeout(const Duration(seconds: 5)); // 최대 5초 대기
 
       if (authEvent.session != null) {
-        return AuthService.processAuthSession(authEvent.session!, bloc);
+        return await AuthService.processAuthSession(authEvent.session!, bloc);
       }
     } catch (e) {
       Log.w('OAuth 콜백 - 세션 대기 시간(5초) 초과', name: 'AuthService');
