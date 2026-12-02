@@ -10,11 +10,6 @@ import {
   HarmBlockThreshold,
 } from "https://esm.sh/@google/generative-ai@0.19.0"
 
-/** DB timestamptz → UTC 기준 캘린더 날짜 YYYY-MM-DD (Edge에서 일일 작성 횟수 기준 통일) */
-function utcCalendarDateString(isoOrTimestamp: string): string {
-  return new Date(isoOrTimestamp).toISOString().split("T")[0];
-}
-
 function base64UrlEncode(bytes: Uint8Array): string {
   // Uint8Array -> binary string -> base64 -> url-safe(base64url)
   let binary = "";
@@ -213,8 +208,6 @@ Deno.serve(async (req: Request) => {
     })
 
     const record = payload?.record
-    const oldRecord = payload?.old_record
-    const isRetryFailed = oldRecord?.feedback_status === 'failed'
 
     if (record && record.feedback_status === 'pending' && typeof record.content === 'string') {
       const diary_id = record.id
@@ -230,71 +223,14 @@ Deno.serve(async (req: Request) => {
       if (!authorized) return new Response('Unauthorized', { status: 401 })
       const supabase = createClient(supabaseUrl, supabaseKey)
 
-      // Claim the current job before calling the model. Duplicate webhooks
-      // return successfully without writing results or charging quota twice.
-      const { data: claimed, error: claimError } = await supabase.from('diaries')
-        .update({ feedback_status: 'processing' })
-        .eq('id', diary_id)
-        .eq('user_id', user_id)
-        .eq('content', content)
-        .eq('feedback_status', 'pending')
-        .select('id')
-        .maybeSingle()
+      const { data: claim, error: claimError } = await supabase.rpc('claim_diary_analysis', {
+        p_diary_id: diary_id,
+        p_user_id: user_id,
+        p_content: content,
+      })
       if (claimError) throw claimError
-      if (!claimed) return new Response('No pending diary to claim', { status: 200 })
+      if (claim !== 'claimed') return new Response('No diary analysis claimed', { status: 200 })
       claimedDiary = { id: diary_id, userId: user_id, content }
-
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('role')
-        .eq('id', user_id)
-        .single()
-      if (userError) throw userError
-      let isPremium = userData.role === 'admin' || userData.role === 'premium'
-
-      if (!isPremium) {
-        const { data: subData, error: subscriptionError } = await supabase
-          .from('subscriptions')
-          .select('id')
-          .eq('user_id', user_id)
-          .eq('status', 'active')
-          .gt('end_date', new Date().toISOString())
-          .limit(1)
-          .maybeSingle()
-        if (subscriptionError) throw subscriptionError
-        isPremium = subData != null
-      }
-
-      const maxChars = isPremium ? 1000 : 50
-      if (Array.from(content).length > maxChars) {
-        throw new Error('글자 수 제한을 초과했습니다.')
-      }
-
-      let todayUtcStr: string | null = null
-      let stats: { daily_write_count: number; last_write_date: string | null } | null = null
-
-      if (!isPremium && !isRetryFailed) {
-        todayUtcStr = new Date().toISOString().split("T")[0]
-
-        const { data: statsData, error: statsError } = await supabase
-          .from('user_stats')
-          .select('daily_write_count, last_write_date')
-          .eq('user_id', user_id)
-          .maybeSingle();
-        if (statsError) throw statsError
-        stats = statsData ?? null
-
-        const lastUtcDay = stats?.last_write_date
-          ? utcCalendarDateString(stats.last_write_date)
-          : null
-        if (
-          stats &&
-          lastUtcDay === todayUtcStr &&
-          stats.daily_write_count >= 2
-        ) {
-          throw new Error('무료 회원은 하루에 두 번만 작성할 수 있습니다.');
-        }
-      }
 
       let correctionLanguage = '한국어';
       if (language_code === 'ja') correctionLanguage = '日本語';
@@ -616,25 +552,6 @@ const mergedGrammarList = grammarList.map(newGrammar => {
     .maybeSingle()
   if (completionError) throw completionError
   if (!completed) return new Response('Diary is no longer processing', { status: 200 })
-
-  if (!isPremium && todayUtcStr && !isRetryFailed) {
-    const nowIso = new Date().toISOString()
-    if (stats) {
-      const lastUtcDay = stats.last_write_date
-        ? utcCalendarDateString(stats.last_write_date)
-        : null
-      const newCount =
-        lastUtcDay === todayUtcStr ? stats.daily_write_count + 1 : 1
-      await supabase
-        .from('user_stats')
-        .update({ daily_write_count: newCount, last_write_date: nowIso })
-        .eq('user_id', user_id);
-    } else {
-      await supabase
-        .from('user_stats')
-        .insert({ user_id: user_id, daily_write_count: 1, last_write_date: nowIso });
-    }
-  }
 
   // =========================================================================
   // 분석 완료 푸시 알림 발송 (FCM HTTP v1)
