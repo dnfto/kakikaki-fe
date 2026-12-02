@@ -67,9 +67,6 @@ class GlobalBloc extends BaseBloc<GlobalEvent, GlobalState> {
         transformer: sequential());
     onWithoutAutoLoading<GlobalPatchCoachMarks>(_onPatchCoachMarks,
         transformer: sequential());
-    onWithoutAutoLoading<GlobalMarkLaunchPromoDialogShown>(
-        _onMarkLaunchPromoDialogShown,
-        transformer: sequential());
   }
 
   void _listenToUserRoleChanges(String userId) {
@@ -174,23 +171,6 @@ class GlobalBloc extends BaseBloc<GlobalEvent, GlobalState> {
           coachMarkHomeDone: onboarding['home'] ?? false,
           coachMarkVocabularyDone: onboarding['vocabulary'] ?? false,
           coachMarkStudyDone: onboarding['study'] ?? false,
-        );
-        emit(newState);
-        await _saveState(newState);
-      },
-    );
-  }
-
-  FutureOr<void> _onMarkLaunchPromoDialogShown(
-      GlobalMarkLaunchPromoDialogShown event, Emitter<GlobalState> emit) async {
-    await runBlocCatching(
-      handleLoading: false,
-      action: () async {
-        final uid = state.user?.id;
-        if (uid == null) return;
-        if (state.launchPromoShownUserIds.contains(uid)) return;
-        final newState = state.copyWith(
-          launchPromoShownUserIds: [...state.launchPromoShownUserIds, uid],
         );
         emit(newState);
         await _saveState(newState);

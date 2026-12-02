@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -13,9 +12,7 @@ import 'package:kakikaki/app/widget/dialogue/diary_usage_helper.dart';
 import 'package:kakikaki/core/base/base_page_state.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
-import 'package:kakikaki/core/utils/date_format_utils.dart';
 import 'package:kakikaki/core/utils/permission_request_handler.dart';
-import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/core/utils/weekday_utils.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:kakikaki/l10n/app_localizations.dart';
@@ -39,12 +36,6 @@ class _HomePageState
             horizontalMargin: 0,
             verticalMargin: 0,
             automaticallyImplyLeading: false);
-
-  late StreamSubscription<GlobalState> _globalBlocSubscription;
-  bool _isInitialLoad = true;
-
-  /// 출시 이벤트 팝업 스케줄 중복 방지
-  bool _launchPromoDialogScheduled = false;
 
   @override
   String get appBarTitle {
@@ -145,103 +136,16 @@ class _HomePageState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _globalBlocSubscription =
-        getIt<GlobalBloc>().stream.listen((_) => _tryShowLaunchPromoDialog());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       bloc.add(const HomeEvent.started());
       bloc.add(HomeEvent.loadDiaryForDate(bloc.state.selectedDay, false));
       PermissionRequestHandler.requestNotificationPermission();
-      _tryShowLaunchPromoDialog();
-    });
-  }
-
-  /// 출시 이벤트 팝업 (DB의 홈 화면 온보딩 상태와 연결)
-  void _tryShowLaunchPromoDialog() {
-    if (!mounted || _launchPromoDialogScheduled) return;
-
-    // 🚨 원인 2 해결: 일기 로딩 중이라고 팝업을 죽이던 isLoading 방해물 삭제!
-
-    final g = getIt<GlobalBloc>().state;
-    final u = g.user;
-    if (u == null) return;
-
-    // 🚨 원인 1 해결: 로컬 저장소가 아닌 DB의 온보딩 완료 상태(coachMarkHomeDone)를 확인합니다!
-    if (g.coachMarkHomeDone) return;
-
-    _launchPromoDialogScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        // 화면이 다 그려질 때까지 조금 넉넉히 대기
-        await Future<void>.delayed(const Duration(milliseconds: 600));
-        if (!mounted) return;
-
-        final g2 = getIt<GlobalBloc>().state;
-        final u2 = g2.user;
-        if (u2 == null || g2.coachMarkHomeDone) {
-          return;
-        }
-
-        final client = SupabaseUtils.getClientOrNull();
-        DateTime? endDateFromDb;
-        try {
-          if (client != null) {
-            final subRes = await client
-                .from('subscriptions')
-                .select('end_date')
-                .eq('user_id', u2.id)
-                .eq('status', 'active')
-                .gte('end_date', DateTime.now().toUtc().toIso8601String())
-                .order('end_date', ascending: false)
-                .limit(1)
-                .maybeSingle();
-            if (subRes != null && subRes['end_date'] != null) {
-              endDateFromDb =
-                  DateTime.parse(subRes['end_date'] as String).toLocal();
-            }
-          }
-        } catch (_) {}
-
-        String endDateStr;
-        // 활성 구독(종료일 포함)이 DB에 없어도 팝업을 무조건 띄워주기 위해 기본 텍스트 설정
-        if (endDateFromDb == null) {
-          endDateStr = '종료일 미정';
-        } else {
-          endDateStr = DateFormatUtils.formatMonthDay(
-            month: endDateFromDb.month,
-            day: endDateFromDb.day,
-            l10n: context.l10n,
-          );
-        }
-
-        if (!mounted) return;
-
-        // ✅ 버튼 누르면 깔끔하게 닫히는 다이얼로그 호출!
-        await CommonDialogue.showOneChoiceDialogue(
-          context: context,
-          title: context.l10n.home_launch_promo_after_onboarding_title,
-          content:
-              context.l10n.home_launch_promo_after_onboarding_body(endDateStr),
-          elevatedButtonText: context.l10n.action_confirm,
-          barrierDismissible: false,
-          blockBackButton: true,
-          onElevatedButtonPressed: () {},
-        );
-
-        if (mounted) {
-          // ✅ 팝업을 확인했으니 드디어 DB의 onboarding_home_done 값을 true로 업데이트!
-          getIt<GlobalBloc>()
-              .add(const GlobalEvent.patchCoachMarks(homeDone: true));
-        }
-      } finally {
-        _launchPromoDialogScheduled = false;
-      }
     });
   }
 
   @override
   void dispose() {
-    _globalBlocSubscription.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -252,12 +156,6 @@ class _HomePageState
     if (state == AppLifecycleState.resumed) {
       bloc.add(const HomeEvent.refreshDiary());
     }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_isInitialLoad) _isInitialLoad = false;
   }
 
   @override

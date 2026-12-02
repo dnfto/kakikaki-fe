@@ -21,19 +21,11 @@ class GlobalState with _$GlobalState {
     @HiveField(9, defaultValue: false)
     bool coachMarkVocabularyDone,
     @Default(false) @HiveField(10, defaultValue: false) bool coachMarkStudyDone,
-
-    /// 홈 출시 이벤트 팝업을 이미 본 사용자 ID (계정당 1회, 로컬 Hive)
-    @Default(<String>[])
-    @HiveField(11, defaultValue: <String>[])
-    List<String> launchPromoShownUserIds,
   }) = _GlobalState;
 
   /// 단어장·학습 코치를 모두 봤는지(로컬)
   bool get areAllCoachMarksDone =>
       coachMarkVocabularyDone && coachMarkStudyDone;
-
-  bool launchPromoShownForUser(String userId) =>
-      launchPromoShownUserIds.contains(userId);
 
   Locale get locale => Locale(languageCode);
 

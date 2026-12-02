@@ -28,13 +28,6 @@
       }
     }
   },
-  "@home_launch_promo_after_onboarding_body": {
-    "placeholders": {
-      "endDate": {
-        "type": "String"
-      }
-    }
-  },
   "@home_selected_date_format": {
     "placeholders": {
       "month": {
@@ -93,8 +86,6 @@
   "home_hours_remaining": "{hours}시간 이내",
   "home_hours_remaining_about": "약 {hours}시간 남았어요",
   "home_hours_remaining_text": "{hours}시간 남았어요",
-  "home_launch_promo_after_onboarding_body": "출시 기념 이벤트로 가입으로부터 두 달 뒤인\n{endDate}까지 모든 기능을 무료로 이용할 수 있어요!",
-  "home_launch_promo_after_onboarding_title": "출시 기념 이벤트",
   "home_nav_home": "홈",
   "home_nav_my": "마이",
   "home_nav_study": "학습",

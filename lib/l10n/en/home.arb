@@ -28,13 +28,6 @@
       }
     }
   },
-  "@home_launch_promo_after_onboarding_body": {
-    "placeholders": {
-      "endDate": {
-        "type": "String"
-      }
-    }
-  },
   "@home_selected_date_format": {
     "placeholders": {
       "month": {
@@ -93,8 +86,6 @@
   "home_hours_remaining": "Within {hours} hours",
   "home_hours_remaining_about": "About {hours} hours left",
   "home_hours_remaining_text": "{hours} hours left",
-  "home_launch_promo_after_onboarding_body": "It's a launch event, two months after signing up\nAll features up to {endDate} are free!",
-  "home_launch_promo_after_onboarding_title": "Launch celebration",
   "home_nav_home": "Home",
   "home_nav_my": "My",
   "home_nav_study": "Study",

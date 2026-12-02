@@ -31,8 +31,4 @@ class GlobalEvent with _$GlobalEvent {
     bool? vocabularyDone,
     bool? studyDone,
   }) = GlobalPatchCoachMarks;
-
-  /// 홈 출시 이벤트 안내 팝업을 봤음 (계정당 1회, 로컬 저장)
-  const factory GlobalEvent.markLaunchPromoDialogShown() =
-      GlobalMarkLaunchPromoDialogShown;
 }
