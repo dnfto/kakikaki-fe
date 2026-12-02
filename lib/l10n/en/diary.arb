@@ -14,6 +14,13 @@
       }
     }
   },
+  "@diary_length_limit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "@diary_list_date_format": {
     "placeholders": {
       "year": {
@@ -67,6 +74,7 @@
   "diary_feedback_realtime_completed": "✨ AI feedback analysis is complete!",
   "diary_feedback_realtime_failed": "🚨 Feedback analysis failed. Please try again.",
   "diary_feedback_tab_recommendation": "Recommendations",
+  "diary_length_limit": "Shorten the diary to {limit} characters or fewer to request feedback.",
   "diary_list_date_format": "{month}/{day}/{year}",
   "diary_list_empty": "You haven't written any diaries yet.",
   "diary_list_title": "My Diaries",

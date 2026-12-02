@@ -234,7 +234,7 @@ Deno.serve(async (req: Request) => {
         .eq('id', user_id)
         .maybeSingle()
         
-      let isPremium = userData?.role === 'premium'
+      let isPremium = userData?.role === 'premium' || userData?.role === 'admin'
 
       // 2. 만약 기본 role이 free라면, subscriptions 테이블 검사!
       if (!isPremium) {
@@ -244,7 +244,8 @@ Deno.serve(async (req: Request) => {
           .select('id')
           .eq('user_id', user_id)
           .eq('status', 'active')
-          .gte('end_date', nowStr)
+          .gt('end_date', nowStr)
+          .limit(1)
           .maybeSingle()
 
         if (subData) {
@@ -252,8 +253,8 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      const maxChars = isPremium ? 1000 : 300
-      if (typeof content === 'string' && content.length > maxChars) {
+      const maxChars = isPremium ? 1000 : 50
+      if (typeof content === 'string' && Array.from(content).length > maxChars) {
         throw new Error('글자 수 제한을 초과했습니다.')
       }
 

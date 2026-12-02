@@ -14,6 +14,13 @@
       }
     }
   },
+  "@diary_length_limit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "@diary_list_date_format": {
     "placeholders": {
       "year": {
@@ -67,6 +74,7 @@
   "diary_feedback_realtime_completed": "✨ AI 피드백 분석이 완료되었어요!",
   "diary_feedback_realtime_failed": "🚨 피드백 분석에 실패했어요. 다시 시도해 주세요.",
   "diary_feedback_tab_recommendation": "추천표현",
+  "diary_length_limit": "피드백을 요청하려면 일기를 {limit}자 이하로 줄여 주세요.",
   "diary_list_date_format": "{year}년 {month}월 {day}일",
   "diary_list_empty": "아직 작성한 일기가 없어요.",
   "diary_list_title": "내가 쓴 일기",

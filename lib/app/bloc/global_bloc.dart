@@ -203,8 +203,7 @@ class GlobalBloc extends BaseBloc<GlobalEvent, GlobalState> {
           if (event.homeDone != null) 'onboarding_home_done': event.homeDone,
           if (event.vocabularyDone != null)
             'onboarding_vocabulary_done': event.vocabularyDone,
-          if (event.studyDone != null)
-            'onboarding_study_done': event.studyDone,
+          if (event.studyDone != null) 'onboarding_study_done': event.studyDone,
         }).eq('id', userId);
       },
     );
@@ -397,7 +396,8 @@ class GlobalBloc extends BaseBloc<GlobalEvent, GlobalState> {
           if (res != null) {
             trialUsed = res['trial_used'] == true;
             onboardingHomeDone = res['onboarding_home_done'] == true;
-            onboardingVocabularyDone = res['onboarding_vocabulary_done'] == true;
+            onboardingVocabularyDone =
+                res['onboarding_vocabulary_done'] == true;
             onboardingStudyDone = res['onboarding_study_done'] == true;
           }
 
@@ -407,7 +407,8 @@ class GlobalBloc extends BaseBloc<GlobalEvent, GlobalState> {
               .select('id')
               .eq('user_id', userId)
               .eq('status', 'active')
-              .gte('end_date', nowStr)
+              .gt('end_date', nowStr)
+              .limit(1)
               .maybeSingle();
 
           if (subRes != null) hasActiveSubscription = true;
@@ -477,7 +478,8 @@ class GlobalBloc extends BaseBloc<GlobalEvent, GlobalState> {
           if (res != null) {
             trialUsed = res['trial_used'] == true;
             onboardingHomeDone = res['onboarding_home_done'] == true;
-            onboardingVocabularyDone = res['onboarding_vocabulary_done'] == true;
+            onboardingVocabularyDone =
+                res['onboarding_vocabulary_done'] == true;
             onboardingStudyDone = res['onboarding_study_done'] == true;
           }
 
@@ -487,7 +489,8 @@ class GlobalBloc extends BaseBloc<GlobalEvent, GlobalState> {
               .select('id')
               .eq('user_id', userId)
               .eq('status', 'active')
-              .gte('end_date', nowStr)
+              .gt('end_date', nowStr)
+              .limit(1)
               .maybeSingle();
 
           if (subRes != null) hasActiveSubscription = true;

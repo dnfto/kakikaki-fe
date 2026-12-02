@@ -7,6 +7,7 @@ import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/core/base/bloc/base_bloc.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
@@ -46,6 +47,12 @@ class DiaryProcessingBloc
       DiaryProcessingStarted event, Emitter<DiaryProcessingState> emit) async {
     final global = getIt<GlobalBloc>().state;
     final l10n = lookupAppLocalizations(global.locale);
+    final limit = DiaryLengthLimit.maximum(hasPremiumAccess: global.isPremium);
+    if (DiaryLengthLimit.count(event.payload.content) > limit) {
+      add(DiaryProcessingEvent.failed(l10n.diary_length_limit(limit)));
+      return;
+    }
+
     await runBlocCatching(
       handleLoading: false,
       handleError: false,

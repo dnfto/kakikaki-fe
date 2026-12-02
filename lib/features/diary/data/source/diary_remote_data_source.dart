@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:injectable/injectable.dart';
 import 'package:kakikaki/core/utils/log_utils.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -152,7 +153,7 @@ class DiaryRemoteDataSource {
     final userId = currentUserId ?? (throw StateError('Sign-in required'));
     final values = {
       'content': payload.content,
-      'char_count': payload.content.length,
+      'char_count': DiaryLengthLimit.count(payload.content),
       'feedback_status': 'pending',
       'language_code': languageCode,
     };

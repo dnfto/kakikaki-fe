@@ -35,6 +35,7 @@ class CommonTextFormField extends TextField {
     super.enabled,
     super.minLines,
     super.maxLength = 200,
+    super.maxLengthEnforcement,
     super.onChanged,
     super.inputFormatters,
     // Decoration
@@ -67,6 +68,7 @@ class CommonTextFormField extends TextField {
     super.onTap,
     this.showCharacterCount = false, // 글자 수 카운터 기본값 false
     this.characterCountStyle,
+    this.characterCount,
   });
 
   final InputBorder? border;
@@ -102,7 +104,8 @@ class CommonTextFormField extends TextField {
   final bool enableInteractiveSelectionOption;
   // TextField
   final bool showCharacterCount; // 글자 수 카운터 표시 여부
-  final TextStyle? characterCountStyle; // 글자 수 카운터 스타일
+  final TextStyle? characterCountStyle;
+  final int Function(String)? characterCount; // 글자 수 카운터 스타일
 
   @override
   State<CommonTextFormField> createState() => CommonTextFormFieldState();
@@ -169,6 +172,7 @@ class CommonTextFormFieldState extends State<CommonTextFormField>
               enabled: widget.enabled,
               minLines: widget.minLines,
               maxLength: widget.maxLength,
+              maxLengthEnforcement: widget.maxLengthEnforcement,
               onFieldSubmitted: widget.onFieldSubmitted,
               inputFormatters: widget.inputFormatters,
               expands: widget.expands,
@@ -188,7 +192,7 @@ class CommonTextFormFieldState extends State<CommonTextFormField>
             bottom: 8,
             right: 16,
             child: Text(
-              '${controller.text.length}/${widget.maxLength}',
+              '${widget.characterCount?.call(controller.text) ?? controller.text.length}/${widget.maxLength}',
               style: controller.text.isNotEmpty
                   ? widget.characterCountStyle ?? context.h6_400Style
                   : context.h6_400Style,

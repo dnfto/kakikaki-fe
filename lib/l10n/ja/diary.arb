@@ -14,6 +14,13 @@
       }
     }
   },
+  "@diary_length_limit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "@diary_list_date_format": {
     "placeholders": {
       "year": {
@@ -67,6 +74,7 @@
   "diary_feedback_realtime_completed": "✨ AIフィードバックの分析が完了しました！",
   "diary_feedback_realtime_failed": "🚨 フィードバック分析に失敗しました。もう一度お試しください。",
   "diary_feedback_tab_recommendation": "おすすめ表現",
+  "diary_length_limit": "フィードバックを依頼するには、日記を{limit}文字以内にしてください。",
   "diary_list_date_format": "{year}年{month}月{day}日",
   "diary_list_empty": "まだ日記がありません。",
   "diary_list_title": "書いた日記",

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kakikaki/app/bloc/global_bloc.dart';
@@ -12,6 +13,7 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/core/utils/formatter_utils.dart';
 import 'package:kakikaki/core/utils/weekday_utils.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/write/diary_write_bloc.dart';
 import 'package:kakikaki/features/vocabulary/presentation/bloc/list/vocabulary_list_bloc.dart';
@@ -61,6 +63,8 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
       safeSetState(() {});
     });
 
+    getIt<GlobalBloc>().add(const GlobalEvent.checkPremiumStatus());
+
     if (widget.initialContent.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _controller.text = widget.initialContent;
@@ -88,10 +92,13 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
             widget.initialDate.weekday, context.l10n),
       );
 
+  int get _maximumLength => DiaryLengthLimit.maximum(
+        hasPremiumAccess: getIt<GlobalBloc>().state.isPremium,
+      );
+
   @override
   Widget buildPage(BuildContext context, DiaryWriteState state) {
-    final isPremium = getIt<GlobalBloc>().state.isPremium;
-    final int maxLength = isPremium ? 1000 : 300;
+    final maxLength = _maximumLength;
 
     return Stack(
       children: [
@@ -126,11 +133,25 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                     borderRadius: BorderRadius.circular(14)),
                 padding: const EdgeInsets.all(16),
                 child: CommonTextFormField(
-                  inputFormatters: const [NoLeadingWhitespaceFormatter()],
+                  inputFormatters: [
+                    const NoLeadingWhitespaceFormatter(),
+                    TextInputFormatter.withFunction((oldValue, newValue) {
+                      final newLength = DiaryLengthLimit.count(newValue.text);
+                      final oldLength = DiaryLengthLimit.count(oldValue.text);
+                      if (!newValue.composing.isCollapsed ||
+                          newLength <= maxLength ||
+                          newLength <= oldLength) {
+                        return newValue;
+                      }
+                      return oldValue;
+                    }),
+                  ],
                   controller: _controller,
                   keyboardType: TextInputType.multiline,
                   textInputAction: TextInputAction.newline,
                   maxLength: maxLength,
+                  maxLengthEnforcement: MaxLengthEnforcement.none,
+                  characterCount: DiaryLengthLimit.count,
                   minLines: 10,
                   maxLines: 100,
                   hintText: context.l10n.diary_write_hint,
@@ -160,8 +181,17 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
               ValueListenableBuilder<TextEditingValue>(
                 valueListenable: _controller,
                 builder: (context, value, child) {
-                  final isEnabled =
-                      value.text.trim().length >= 10 && !_isRequestingFeedback;
+                  final length = DiaryLengthLimit.count(value.text.trim());
+                  final isEnabled = length >= 10 &&
+                      length <= maxLength &&
+                      value.composing.isCollapsed &&
+                      !_isRequestingFeedback;
+                  if (length > maxLength) {
+                    return Text(
+                      context.l10n.diary_length_limit(maxLength),
+                      style: context.h8_400Style.copyWith(color: Palette.red50),
+                    );
+                  }
                   return CommonElevatedButton(
                     text: context.l10n.diary_write_feedback_request,
                     backgroundColor: isEnabled ? Palette.black : Palette.gray20,
@@ -361,8 +391,9 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
   }
 
   Future<void> _onRequestFeedback() async {
-    if (_controller.text.trim().length < 10) return;
-    if (_isRequestingFeedback) return;
+    final content = _controller.text.trim();
+    final length = DiaryLengthLimit.count(content);
+    if (length < 10 || length > _maximumLength || _isRequestingFeedback) return;
     safeSetState(() => _isRequestingFeedback = true);
     try {
       final payload = DiaryWritePayload(
@@ -370,7 +401,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
         topic: bloc.state.topic.isNotEmpty
             ? bloc.state.topic
             : widget.initialTopic,
-        content: _controller.text.trim(),
+        content: content,
         diaryId: widget.diaryId,
       );
       final result = await context.push<bool>('/diary/processing',

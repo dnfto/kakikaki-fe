@@ -14,6 +14,7 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/core/utils/permission_request_handler.dart';
 import 'package:kakikaki/core/utils/weekday_utils.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:kakikaki/l10n/app_localizations.dart';
 
@@ -62,11 +63,17 @@ class _HomePageState
       bloc.add(const HomeEvent.clearFailedDiary());
 
       () async {
-        final canWrite = await DiaryUsageHelper.checkCanWriteToday(context,
-            isRetryFailed: true);
-        if (!canWrite) return;
-
-        if (!context.mounted) return;
+        final maxLength = DiaryLengthLimit.maximum(
+          hasPremiumAccess: getIt<GlobalBloc>().state.isPremium,
+        );
+        if (DiaryLengthLimit.count(targetDiary.content) > maxLength) {
+          await DiaryWriteRoute(
+            dateMillis: targetDiary.createdAt.millisecondsSinceEpoch,
+            initialContent: targetDiary.content,
+            diaryId: targetDiary.id,
+          ).push<bool>(context);
+          return;
+        }
         final confirmed = await CommonDialogue.showTwoChoiceConfirmDialogue(
           context: context,
           title: context.l10n.dialog_analysis_retry_title,
@@ -154,6 +161,7 @@ class _HomePageState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
+      getIt<GlobalBloc>().add(const GlobalEvent.checkPremiumStatus());
       bloc.add(const HomeEvent.refreshDiary());
     }
   }

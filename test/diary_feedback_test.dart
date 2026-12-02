@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_recommendation_repository.dart';
@@ -7,6 +8,12 @@ import 'package:kakikaki/features/diary/domain/usecase/build_diary_feedback_resu
 import 'package:kakikaki/features/diary/domain/usecase/get_diary_feedback_usecase.dart';
 
 void main() {
+  test('limits count supplementary kanji as single characters', () {
+    expect(DiaryLengthLimit.maximum(hasPremiumAccess: false), 50);
+    expect(DiaryLengthLimit.maximum(hasPremiumAccess: true), 1000);
+    expect(DiaryLengthLimit.count('日本語𠮷'), 4);
+  });
+
   test('feedback reads the latest diary state on each request', () async {
     final diaryRepository = _DiaryRepository();
     final recommendations = _Recommendations();
