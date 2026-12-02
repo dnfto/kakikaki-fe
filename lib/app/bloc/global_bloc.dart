@@ -367,144 +367,56 @@ class GlobalBloc extends BaseBloc<GlobalEvent, GlobalState> {
     );
   }
 
-  FutureOr<void> _onCheckPremiumStatus(
-      GlobalCheckPremiumStatus event, Emitter<GlobalState> emit) async {
+  Future<void> _onCheckPremiumStatus(
+    GlobalCheckPremiumStatus event,
+    Emitter<GlobalState> emit,
+  ) =>
+      _refreshMemberAccess(emit);
+
+  Future<void> _onRefreshUserInfo(
+    GlobalRefreshUserInfo event,
+    Emitter<GlobalState> emit,
+  ) =>
+      _refreshMemberAccess(emit);
+
+  Future<void> _refreshMemberAccess(Emitter<GlobalState> emit) async {
     final userId = state.user?.id;
-    if (userId == null || !state.isLoggedIn) return;
+    final client = SupabaseUtils.getClientOrNull();
+    if (!state.isLoggedIn ||
+        userId == null ||
+        client?.auth.currentUser?.id != userId) {
+      return;
+    }
 
     await runBlocCatching(
       handleLoading: false,
       handleError: false,
-      action: () async {
-        final isRolePremium =
-            await getIt<UserRepository>().checkPremiumStatus(userId: userId);
-
-        bool trialUsed = state.trialUsed;
-        bool hasActiveSubscription = false;
-        bool onboardingHomeDone = state.coachMarkHomeDone;
-        bool onboardingVocabularyDone = state.coachMarkVocabularyDone;
-        bool onboardingStudyDone = state.coachMarkStudyDone;
-
-        final client = SupabaseUtils.getClientOrNull();
-        if (client != null) {
-          final res = await client
-              .from('users')
-              .select(
-                  'trial_used, onboarding_home_done, onboarding_vocabulary_done, onboarding_study_done')
-              .eq('id', userId)
-              .maybeSingle();
-          if (res != null) {
-            trialUsed = res['trial_used'] == true;
-            onboardingHomeDone = res['onboarding_home_done'] == true;
-            onboardingVocabularyDone =
-                res['onboarding_vocabulary_done'] == true;
-            onboardingStudyDone = res['onboarding_study_done'] == true;
-          }
-
-          final nowStr = DateTime.now().toUtc().toIso8601String();
-          final subRes = await client
-              .from('subscriptions')
-              .select('id')
-              .eq('user_id', userId)
-              .eq('status', 'active')
-              .gt('end_date', nowStr)
-              .limit(1)
-              .maybeSingle();
-
-          if (subRes != null) hasActiveSubscription = true;
-        }
-        final finalIsPremium = isRolePremium || hasActiveSubscription;
-        return {
-          'isPremium': finalIsPremium,
-          'trialUsed': trialUsed,
-          'onboardingHomeDone': onboardingHomeDone,
-          'onboardingVocabularyDone': onboardingVocabularyDone,
-          'onboardingStudyDone': onboardingStudyDone,
-        };
-      },
-      doOnSuccess: (result) async {
-        final isPremium = result['isPremium'] as bool;
-        final trialUsed = result['trialUsed'] as bool;
-        final onboardingHomeDone = result['onboardingHomeDone'] as bool;
-        final onboardingVocabularyDone =
-            result['onboardingVocabularyDone'] as bool;
-        final onboardingStudyDone = result['onboardingStudyDone'] as bool;
-
-        if (state.isPremium != isPremium ||
-            state.trialUsed != trialUsed ||
-            state.coachMarkHomeDone != onboardingHomeDone ||
-            state.coachMarkVocabularyDone != onboardingVocabularyDone ||
-            state.coachMarkStudyDone != onboardingStudyDone) {
-          final newState = state.copyWith(
-            isPremium: isPremium,
-            trialUsed: trialUsed,
-            coachMarkHomeDone: onboardingHomeDone,
-            coachMarkVocabularyDone: onboardingVocabularyDone,
-            coachMarkStudyDone: onboardingStudyDone,
-          );
-          emit(newState);
-          await _saveState(newState);
-        }
-      },
-    );
-  }
-
-  FutureOr<void> _onRefreshUserInfo(
-      GlobalRefreshUserInfo event, Emitter<GlobalState> emit) async {
-    final userId = state.user?.id;
-    if (userId == null || !state.isLoggedIn) return;
-
-    await runBlocCatching(
-      handleLoading: false,
       handleToast: false,
       action: () async {
-        final isRolePremium =
+        final isPremium =
             await getIt<UserRepository>().checkPremiumStatus(userId: userId);
-
-        bool trialUsed = state.trialUsed;
-        bool hasActiveSubscription = false;
-        bool onboardingHomeDone = state.coachMarkHomeDone;
-        bool onboardingVocabularyDone = state.coachMarkVocabularyDone;
-        bool onboardingStudyDone = state.coachMarkStudyDone;
-
-        final client = SupabaseUtils.getClientOrNull();
-        if (client != null) {
-          final res = await client
-              .from('users')
-              .select(
-                  'trial_used, onboarding_home_done, onboarding_vocabulary_done, onboarding_study_done')
-              .eq('id', userId)
-              .maybeSingle();
-          if (res != null) {
-            trialUsed = res['trial_used'] == true;
-            onboardingHomeDone = res['onboarding_home_done'] == true;
-            onboardingVocabularyDone =
-                res['onboarding_vocabulary_done'] == true;
-            onboardingStudyDone = res['onboarding_study_done'] == true;
-          }
-
-          final nowStr = DateTime.now().toUtc().toIso8601String();
-          final subRes = await client
-              .from('subscriptions')
-              .select('id')
-              .eq('user_id', userId)
-              .eq('status', 'active')
-              .gt('end_date', nowStr)
-              .limit(1)
-              .maybeSingle();
-
-          if (subRes != null) hasActiveSubscription = true;
+        final profile = await client!
+            .from('users')
+            .select(
+                'trial_used, onboarding_home_done, onboarding_vocabulary_done, onboarding_study_done')
+            .eq('id', userId)
+            .single();
+        return (isPremium, profile);
+      },
+      doOnSuccess: (result) async {
+        if (!state.isLoggedIn || state.user?.id != userId || emit.isDone) {
+          return;
         }
-
-        final finalIsPremium = isRolePremium || hasActiveSubscription;
-
+        final (isPremium, profile) = result;
         final newState = state.copyWith(
-          isPremium: finalIsPremium,
-          trialUsed: trialUsed,
-          coachMarkHomeDone: onboardingHomeDone,
-          coachMarkVocabularyDone: onboardingVocabularyDone,
-          coachMarkStudyDone: onboardingStudyDone,
+          isPremium: isPremium,
+          trialUsed: profile['trial_used'] == true,
+          coachMarkHomeDone: profile['onboarding_home_done'] == true,
+          coachMarkVocabularyDone:
+              profile['onboarding_vocabulary_done'] == true,
+          coachMarkStudyDone: profile['onboarding_study_done'] == true,
         );
+        if (newState == state) return;
         emit(newState);
         await _saveState(newState);
       },

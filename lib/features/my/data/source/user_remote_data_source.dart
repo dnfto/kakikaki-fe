@@ -1,5 +1,4 @@
 import 'package:injectable/injectable.dart';
-import 'package:kakikaki/app/enums/user_role.dart';
 import 'package:kakikaki/core/utils/log_utils.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -70,21 +69,11 @@ class UserRemoteDataSource {
   /// 프리미엄(구독) 상태 확인
   Future<bool> checkPremiumStatus({required String userId}) async {
     final client = SupabaseUtils.getClientOrNull();
-    if (client == null) {
-      Log.w('Supabase 클라이언트가 없어 프리미엄 상태를 확인할 수 없습니다.');
-      return false;
-    }
+    if (client == null || client.auth.currentUser?.id != userId) return false;
 
     try {
-      final response = await client
-          .from('users')
-          .select('role')
-          .eq('id', userId)
-          .maybeSingle();
-
-      if (response == null) return false;
-      final role = UserRole.fromDatabase(response['role']);
-      return role.isPremium;
+      final limit = await client.rpc('my_diary_character_limit');
+      return limit == 1000;
     } catch (e, stackTrace) {
       Log.e(
         '프리미엄 상태 확인 실패',
