@@ -18,6 +18,14 @@ select entry->'jmdict'->>'word', entry->'jmdict'->>'reading',
 from jsonb_array_elements($dictionary_pilot$
 """
 
+
+def read_seed_sql(path):
+    _, start, contents = path.read_text(encoding="utf-8").partition("$dictionary_pilot$")
+    rows, end, _ = contents.partition("$dictionary_pilot$")
+    if not start or not end:
+        raise ValueError(f"Missing dictionary data in {path}")
+    return json.loads(rows)
+
 def build_sql(entries, output, version=1):
     entries_json = [json.dumps(entry, ensure_ascii=False, separators=(",", ":")) for entry in entries]
     data = "[" + ("," if version == 1 else ",\n").join(entries_json) + "]"
@@ -32,7 +40,7 @@ def build_sql(entries, output, version=1):
         encoding="utf-8",
     )
 
-def build_sqlite(entries, version, output):
+def build_sqlite(entries, version, output, metadata=None):
     if output.exists():
         raise SystemExit(f"Output already exists: {output}")
     with sqlite3.connect(output) as db:
@@ -47,15 +55,27 @@ def build_sqlite(entries, version, output):
             json.dumps(entry, ensure_ascii=False, separators=(",", ":")))
            for entry in entries
         ])
+        if metadata is not None:
+            db.execute("create table metadata (key text primary key, value text not null)")
+            db.executemany("insert into metadata values (?, ?)", metadata.items())
         assert db.execute("pragma quick_check").fetchone() == ("ok",)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sqlite", type=Path)
     parser.add_argument("--migration", type=Path)
+    parser.add_argument("--seed-sql", type=Path, help="Rebuild SQLite from a committed seed migration")
+    parser.add_argument("--version", type=int, help="SQLite version for --seed-sql")
     args = parser.parse_args()
     if not args.sqlite and not args.migration:
         parser.error("select at least one output")
+    if args.seed_sql:
+        if not args.sqlite or args.migration or args.version is None or args.version < 1:
+            parser.error("--seed-sql requires --sqlite and a positive --version")
+        build_sqlite(read_seed_sql(args.seed_sql), args.version, args.sqlite)
+        return
+    if args.version is not None:
+        parser.error("--version is only used with --seed-sql")
     source = json.loads(SOURCE.read_text(encoding="utf-8"))
     if args.migration:
         build_sql(source["entries"], args.migration)
