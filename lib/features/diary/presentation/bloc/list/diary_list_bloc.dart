@@ -24,7 +24,8 @@ class DiaryListBloc extends BaseBloc<DiaryListEvent, DiaryListState> {
     on<DiaryListLoadRequested>(_onLoadRequested);
     onWithoutAutoLoading<DiaryListFeedbackRequested>(_onFeedbackRequested);
     onWithoutAutoLoading<DiaryListNavigationHandled>((event, emit) {
-      emit(state.copyWith(navigateToFeedbackPayload: null));
+      emit(state.copyWith(
+          navigateToFeedbackPayload: null, processingDiaryId: null));
     });
   }
 
@@ -68,17 +69,22 @@ class DiaryListBloc extends BaseBloc<DiaryListEvent, DiaryListState> {
 
   Future<void> _onFeedbackRequested(
       DiaryListFeedbackRequested event, Emitter<DiaryListState> emit) async {
+    if (state.isLoadingFeedback ||
+        state.processingDiaryId != null ||
+        state.navigateToFeedbackPayload != null) {
+      return;
+    }
     await runBlocCatching(
       handleLoading: true,
       handleToast: true,
+      doOnEventStart: () => emit(state.copyWith(isLoadingFeedback: true)),
       action: () async {
         return _getDiaryFeedbackUseCase(event.diary.id);
       },
       doOnSuccess: (response) {
         if (response.status == FeedbackProcessStatus.processing) {
-          addToastMessage(
-              lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
-                  .home_ai_correcting_toast);
+          emit(state.copyWith(
+              isLoadingFeedback: false, processingDiaryId: event.diary.id));
           return;
         }
         if (response.status == FeedbackProcessStatus.failed) {
@@ -86,7 +92,14 @@ class DiaryListBloc extends BaseBloc<DiaryListEvent, DiaryListState> {
               lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
                   .home_ai_correct_failed_toast);
         }
-        emit(state.copyWith(navigateToFeedbackPayload: response.result));
+        emit(state.copyWith(
+            isLoadingFeedback: false,
+            navigateToFeedbackPayload: response.result));
+      },
+      doOnEventCompleted: () {
+        if (!emit.isDone && state.isLoadingFeedback) {
+          emit(state.copyWith(isLoadingFeedback: false));
+        }
       },
     );
   }

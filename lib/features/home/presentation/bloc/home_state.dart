@@ -16,6 +16,7 @@ class HomeState with _$HomeState {
     DiaryListItem? failedDiaryToRetry,
     @Default(false) bool isLoadingDiary,
     @Default(false) bool isLoadingFeedback, // 피드백 진입 시 로딩
+    String? processingDiaryId,
     DiaryFeedbackResult? selectedDiaryFeedback,
     @Default(<DateTime, DiaryListItem>{})
     Map<DateTime, DiaryListItem> diaryCache,

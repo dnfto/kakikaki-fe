@@ -54,6 +54,7 @@
       }
     }
   },
+  "diary_ai_local_background_interrupted": "On-device review was interrupted. Try again with the app open. You can reopen your draft from Home.",
   "diary_ai_local_busy": "The on-device AI cannot respond right now. Try again shortly.",
   "diary_ai_local_check": "Check availability",
   "diary_ai_local_device_limit": "The device has reached its AI usage limit. Try again later.",
@@ -126,8 +127,12 @@
   "diary_processing_go_feedback": "View feedback",
   "diary_processing_go_home": "Back to home",
   "diary_processing_local_analyzing_subtitle": "Correcting your diary on this device…",
+  "diary_processing_local_android_keep_open": "Keep this app visible while Gemini Nano reviews your diary. Switching apps or locking the screen may interrupt the review. You can reopen your draft from Home.",
+  "diary_processing_local_ios_background": "Review can continue when you switch apps or lock the screen for as long as iOS allows. Check your progress from Home in the app.",
+  "diary_processing_local_ios_in_app": "Review continues while you browse Home or other screens in this app. Switching apps or locking the screen may interrupt it.",
   "diary_processing_local_save_failed": "The correction is ready on this device. Check your connection and try saving again.",
   "diary_processing_local_save_failed_title": "Could not save your diary",
+  "diary_processing_local_status": "View on-device review status",
   "diary_processing_other_screen": "Feedback continues even if you leave this screen 🤓",
   "diary_toast_deleted": "Diary has been deleted.",
   "diary_write_appbar_date": "{month}/{day} {weekday}",

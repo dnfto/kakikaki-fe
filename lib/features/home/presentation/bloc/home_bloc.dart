@@ -205,6 +205,11 @@ class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
 
   Future<void> _onDiaryClicked(
       HomeDiaryClicked event, Emitter<HomeState> emit) async {
+    if (state.isLoadingFeedback ||
+        state.processingDiaryId != null ||
+        state.selectedDiaryFeedback != null) {
+      return;
+    }
     final diaryData = event.diary ?? state.selectedDateDiary;
     if (diaryData == null || diaryData.id.isEmpty) return;
 
@@ -220,10 +225,8 @@ class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
       action: () async => await _getDiaryFeedbackUseCase(diaryData.id),
       doOnSuccess: (response) {
         if (response.status == FeedbackProcessStatus.processing) {
-          addToastMessage(
-              lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
-                  .home_ai_correcting_toast);
-          emit(state.copyWith(isLoadingFeedback: false));
+          emit(state.copyWith(
+              isLoadingFeedback: false, processingDiaryId: diaryData.id));
           return;
         }
         if (response.status == FeedbackProcessStatus.failed) {
@@ -234,13 +237,17 @@ class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
         emit(state.copyWith(
             selectedDiaryFeedback: response.result, isLoadingFeedback: false));
       },
-      doOnError: (_) => emit(state.copyWith(isLoadingFeedback: false)),
+      doOnEventCompleted: () {
+        if (!emit.isDone && state.isLoadingFeedback) {
+          emit(state.copyWith(isLoadingFeedback: false));
+        }
+      },
     );
   }
 
   void _onResetSelectedDiaryFeedback(
       HomeResetSelectedDiaryFeedback event, Emitter<HomeState> emit) {
-    emit(state.copyWith(selectedDiaryFeedback: null));
+    emit(state.copyWith(selectedDiaryFeedback: null, processingDiaryId: null));
   }
 
   void _onClearFailedDiary(

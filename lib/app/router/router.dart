@@ -27,6 +27,7 @@ import 'package:kakikaki/features/diary/presentation/page/shared_diary_page.dart
 
 import 'package:kakikaki/features/diary/presentation/page/diary_feedback_page.dart';
 import 'package:kakikaki/features/diary/presentation/page/diary_processing_page.dart';
+import 'package:kakikaki/features/diary/presentation/bloc/processing/retained_diary_job.dart';
 import 'package:kakikaki/features/diary/presentation/page/diary_write_page.dart';
 import 'package:kakikaki/features/vocabulary/domain/enum/vocabulary_type.dart';
 import 'package:kakikaki/features/vocabulary/presentation/page/vocabulary_list_page.dart';
@@ -371,11 +372,26 @@ class DiaryWriteRoute extends GoRouteData with FadeTransitionRouteMixin {
 
 @TypedGoRoute<DiaryProcessingRoute>(path: '/diary/processing')
 class DiaryProcessingRoute extends GoRouteData with FadeTransitionRouteMixin {
-  const DiaryProcessingRoute();
+  const DiaryProcessingRoute({this.diaryId});
+
+  final String? diaryId;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
+    if (diaryId case final id? when id.isNotEmpty) {
+      return buildWithFadeTransition(
+        context,
+        DiaryProcessingPage.watching(diaryId: id),
+      );
+    }
     final extra = state.extra;
+    if (extra is RetainedDiaryJob &&
+        RetainedDiaryProcessing.instance.canOpen(extra)) {
+      return buildWithFadeTransition(
+        context,
+        DiaryProcessingPage(payload: extra.payload, retainedBloc: extra.bloc),
+      );
+    }
     if (extra is! String) {
       return buildWithFadeTransition(
         context,

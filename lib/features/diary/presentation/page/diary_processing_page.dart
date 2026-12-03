@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kakikaki/app/constants/constants.dart';
@@ -13,8 +14,18 @@ import 'package:kakikaki/features/diary/presentation/widgets/diary_processing_wo
 import 'package:kakikaki/features/points/presentation/feedback_points_dialog.dart';
 
 class DiaryProcessingPage extends StatefulWidget {
-  const DiaryProcessingPage({super.key, required this.payload});
-  final DiaryWritePayload payload;
+  const DiaryProcessingPage({
+    super.key,
+    required DiaryWritePayload this.payload,
+    this.retainedBloc,
+  }) : diaryId = null;
+  const DiaryProcessingPage.watching({super.key, required String this.diaryId})
+      : payload = null,
+        retainedBloc = null;
+
+  final DiaryWritePayload? payload;
+  final String? diaryId;
+  final DiaryProcessingBloc? retainedBloc;
 
   @override
   State<DiaryProcessingPage> createState() => _DiaryProcessingState();
@@ -34,12 +45,18 @@ class _DiaryProcessingState extends BaseScaffoldPageState<DiaryProcessingPage,
 
   DiaryProcessingState? _announcedFailure;
 
+  bool get _usesLocalAi => widget.payload?.useLocalAi ?? false;
+
+  @override
+  DiaryProcessingBloc? getProvidedBloc() => widget.retainedBloc;
+
   @override
   void handleBlocStateListener(
       BuildContext context, DiaryProcessingState state) {
     super.handleBlocStateListener(context, state);
-    if (!widget.payload.useLocalAi ||
+    if (!_usesLocalAi ||
         !state.isError ||
+        ModalRoute.of(context)?.isCurrent == false ||
         !identical(bloc.state, state) ||
         identical(_announcedFailure, state)) {
       return;
@@ -58,201 +75,203 @@ class _DiaryProcessingState extends BaseScaffoldPageState<DiaryProcessingPage,
   @override
   void initState() {
     super.initState();
-    bloc.add(DiaryProcessingEvent.started(widget.payload));
+    if (widget.retainedBloc != null) {
+      if (bloc.state.isError) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) handleBlocStateListener(context, bloc.state);
+        });
+      }
+    } else if (widget.diaryId case final diaryId?) {
+      bloc.add(DiaryProcessingEvent.watchRequested(diaryId));
+    } else {
+      bloc.add(DiaryProcessingEvent.started(widget.payload!));
+    }
   }
 
   @override
   Widget buildPage(BuildContext context, DiaryProcessingState state) {
     final l10n = context.l10n;
-    if (state.isDone && !state.isError) {
-      return PopScope(
-        canPop: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          child: Column(
-            children: [
-              const SizedBox(height: 48),
-              Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(l10n.diary_processing_done_title,
-                          style: context.h2_700Style,
-                          textAlign: TextAlign.center),
-                      const SizedBox(height: 10),
-                      Text(l10n.diary_processing_done_subtitle,
-                          style: context.h4_400Style
-                              .copyWith(color: Palette.gray50),
-                          textAlign: TextAlign.center),
-                    ],
-                  ),
-                ),
-              ),
-              CommonElevatedButton(
-                height: 48,
-                text: l10n.diary_processing_go_feedback,
-                backgroundColor: Palette.black,
-                enabledTextColor: Palette.white,
-                onPressed: state.result == null
-                    ? null
-                    : () async {
-                        final result = await context.push<bool>(
-                            '/diary/feedback?fromHome=true',
-                            extra: state.result);
-                        if (context.mounted && result == true) {
-                          context.go('/home');
-                        }
-                      },
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    final payload = widget.payload;
+    final isComplete = state.isDone && !state.isError;
     final isProcessing = !state.isError && !state.isDone;
+    final canContinueInApp = defaultTargetPlatform == TargetPlatform.iOS &&
+        widget.retainedBloc != null;
+    final canGoHomeWhileProcessing = !_usesLocalAi || canContinueInApp;
+    final waitingNote = !_usesLocalAi
+        ? l10n.diary_processing_other_screen
+        : switch (defaultTargetPlatform) {
+            TargetPlatform.android =>
+              l10n.diary_processing_local_android_keep_open,
+            TargetPlatform.iOS when state.hasSystemBackgroundTask =>
+              l10n.diary_processing_local_ios_background,
+            TargetPlatform.iOS when canContinueInApp =>
+              l10n.diary_processing_local_ios_in_app,
+            _ => null,
+          };
     final correction = state.unsavedLocalFeedback;
-    final title = switch ((state.isError, state.isDone, correction)) {
-      (true, _, null) => l10n.diary_processing_failed_title,
-      (true, _, _) => l10n.diary_processing_local_save_failed_title,
+    final title = switch ((isComplete, state.isError, correction)) {
+      (true, _, _) => l10n.diary_processing_done_title,
+      (_, true, null) => l10n.diary_processing_failed_title,
+      (_, true, _) => l10n.diary_processing_local_save_failed_title,
       _ => l10n.diary_processing_analyzing_title,
     };
-    return PopScope(
-      canPop: false,
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+    final subtitle = switch ((isComplete, state.isError, _usesLocalAi)) {
+      (true, _, _) => l10n.diary_processing_done_subtitle,
+      (_, true, true) => null,
+      (_, true, false) => state.errorMessage,
+      (_, _, true) => l10n.diary_processing_local_analyzing_subtitle,
+      _ => l10n.diary_processing_analyzing_subtitle,
+    };
+    return _buildLayout(
+      content: [
+        Text(title, style: context.h2_700Style, textAlign: TextAlign.center),
+        if (subtitle != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            subtitle,
+            style: context.h4_400Style.copyWith(
+              color: state.isError ? Palette.red50 : Palette.gray50,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+        if (isProcessing) ...[
+          const SizedBox(height: 24),
+          const DiaryProcessingWordDeck(),
+          if (waitingNote != null && !canGoHomeWhileProcessing) ...[
+            const SizedBox(height: 16),
+            Text(
+              waitingNote,
+              textAlign: TextAlign.center,
+              style: context.h7_400Style.copyWith(color: Palette.gray50),
+            ),
+          ],
+        ],
+        if (!isComplete && correction != null) ...[
+          const SizedBox(height: 24),
+          Card(
             child: Padding(
-              padding: const EdgeInsets.only(top: 36, bottom: 32),
+              padding: const EdgeInsets.all(16),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Column(
-                    children: [
-                      Text(
-                        title,
-                        style: context.h2_700Style,
-                        textAlign: TextAlign.center,
-                      ),
-                      if (!state.isError || !widget.payload.useLocalAi) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          state.isError
-                              ? state.errorMessage
-                              : widget.payload.useLocalAi
-                                  ? l10n
-                                      .diary_processing_local_analyzing_subtitle
-                                  : l10n.diary_processing_analyzing_subtitle,
-                          style: context.h4_400Style.copyWith(
-                            color:
-                                state.isError ? Palette.red50 : Palette.gray50,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                      if (isProcessing) ...[
-                        const SizedBox(height: 24),
-                        const DiaryProcessingWordDeck(),
-                      ],
-                      if (correction != null) ...[
-                        const SizedBox(height: 24),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(l10n.diary_feedback_corrected,
-                                    style: context.h6_700Style),
-                                SelectableText(correction.corrected),
-                                const SizedBox(height: 12),
-                                Text(l10n.diary_ai_local_reason,
-                                    style: context.h6_700Style),
-                                SelectableText(correction.reason),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (isProcessing && !widget.payload.useLocalAi)
-                        Column(
-                          children: [
-                            BubbleContainer(
-                                arrowDirection: ArrowDirection.bottomCenter,
-                                text: l10n.diary_processing_other_screen),
-                            const SizedBox(height: 12),
-                            CommonElevatedButton(
-                                text: l10n.diary_processing_go_home,
-                                onPressed: () => context.go('/home')),
-                          ],
-                        ),
-                      if (state.isError &&
-                          (widget.payload.useLocalAi ||
-                              state.canRetryOnlineSubmission)) ...[
-                        if (state.needsPoints) ...[
-                          CommonElevatedButton(
-                            text: l10n.points_title,
-                            backgroundColor: Palette.black,
-                            enabledTextColor: Palette.white,
-                            onPressed: () =>
-                                const PointsRoute().push<void>(context),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        if (!state.needsPoints)
-                          CommonElevatedButton(
-                            text: feedbackButtonLabel(
-                              context,
-                              l10n.action_retry,
-                              widget.payload.useLocalAi
-                                  ? null
-                                  : widget.payload.expectedOnlineFeedbackCost,
-                            ),
-                            backgroundColor: Palette.black,
-                            enabledTextColor: Palette.white,
-                            onPressed: () => bloc.add(
-                                DiaryProcessingEvent.started(widget.payload)),
-                          ),
-                        const SizedBox(height: 8),
-                        CommonOutlinedButton(
-                          label: l10n.diary_processing_back_to_write,
-                          onPressed: () => context.canPop()
-                              ? context.pop(false)
-                              : context.go('/home'),
-                        ),
-                      ],
-                      if (state.isError &&
-                          !widget.payload.useLocalAi &&
-                          !state.canRetryOnlineSubmission)
-                        CommonElevatedButton(
-                          text: state.feedbackCostChanged
-                              ? MaterialLocalizations.of(context).backButtonTooltip
-                              : l10n.diary_processing_go_home,
-                          backgroundColor: Palette.black,
-                          enabledTextColor: Palette.white,
-                          onPressed: () {
-                            if (state.feedbackCostChanged && context.canPop()) {
-                              context.pop(false);
-                            } else {
-                              context.go('/home');
-                            }
-                          },
-                        ),
-                    ],
-                  ),
+                  Text(l10n.diary_feedback_corrected,
+                      style: context.h6_700Style),
+                  SelectableText(correction.corrected),
+                  const SizedBox(height: 12),
+                  Text(l10n.diary_ai_local_reason, style: context.h6_700Style),
+                  SelectableText(correction.reason),
                 ],
               ),
             ),
           ),
+        ],
+      ],
+      actions: [
+        if (isComplete)
+          CommonElevatedButton(
+            height: 48,
+            text: l10n.diary_processing_go_feedback,
+            backgroundColor: Palette.black,
+            enabledTextColor: Palette.white,
+            onPressed: state.result == null
+                ? null
+                : () async {
+                    final result = await context.push<bool>(
+                        '/diary/feedback?fromHome=true',
+                        extra: state.result);
+                    if (context.mounted && result == true) context.go('/home');
+                  },
+          )
+        else if (isProcessing && canGoHomeWhileProcessing) ...[
+          if (waitingNote != null) ...[
+            BubbleContainer(
+              arrowDirection: ArrowDirection.bottomCenter,
+              child: Text(
+                waitingNote,
+                textAlign: TextAlign.center,
+                style: context.h7_600Style
+                    .copyWith(color: context.palette.onPrimary),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          CommonElevatedButton(
+            text: l10n.diary_processing_go_home,
+            onPressed: () => context.go('/home'),
+          ),
+        ] else if (state.isError &&
+            payload != null &&
+            (_usesLocalAi || state.canRetryOnlineSubmission)) ...[
+          if (state.needsPoints)
+            CommonElevatedButton(
+              text: l10n.points_title,
+              backgroundColor: Palette.black,
+              enabledTextColor: Palette.white,
+              onPressed: () => const PointsRoute().push<void>(context),
+            )
+          else
+            CommonElevatedButton(
+              text: feedbackButtonLabel(context, l10n.action_retry,
+                  _usesLocalAi ? null : payload.expectedOnlineFeedbackCost),
+              backgroundColor: Palette.black,
+              enabledTextColor: Palette.white,
+              onPressed: () => bloc.add(DiaryProcessingEvent.started(payload)),
+            ),
+          const SizedBox(height: 8),
+          CommonOutlinedButton(
+            label: l10n.diary_processing_back_to_write,
+            onPressed: () =>
+                context.canPop() ? context.pop(false) : context.go('/home'),
+          ),
+        ] else if (state.isError &&
+            !_usesLocalAi &&
+            !state.canRetryOnlineSubmission)
+          CommonElevatedButton(
+            text: state.feedbackCostChanged
+                ? MaterialLocalizations.of(context).backButtonTooltip
+                : l10n.diary_processing_go_home,
+            backgroundColor: Palette.black,
+            enabledTextColor: Palette.white,
+            onPressed: () {
+              if (state.feedbackCostChanged && context.canPop()) {
+                context.pop(false);
+              } else {
+                context.go('/home');
+              }
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _buildLayout({
+    required List<Widget> content,
+    required List<Widget> actions,
+  }) {
+    return PopScope(
+      canPop: widget.diaryId != null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints:
+                        BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: content,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (actions.isNotEmpty) ...[const SizedBox(height: 24), ...actions],
+          ],
         ),
       ),
     );

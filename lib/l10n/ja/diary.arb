@@ -54,6 +54,7 @@
       }
     }
   },
+  "diary_ai_local_background_interrupted": "端末内の添削が中断されました。アプリを開いたまま再試行してください。下書きはホームから開き直せます。",
   "diary_ai_local_busy": "端末内AIが応答できません。しばらくしてから再試行してください。",
   "diary_ai_local_check": "利用可否を確認",
   "diary_ai_local_device_limit": "端末のAI利用上限に達しました。しばらくしてから再試行してください。",
@@ -126,8 +127,12 @@
   "diary_processing_go_feedback": "フィードバックを見る",
   "diary_processing_go_home": "ホームに戻る",
   "diary_processing_local_analyzing_subtitle": "この端末で日記を添削中…",
+  "diary_processing_local_android_keep_open": "Gemini Nanoでの添削中は、このアプリを画面に表示したままにしてください。アプリを切り替えたり画面をロックしたりすると中断することがあります。下書きはホームから開き直せます。",
+  "diary_processing_local_ios_background": "アプリを切り替えたり画面をロックしたりしても、iOSが許可している間は添削が続きます。アプリのホームで進行状況を確認できます。",
+  "diary_processing_local_ios_in_app": "ホームやアプリ内の別の画面に移動しても添削は続きます。アプリを切り替えたり画面をロックしたりすると中断することがあります。",
   "diary_processing_local_save_failed": "端末での添削が完了しました。接続を確認して、もう一度保存してください。",
   "diary_processing_local_save_failed_title": "日記を保存できませんでした",
+  "diary_processing_local_status": "端末内の添削状況を見る",
   "diary_processing_other_screen": "他の画面にいてもフィードバックは進みます 🤓",
   "diary_toast_deleted": "日記が削除されました。",
   "diary_write_appbar_date": "{month}月{day}日 {weekday}",

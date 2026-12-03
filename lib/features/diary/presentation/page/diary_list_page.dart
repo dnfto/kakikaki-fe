@@ -32,6 +32,8 @@ class _DiaryListPageState
           verticalMargin: 0,
         );
 
+  DiaryListState? _handledProcessingNavigation;
+
   @override
   bool get showDefaultError => true;
 
@@ -65,6 +67,20 @@ class _DiaryListPageState
   void handleBlocStateListener(BuildContext context, DiaryListState state) {
     super.handleBlocStateListener(context, state);
 
+    if (state.processingDiaryId case final diaryId?) {
+      if (!identical(bloc.state, state) ||
+          identical(_handledProcessingNavigation, state)) {
+        return;
+      }
+      _handledProcessingNavigation = state;
+      bloc.add(const DiaryListEvent.navigationHandled());
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      DiaryProcessingRoute(diaryId: diaryId).push<bool>(context).then((_) {
+        if (context.mounted) bloc.add(const DiaryListEvent.loadRequested());
+      });
+      return;
+    }
+    if (identical(bloc.state, state)) _handledProcessingNavigation = null;
     if (state.navigateToFeedbackPayload != null) {
       // push 뒤에 <bool>을 명시하고, .then()으로 돌아왔을 때의 결과를 받음
       context

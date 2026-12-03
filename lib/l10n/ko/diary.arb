@@ -54,6 +54,7 @@
       }
     }
   },
+  "diary_ai_local_background_interrupted": "기기 내 교정이 중단됐어요. 앱을 열어 둔 상태에서 다시 시도해 주세요. 임시저장된 일기는 홈에서 다시 열 수 있어요.",
   "diary_ai_local_busy": "기기 내 AI가 지금 응답할 수 없어요. 잠시 뒤 다시 시도해 주세요.",
   "diary_ai_local_check": "사용 가능 여부 확인",
   "diary_ai_local_device_limit": "기기의 AI 사용 한도에 도달했어요. 잠시 뒤 다시 시도해 주세요.",
@@ -126,8 +127,12 @@
   "diary_processing_go_feedback": "피드백 보러가기",
   "diary_processing_go_home": "홈화면으로 돌아가기",
   "diary_processing_local_analyzing_subtitle": "기기에서 교정하는 중…",
+  "diary_processing_local_android_keep_open": "Gemini Nano로 교정하는 동안 앱을 화면에 띄워 주세요. 다른 앱으로 전환하거나 화면을 잠그면 교정이 중단될 수 있어요. 임시저장된 일기는 홈에서 다시 열 수 있어요.",
+  "diary_processing_local_ios_background": "다른 앱으로 전환하거나 화면을 잠가도 iOS가 허용하는 동안 교정이 계속돼요. 앱의 홈에서 진행 상황을 확인할 수 있어요.",
+  "diary_processing_local_ios_in_app": "홈이나 앱 내 다른 화면으로 이동해도 교정이 계속돼요. 다른 앱으로 전환하거나 화면을 잠그면 교정이 중단될 수 있어요.",
   "diary_processing_local_save_failed": "기기 내 교정은 끝났어요. 일기를 저장하려면 연결 상태를 확인하고 다시 시도해 주세요.",
   "diary_processing_local_save_failed_title": "일기를 저장하지 못했어요",
+  "diary_processing_local_status": "기기 AI 첨삭 상태 보기",
   "diary_processing_other_screen": "다른 화면에 계셔도 피드백이 진행됩니다 🤓",
   "diary_toast_deleted": "일기가 삭제되었어요.",
   "diary_write_appbar_date": "{month}월 {day}일 {weekday}",

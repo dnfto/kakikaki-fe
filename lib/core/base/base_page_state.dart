@@ -47,7 +47,10 @@ abstract class BasePageStateDelegate<T extends StatefulWidget,
           BlocProvider<B>(create: (_) => bloc)
         else
           BlocProvider<B>.value(value: bloc),
-        BlocProvider<CommonCubit>(create: (_) => bloc.commonCubit),
+        if (bloc.autoClose)
+          BlocProvider<CommonCubit>(create: (_) => bloc.commonCubit)
+        else
+          BlocProvider<CommonCubit>.value(value: bloc.commonCubit),
       ],
       // listener: 상태 변화 시 특정 로직을 실행
       // builder: 상태에 따라 UI를 빌드

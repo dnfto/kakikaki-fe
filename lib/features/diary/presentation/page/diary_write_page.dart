@@ -19,6 +19,7 @@ import 'package:kakikaki/features/diary/domain/model/diary_draft.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
+import 'package:kakikaki/features/diary/presentation/bloc/processing/retained_diary_job.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/write/diary_write_bloc.dart';
 import 'package:kakikaki/features/diary/presentation/widgets/diary_vocabulary_peek_sheet.dart';
 import 'package:kakikaki/features/points/data/points_repository.dart';
@@ -163,23 +164,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
     }
     safeSetState(() => _savingDraft = true);
     try {
-      await DiaryDraftStore.instance.save(
-          owner,
-          DiaryDraft(
-            id: _draftId,
-            date: widget.initialDate,
-            diaryId: widget.diaryId,
-            content: text,
-            topic: bloc.state.topic.isNotEmpty
-                ? bloc.state.topic
-                : widget.initialTopic,
-            topicKo: bloc.state.topicKo.isNotEmpty
-                ? bloc.state.topicKo
-                : widget.initialTopicKo,
-            useLocalAi: _useLocalAi,
-            shareChoice: _sharingChanged ? _isShared : null,
-            savedAt: DateTime.now(),
-          ));
+      await DiaryDraftStore.instance.save(owner, _draftFor(text));
     } catch (_) {
       if (mounted && owner == _activeDraftOwner) {
         _showDraftMessage(context.l10n.diary_draft_save_failed);
@@ -192,6 +177,22 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
     _showDraftMessage(context.l10n.diary_draft_saved);
     const HomeRoute().go(context);
   }
+
+  DiaryDraft _draftFor(String text) => DiaryDraft(
+        id: _draftId,
+        date: widget.initialDate,
+        diaryId: widget.diaryId,
+        content: text,
+        topic: bloc.state.topic.isNotEmpty
+            ? bloc.state.topic
+            : widget.initialTopic,
+        topicKo: bloc.state.topicKo.isNotEmpty
+            ? bloc.state.topicKo
+            : widget.initialTopicKo,
+        useLocalAi: _useLocalAi,
+        shareChoice: _sharingChanged ? _isShared : null,
+        savedAt: DateTime.now(),
+      );
 
   void _showDraftMessage(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -751,8 +752,37 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
         useLocalAi: _useLocalAi,
         expectedOnlineFeedbackCost: _useLocalAi ? null : displayedCost,
       );
-      final result = await context.push<bool>('/diary/processing',
-          extra: jsonEncode(payload.toJson()));
+      Object processing = jsonEncode(payload.toJson());
+      if (payload.useLocalAi) {
+        final owner = _draftOwner;
+        if (owner == null) return;
+        final jobs = RetainedDiaryProcessing.instance;
+        final running = jobs.forUser(owner);
+        if (RetainedDiaryProcessing.isSupported &&
+            running?.isProcessing == true) {
+          await context.push<bool>('/diary/processing', extra: running);
+          return;
+        }
+        try {
+          await DiaryDraftStore.instance
+              .save(owner, _draftFor(_controller.text));
+        } catch (_) {
+          if (mounted) {
+            await CommonDialogue.showOneChoiceDialogue(
+              context: context,
+              content: context.l10n.diary_draft_save_failed,
+              onElevatedButtonPressed: () {},
+            );
+          }
+          return;
+        }
+        if (!mounted || _activeDraftOwner != owner) return;
+        if (RetainedDiaryProcessing.isSupported) {
+          processing = jobs.start(owner, payload);
+        }
+      }
+      final result =
+          await context.push<bool>('/diary/processing', extra: processing);
       if (!mounted) return;
       if (result == true) {
         context.pop(true);

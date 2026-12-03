@@ -15,8 +15,11 @@ import 'package:kakikaki/app/widget/dialogue/common_dialogue.dart';
 import 'package:kakikaki/app/widget/overlay/common_tooltip.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/features/diary/data/source/diary_draft_store.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
+import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/write/diary_write_bloc.dart';
 import 'package:kakikaki/features/diary/presentation/page/diary_write_page.dart';
+import 'package:kakikaki/features/points/presentation/feedback_points_dialog.dart';
 import 'package:kakikaki/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide User;
@@ -24,8 +27,12 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 void main() {
   testWidgets('shows a recommendation and two opt-in diary options',
       (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
     final bloc = DiaryWriteBloc();
-    getIt.registerSingleton<GlobalBloc>(_GlobalBloc());
+    getIt.registerSingleton<GlobalBloc>(_GlobalBloc(const GlobalState(
+      isLoggedIn: true,
+      user: User(id: 'diary-writer'),
+    )));
     getIt.registerFactory<DiaryWriteBloc>(() => bloc);
     addTearDown(() async {
       await getIt.unregister<DiaryWriteBloc>();
@@ -82,10 +89,14 @@ void main() {
     expect(find.text(bloc.state.topic), findsOneWidget);
 
     final offline = find.widgetWithText(SwitchListTile, '오프라인 AI 사용하기');
-    final sharing = find.widgetWithText(SwitchListTile, '나의 일기 공유하기');
+    final sharing = find.widgetWithText(SwitchListTile, '일기 공개');
     expect(tester.widget<SwitchListTile>(offline).value, isTrue);
     expect(tester.widget<SwitchListTile>(sharing).value, isFalse);
     expect(find.text("0/100"), findsOneWidget);
+    final vocabularyPeek = tester.getCenter(find.text('단어장 엿보기'));
+    final dictionaryPeek = tester.getCenter(find.text('사전'));
+    expect(dictionaryPeek.dx, greaterThan(vocabularyPeek.dx));
+    expect(dictionaryPeek.dy, closeTo(vocabularyPeek.dy, 1));
     expect(tester.getTopLeft(sharing).dy,
         greaterThan(tester.getTopLeft(offline).dy));
 
@@ -104,12 +115,23 @@ void main() {
 
     expect(find.text('기기에서 일기 초안을 교정합니다.'), findsNothing);
 
+    double editorContentHeight() {
+      final scrollView = tester.widget<SingleChildScrollView>(
+        find.byType(SingleChildScrollView),
+      );
+      return tester.getSize(find.byWidget(scrollView.child!)).height;
+    }
+
     await tester.ensureVisible(sharing);
+    final heightBeforeSharing = editorContentHeight();
     await tester.tap(sharing);
     await tester.pumpAndSettle();
     expect(tester.widget<SwitchListTile>(sharing).value, isTrue);
     expect(
-        find.text('첨삭이 완료되면 다른 로그인 회원이 이 일기의 피드백을 볼 수 있어요.'), findsOneWidget);
+      find.text('첨삭이 완료되면 다른 로그인 회원이 이 일기의 피드백을 볼 수 있어요.'),
+      findsNothing,
+    );
+    expect(editorContentHeight(), heightBeforeSharing);
 
     await tester.enterText(find.byType(EditableText), '今日は家で日本語を勉強しました。');
     await tester.pumpAndSettle();
@@ -178,12 +200,126 @@ void main() {
     expect(
         tester.widget<EditableText>(find.byType(EditableText)).controller.text,
         '短い文');
+    await tester.tap(find.byIcon(Icons.arrow_back_ios));
+    await tester.pumpAndSettle();
+    expect(find.byType(DiaryWritePage), findsOneWidget);
+    expect(find.text('작성 내용을 버릴까요?'), findsOneWidget);
+    await tester.tap(find.text('나가기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DiaryWritePage), findsNothing);
+    expect(find.text('Open'), findsOneWidget);
+    expect((await DiaryDraftStore.instance.load('draft-writer')).single.content,
+        '短い文');
   });
 
-  testWidgets('warns when points are exhausted and still submits offline',
+  testWidgets(
+      'confirms leaving diary writing and editing before and after input',
+      (tester) async {
+    getIt.registerSingleton<GlobalBloc>(_GlobalBloc());
+    getIt.registerFactory<DiaryWriteBloc>(DiaryWriteBloc.new);
+    getIt.registerSingleton<DiaryRepository>(_DiaryRepository());
+    addTearDown(() async {
+      await getIt.unregister<DiaryRepository>();
+      await getIt.unregister<DiaryWriteBloc>();
+      await getIt.unregister<GlobalBloc>();
+    });
+    const channel = MethodChannel('com.lingorithm.kakikaki/local-diary-ai');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => 'available');
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, _) => Scaffold(
+          body: Column(
+            children: [
+              TextButton(
+                onPressed: () => context.push('/write'),
+                child: const Text('Write diary'),
+              ),
+              TextButton(
+                onPressed: () => context.push('/write?id=existing'),
+                child: const Text('Edit diary'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/write',
+        builder: (_, state) {
+          final diaryId = state.uri.queryParameters['id'];
+          return DiaryWritePage(
+            initialDate: DateTime(2026, 12, 3),
+            initialTopic: '',
+            diaryId: diaryId,
+            initialContent: diaryId == null ? '' : '昨日の日記です。',
+          );
+        },
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('ko'),
+    ));
+
+    final back = find.byIcon(Icons.arrow_back_ios);
+    final confirmation = find.text('작성 내용을 버릴까요?');
+    await tester.tap(find.text('Edit diary'));
+    await tester.pumpAndSettle();
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(find.byType(DiaryWritePage), findsOneWidget);
+    expect(confirmation, findsOneWidget);
+    await tester.tap(find.text('계속 작성'));
+    await tester.pumpAndSettle();
+    final content = find.byType(EditableText);
+    expect(tester.widget<EditableText>(content).controller.text, '昨日の日記です。');
+
+    final sharing = find.widgetWithText(SwitchListTile, '일기 공개');
+    await tester.ensureVisible(sharing);
+    await tester.tap(sharing);
+    await tester.pumpAndSettle();
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(confirmation, findsOneWidget);
+    await tester.tap(find.text('나가기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DiaryWritePage), findsNothing);
+
+    await tester.tap(find.text('Write diary'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(confirmation, findsOneWidget);
+    await tester.tap(find.text('계속 작성'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(content).controller.text, isEmpty);
+
+    await tester.enterText(content, '新しい日記を書きます。');
+    await tester.pumpAndSettle();
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(confirmation, findsOneWidget);
+    expect(find.text('변경한 내용은 저장되지 않습니다.'), findsOneWidget);
+    await tester.tap(find.text('계속 작성'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(content).controller.text, '新しい日記を書きます。');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(confirmation, findsOneWidget);
+    await tester.tap(find.text('나가기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DiaryWritePage), findsNothing);
+  });
+
+  testWidgets('shows the online cost and never charges for offline feedback',
       (tester) async {
     const userId = '00000000-0000-0000-0000-000000000001';
-    FlutterSecureStorage.setMockInitialValues({});
     final bloc = DiaryWriteBloc();
     getIt.registerSingleton<GlobalBloc>(_GlobalBloc(
       const GlobalState(
@@ -194,44 +330,13 @@ void main() {
       await getIt.unregister<DiaryWriteBloc>();
       await getIt.unregister<GlobalBloc>();
     });
-    SharedPreferences.setMockInitialValues({});
     var balanceChecks = 0;
-    final supabase = await Supabase.initialize(
-      url: 'https://example.test',
-      anonKey: 'test-anon-key',
-      debug: false,
-      authOptions: const FlutterAuthClientOptions(
-        autoRefreshToken: false,
-        detectSessionInUri: false,
-        localStorage: EmptyLocalStorage(),
-      ),
-      httpClient: MockClient((request) async {
-        final Object data;
-        switch (request.url.path) {
-          case '/rest/v1/rpc/get_my_points':
-            balanceChecks++;
-            data = {'balance': 0, 'online_feedback_cost': 1};
-          case '/rest/v1/users':
-            data = [
-              {'trial_used': true},
-            ];
-          default:
-            fail('Unexpected request: ${request.url.path}');
-        }
-        return http.Response(jsonEncode(data), 200,
-            request: request, headers: {'content-type': 'application/json'});
-      }),
-    );
-    addTearDown(supabase.dispose);
-    await supabase.client.auth.setInitialSession(jsonEncode({
-      'access_token': 'test-session',
-      'token_type': 'bearer',
-      'user': {
-        'id': userId,
-        'aud': 'authenticated',
-        'created_at': '2026-12-03T00:00:00Z',
-      },
-    }));
+    var pointBalance = 0;
+    var feedbackCost = 1;
+    await _mockPointBalance(userId, () {
+      balanceChecks++;
+      return {'balance': pointBalance, 'online_feedback_cost': feedbackCost};
+    });
 
     const channel = MethodChannel('com.lingorithm.kakikaki/local-diary-ai');
     final messenger =
@@ -290,7 +395,9 @@ void main() {
     await tester.tap(modeLabel);
     await tester.pumpAndSettle();
     expect(tester.widget<SwitchListTile>(offline).value, isFalse);
-    final onlineSubmit = find.widgetWithText(CommonElevatedButton, '피드백 요청하기');
+    final onlineSubmit =
+        find.widgetWithText(CommonElevatedButton, '피드백 요청하기 🪙1');
+    expect(find.text('온라인 첨삭에 1포인트를 사용해요.'), findsNothing);
     expect(tester.widget<CommonElevatedButton>(onlineSubmit).backgroundColor,
         Palette.gray20);
     await tester.tap(onlineSubmit);
@@ -301,6 +408,8 @@ void main() {
     await tester.tap(find.text('포인트 관리'));
     await tester.pumpAndSettle();
     expect(find.text('Test point history'), findsOneWidget);
+    pointBalance = 5000;
+    feedbackCost = 1000;
     router.pop();
     await tester.pumpAndSettle();
 
@@ -310,11 +419,131 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), '今日は家で日本語を勉強しました。');
     await tester.pumpAndSettle();
+    expect(find.textContaining('🪙'), findsNothing);
     await tester.tap(find.text('기기에서 교정하기'));
     await tester.pumpAndSettle();
     expect(processingArgs, containsPair('useLocalAi', true));
+    expect(processingArgs?['expectedOnlineFeedbackCost'], isNull);
+    expect((await DiaryDraftStore.instance.load(userId)).single.content,
+        '今日は家で日本語を勉強しました。');
     expect(balanceChecks, 2);
+
+    processingArgs = null;
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(modeLabel);
+    await tester.tap(modeLabel);
+    await tester.pumpAndSettle();
+    feedbackCost = 1200;
+    await tester.tap(find.text('피드백 요청하기 🪙1,000'));
+    await tester.pumpAndSettle();
+    expect(processingArgs, isNull);
+    expect(find.byType(CommonDialogue), findsOneWidget);
+
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('피드백 요청하기 🪙1,200'));
+    await tester.pumpAndSettle();
+    expect(processingArgs, containsPair('expectedOnlineFeedbackCost', 1200));
   });
+
+  testWidgets('retry confirms the online cost or blocks when it is unavailable',
+      (tester) async {
+    const userId = '00000000-0000-0000-0000-000000000001';
+    var quoteAvailable = true;
+    await _mockPointBalance(
+        userId,
+        () => quoteAvailable
+            ? {'balance': 5000, 'online_feedback_cost': 1500}
+            : null);
+    int? confirmedCost;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('ko'),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              confirmedCost = await confirmOnlineFeedbackRetry(context);
+            },
+            child: const Text('일기 선택'),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('일기 선택'));
+    await tester.pumpAndSettle();
+    expect(find.text('온라인 첨삭에 1500포인트를 사용해요.'), findsNothing);
+    await tester.tap(find.text('재시도 🪙1,500'));
+    await tester.pumpAndSettle();
+    expect(confirmedCost, 1500);
+
+    quoteAvailable = false;
+    await tester.tap(find.text('일기 선택'));
+    await tester.pumpAndSettle();
+    expect(find.text('포인트 정보를 불러오지 못했습니다.'), findsOneWidget);
+    expect(find.textContaining('재시도'), findsNothing);
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    expect(confirmedCost, isNull);
+  });
+}
+
+Future<void> _mockPointBalance(
+    String userId, Map<String, int>? Function() getQuote) async {
+  FlutterSecureStorage.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({});
+  final supabase = await Supabase.initialize(
+    url: 'https://example.test',
+    anonKey: 'test-anon-key',
+    debug: false,
+    authOptions: const FlutterAuthClientOptions(
+      autoRefreshToken: false,
+      detectSessionInUri: false,
+      localStorage: EmptyLocalStorage(),
+    ),
+    httpClient: MockClient((request) async {
+      final Object data;
+      switch (request.url.path) {
+        case '/rest/v1/rpc/get_my_points':
+          final quote = getQuote();
+          if (quote == null) {
+            return http.Response('{"message":"offline"}', 503,
+                request: request,
+                headers: {'content-type': 'application/json'});
+          }
+          data = quote;
+        case '/rest/v1/users':
+          data = [
+            {'trial_used': true},
+          ];
+        default:
+          fail('Unexpected request: ${request.url.path}');
+      }
+      return http.Response(jsonEncode(data), 200,
+          request: request, headers: {'content-type': 'application/json'});
+    }),
+  );
+  addTearDown(supabase.dispose);
+  await supabase.client.auth.setInitialSession(jsonEncode({
+    'access_token': 'test-session',
+    'token_type': 'bearer',
+    'user': {
+      'id': userId,
+      'aud': 'authenticated',
+      'created_at': '2026-12-03T00:00:00Z',
+    },
+  }));
+}
+
+class _DiaryRepository extends Fake implements DiaryRepository {
+  @override
+  Future<DiaryListItem> getDiary(String diaryId) async => DiaryListItem(
+        id: diaryId,
+        createdAt: DateTime(2026, 12, 3),
+      );
 }
 
 class _GlobalBloc extends Fake implements GlobalBloc {

@@ -31,6 +31,7 @@ class DiaryProcessingBloc
   DiaryProcessingBloc(this._diaryRepository, this._getDiaryFeedback)
       : super(const DiaryProcessingState()) {
     onWithoutAutoLoading<DiaryProcessingStarted>(_onStarted);
+    onWithoutAutoLoading<DiaryProcessingWatchRequested>(_onWatchRequested);
     onWithoutAutoLoading<DiaryProcessingCompleted>((event, emit) =>
         emit(DiaryProcessingState(isDone: true, result: event.result)));
     onWithoutAutoLoading<DiaryProcessingFailed>((event, emit) => emit(
@@ -40,19 +41,34 @@ class DiaryProcessingBloc
 
   final DiaryRepository _diaryRepository;
   final GetDiaryFeedbackUseCase _getDiaryFeedback;
+  final _localAi = LocalDiaryAi();
   StreamSubscription<DiaryListItem?>? _diaryUpdates;
+  String? _systemTaskId;
   String? _localRequestId;
+  String? _unsavedLocalFeedbackLanguageCode;
   String? _onlineRequestId;
   String? _onlineLanguageCode;
   String? _userId;
   String? _savedLocalDiaryId;
   bool _started = false;
+  bool _retainedForLocalJob = false;
+
+  @override
+  bool get autoClose => !_retainedForLocalJob;
+
+  void retainForLocalJob() => _retainedForLocalJob = true;
+
+  bool isCurrentUser(String userId) => _diaryRepository.currentUserId == userId;
 
   @override
   Future<void> close() async {
     final closing = super.close();
+    if (_systemTaskId case final id?) {
+      await _finishSystemTask(id, success: false);
+    }
     await _diaryUpdates?.cancel();
     await closing;
+    if (_retainedForLocalJob) await commonCubit.close();
   }
 
   Future<void> _onStarted(
@@ -75,7 +91,7 @@ class DiaryProcessingBloc
     }
 
     if (payload.useLocalAi) {
-      await _correctLocally(payload, global.languageCode, l10n, emit);
+      await _runLocalCorrection(payload, global.languageCode, l10n, emit);
       return;
     }
 
@@ -126,46 +142,7 @@ class DiaryProcessingBloc
         }
 
         _refreshHome(payload.date);
-
-        var finished = false;
-
-        Future<void> checkFeedback() async {
-          if (finished || isClosed) return;
-          try {
-            final response = await _getDiaryFeedback(diaryId);
-            if (finished ||
-                isClosed ||
-                response.status == FeedbackProcessStatus.processing) {
-              return;
-            }
-            finished = true;
-            unawaited(_diaryUpdates?.cancel());
-            final result = response.result;
-            if (response.status == FeedbackProcessStatus.completed &&
-                result != null &&
-                !result.analysisFailed) {
-              add(DiaryProcessingEvent.completed(result));
-            } else {
-              add(DiaryProcessingEvent.failed(l10n.diary_processing_error));
-            }
-          } catch (_) {
-            if (finished || isClosed) return;
-            finished = true;
-            unawaited(_diaryUpdates?.cancel());
-            add(DiaryProcessingEvent.failed(l10n.diary_processing_error));
-          }
-        }
-
-        _diaryUpdates = _diaryRepository.watchUpdates(diaryId: diaryId).listen(
-          (diary) {
-            if (diary == null ||
-                GetDiaryFeedbackUseCase.statusFor(diary) !=
-                    FeedbackProcessStatus.processing) {
-              unawaited(checkFeedback());
-            }
-          },
-        );
-        await checkFeedback();
+        await _watchFeedback(diaryId, userId, l10n);
       },
       doOnError: (_) {
         if (!emit.isDone) {
@@ -179,16 +156,130 @@ class DiaryProcessingBloc
     );
   }
 
-  Future<void> _correctLocally(
+  Future<void> _onWatchRequested(DiaryProcessingWatchRequested event,
+      Emitter<DiaryProcessingState> emit) async {
+    if (_started) return;
+    _started = true;
+    final l10n = lookupAppLocalizations(getIt<GlobalBloc>().state.locale);
+    final userId = _diaryRepository.currentUserId;
+    if (userId == null) {
+      emit(DiaryProcessingState(
+          isError: true, errorMessage: l10n.diary_processing_error));
+      return;
+    }
+    await _watchFeedback(event.diaryId, userId, l10n);
+  }
+
+  Future<void> _watchFeedback(
+      String diaryId, String userId, AppLocalizations l10n) async {
+    var finished = false;
+    final failure = DiaryProcessingEvent.failed(l10n.diary_processing_error);
+
+    void finish(DiaryProcessingEvent event) {
+      if (finished || isClosed) return;
+      finished = true;
+      unawaited(_diaryUpdates?.cancel());
+      add(event);
+    }
+
+    Future<void> checkFeedback() async {
+      if (finished || isClosed) return;
+      if (_diaryRepository.currentUserId != userId) {
+        finish(failure);
+        return;
+      }
+      try {
+        final response = await _getDiaryFeedback(diaryId);
+        if (_diaryRepository.currentUserId != userId) {
+          finish(failure);
+          return;
+        }
+        if (response.status == FeedbackProcessStatus.processing) return;
+        final result = response.result;
+        final succeeded = response.status == FeedbackProcessStatus.completed &&
+            result != null &&
+            !result.analysisFailed;
+        finish(succeeded ? DiaryProcessingEvent.completed(result) : failure);
+      } catch (_) {
+        finish(failure);
+      }
+    }
+
+    _diaryUpdates = _diaryRepository.watchUpdates(diaryId: diaryId).listen(
+      (diary) {
+        if (diary == null ||
+            GetDiaryFeedbackUseCase.statusFor(diary) !=
+                FeedbackProcessStatus.processing) {
+          unawaited(checkFeedback());
+        }
+      },
+      onError: (Object _) => finish(failure),
+    );
+    await checkFeedback();
+  }
+
+  Future<void> _runLocalCorrection(
     DiaryWritePayload payload,
     String languageCode,
     AppLocalizations l10n,
     Emitter<DiaryProcessingState> emit,
   ) async {
-    var feedback = state.unsavedLocalFeedback;
+    final previous = state.unsavedLocalFeedback;
     emit(const DiaryProcessingState());
+    String? systemTaskId;
+    if (_retainedForLocalJob) {
+      final id = newRequestId();
+      if (await _localAi.startBackgroundTask(
+        id: id,
+        title: l10n.diary_processing_analyzing_title,
+        subtitle: l10n.diary_processing_local_analyzing_subtitle,
+      )) {
+        _systemTaskId = systemTaskId = id;
+      }
+    }
     try {
-      feedback ??= await LocalDiaryAi().correct(payload.content, languageCode);
+      if (emit.isDone) return;
+      if (systemTaskId != null) {
+        emit(const DiaryProcessingState(hasSystemBackgroundTask: true));
+      }
+      await _correctLocally(
+        payload,
+        languageCode,
+        l10n,
+        emit,
+        previous,
+        systemTaskId,
+      );
+    } finally {
+      if (systemTaskId != null) {
+        await _finishSystemTask(systemTaskId, success: state.isDone);
+      }
+    }
+  }
+
+  Future<void> _finishSystemTask(String id, {required bool success}) async {
+    if (_systemTaskId != id) return;
+    _systemTaskId = null;
+    await _localAi.finishBackgroundTask(id, success: success);
+  }
+
+  Future<void> _correctLocally(
+    DiaryWritePayload payload,
+    String languageCode,
+    AppLocalizations l10n,
+    Emitter<DiaryProcessingState> emit,
+    LocalDiaryFeedback? feedback,
+    String? systemTaskId,
+  ) async {
+    final feedbackLanguageCode = feedback == null
+        ? languageCode
+        : _unsavedLocalFeedbackLanguageCode ?? languageCode;
+    try {
+      feedback ??= await _localAi.correct(
+        payload.content,
+        feedbackLanguageCode,
+        backgroundTaskId: systemTaskId,
+      );
     } catch (error) {
       if (!emit.isDone) {
         final message = switch (error) {
@@ -203,6 +294,8 @@ class DiaryProcessingBloc
             l10n.diary_ai_local_input_too_long,
           LocalDiaryAiFailure.busy => l10n.diary_ai_local_busy,
           LocalDiaryAiFailure.deviceLimit => l10n.diary_ai_local_device_limit,
+          LocalDiaryAiFailure.backgroundInterrupted =>
+            l10n.diary_ai_local_background_interrupted,
           LocalDiaryAiFailure.rejected => l10n.diary_ai_local_rejected,
           LocalDiaryAiFailure.invalidResponse =>
             l10n.diary_ai_local_invalid_response,
@@ -226,7 +319,7 @@ class DiaryProcessingBloc
           _savedLocalDiaryId ??= await _diaryRepository.saveLocalFeedback(
         payload,
         feedback,
-        languageCode: languageCode,
+        languageCode: feedbackLanguageCode,
         requestId: _localRequestId ??= newRequestId(),
       );
       if (!alreadySaved && _diaryRepository.currentUserId == userId) {
@@ -267,6 +360,8 @@ class DiaryProcessingBloc
     }
     if (!emit.isDone) {
       final sameMember = _diaryRepository.currentUserId == userId;
+      _unsavedLocalFeedbackLanguageCode =
+          sameMember ? feedbackLanguageCode : null;
       emit(
         DiaryProcessingState(
           isError: true,
@@ -281,7 +376,7 @@ class DiaryProcessingBloc
 
   void _refreshHome(DateTime date) {
     final home = getIt<HomeBloc>();
-    home.add(HomeEvent.dateChanged(date));
+    if (!_retainedForLocalJob) home.add(HomeEvent.dateChanged(date));
     home.add(const HomeEvent.refreshDiary());
   }
 }

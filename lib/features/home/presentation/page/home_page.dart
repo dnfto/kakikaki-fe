@@ -21,6 +21,8 @@ import 'package:kakikaki/features/admin/presentation/admin_member_entry.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
+import 'package:kakikaki/features/diary/presentation/bloc/processing/diary_processing_bloc.dart';
+import 'package:kakikaki/features/diary/presentation/bloc/processing/retained_diary_job.dart';
 import 'package:kakikaki/features/diary/presentation/widgets/shared_diary_card.dart';
 import 'package:kakikaki/features/home/presentation/widgets/home_drafts.dart';
 import 'package:kakikaki/features/points/data/points_repository.dart';
@@ -52,6 +54,7 @@ class _HomePageState
   String? _pointsAccount;
   int? _pointBalance;
   int _pointsRead = 0;
+  HomeState? _handledProcessingNavigation;
 
   @override
   Widget build(BuildContext context) => BlocListener<GlobalBloc, GlobalState>(
@@ -144,6 +147,20 @@ class _HomePageState
   @override
   void handleBlocStateListener(BuildContext context, HomeState state) {
     super.handleBlocStateListener(context, state);
+    if (state.processingDiaryId case final diaryId?) {
+      if (!identical(bloc.state, state) ||
+          identical(_handledProcessingNavigation, state)) {
+        return;
+      }
+      _handledProcessingNavigation = state;
+      bloc.add(const HomeEvent.resetSelectedDiaryFeedback());
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      DiaryProcessingRoute(diaryId: diaryId).push<bool>(context).then((_) {
+        if (context.mounted) bloc.add(const HomeEvent.refreshDiary());
+      });
+      return;
+    }
+    if (identical(bloc.state, state)) _handledProcessingNavigation = null;
     if (state.selectedDiaryFeedback != null) {
       bloc.add(const HomeEvent.resetSelectedDiaryFeedback());
       context
@@ -323,6 +340,8 @@ class _HomePageState
             const SizedBox(height: 12),
             _buildDiaryCard(context, selectedDiary),
           ],
+          if (RetainedDiaryProcessing.isSupported)
+            _buildLocalProcessingStatus(context),
           BlocSelector<GlobalBloc, GlobalState, String?>(
             bloc: getIt<GlobalBloc>(),
             selector: (state) => state.isLoggedIn ? state.user?.id : null,
@@ -454,10 +473,20 @@ class _HomePageState
     );
   }
 
-  Widget _buildDiaryWriteButton(BuildContext context) => _buildHomeButton(
-        context,
-        context.l10n.home_diary_write_button,
-        () async {
+  Widget _buildDiaryWriteButton(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: CommonElevatedButton(
+        text: context.l10n.home_diary_write_button,
+        backgroundColor: Palette.black,
+        enabledTextColor: Colors.white,
+        onPressed: () async {
+          final userId = _signedInAccount(getIt<GlobalBloc>().state);
+          final job = RetainedDiaryProcessing.instance.forUser(userId);
+          if (job != null && job.isProcessing) {
+            await context.push<bool>('/diary/processing', extra: job);
+            return;
+          }
           final saved = await DiaryWriteRoute(
             dateMillis: bloc.state.selectedDay.millisecondsSinceEpoch,
           ).push<bool>(context);
@@ -465,19 +494,41 @@ class _HomePageState
             bloc.add(const HomeEvent.refreshDiary());
           }
         },
-      );
-
-  Widget _buildHomeButton(
-      BuildContext context, String label, VoidCallback onPressed) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: CommonElevatedButton(
-        text: label,
-        backgroundColor: Palette.black,
-        enabledTextColor: Colors.white,
-        onPressed: onPressed,
         textStyle: context.h5_700Style.copyWith(color: Colors.white),
       ),
+    );
+  }
+
+  Widget _buildLocalProcessingStatus(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: RetainedDiaryProcessing.instance.current,
+      builder: (context, job, _) {
+        final userId = _signedInAccount(getIt<GlobalBloc>().state);
+        if (job == null ||
+            job.owner != userId ||
+            !RetainedDiaryProcessing.instance.canOpen(job)) {
+          return const SizedBox.shrink();
+        }
+        return StreamBuilder<DiaryProcessingState>(
+          stream: job.bloc.stream,
+          initialData: job.bloc.state,
+          builder: (context, snapshot) {
+            if (snapshot.data?.isDone == true) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: CommonOutlinedButton(
+                label: context.l10n.diary_processing_local_status,
+                isExpandedWidth: true,
+                onPressed: () {
+                  if (RetainedDiaryProcessing.instance.canOpen(job)) {
+                    context.push<bool>('/diary/processing', extra: job);
+                  }
+                },
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

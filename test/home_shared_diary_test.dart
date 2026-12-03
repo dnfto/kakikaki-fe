@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,7 +85,7 @@ void main() {
             .widget<DiaryFeedbackPage>(find.byType(DiaryFeedbackPage))
             .readOnly,
         isTrue);
-    expect(find.text('공개 교정문'), findsOneWidget);
+    expect(find.text('공개 교정문', findRichText: true), findsOneWidget);
     expect(find.text('※ 이 피드백은 오프라인 AI를 통해 생성되었습니다.'), findsOneWidget);
     expect(find.byIcon(Icons.edit), findsNothing);
     expect(find.byIcon(Icons.delete), findsNothing);
@@ -222,6 +224,75 @@ void main() {
     expect(submitted, findsNothing);
     expect(repository.latestReads, 0);
   });
+
+  testWidgets(
+      'opening a diary in progress navigates once to its waiting screen',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    const diaryId = 'processing-diary';
+    final repository = _DiaryRepository()
+      ..selectedDiary = DiaryListItem(
+        id: diaryId,
+        content: '오늘 작성한 일기',
+        createdAt: DateUtils.dateOnly(DateTime.now()),
+        feedbackStatus: 'processing',
+      );
+    final pending = Completer<FeedbackProcessResponse>();
+    final feedback = _PendingFeedbackUseCase(pending.future);
+    final homeBloc = HomeBloc(repository, feedback);
+    getIt.registerSingleton<HomeBloc>(homeBloc);
+    getIt.registerSingleton<GlobalBloc>(_GlobalBloc());
+    addTearDown(() async {
+      await getIt.unregister<GlobalBloc>();
+      await getIt.unregister<HomeBloc>();
+      await homeBloc.close();
+    });
+    String? openedDiaryId;
+    Object? routeExtra;
+    final router = GoRouter(initialLocation: '/home', routes: [
+      GoRoute(path: '/home', builder: (_, __) => const HomePage()),
+      GoRoute(
+        path: '/diary/processing',
+        builder: (_, state) {
+          openedDiaryId = state.uri.queryParameters['diary-id'];
+          routeExtra = state.extra;
+          return const Scaffold(body: Text('Feedback waiting screen'));
+        },
+      ),
+    ]);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('ko'),
+    ));
+    await tester.pump();
+    final card = find.text('오늘 작성한 일기');
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await tester.tap(card);
+    await tester.pump();
+    expect(feedback.requests, [diaryId]);
+
+    pending.complete(
+        FeedbackProcessResponse(status: FeedbackProcessStatus.processing));
+    await tester.pumpAndSettle();
+    expect(find.text('Feedback waiting screen'), findsOneWidget);
+    expect(openedDiaryId, diaryId);
+    expect(routeExtra, isNull);
+    expect(homeBloc.state.processingDiaryId, isNull);
+
+    repository.selectedDiary = repository.selectedDiary!.copyWith(
+      feedbackStatus: 'completed',
+      correctedContent: '교정된 일기',
+    );
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(homeBloc.state.selectedDateDiary?.feedbackStatus, 'completed');
+    expect(find.text('Feedback waiting screen'), findsNothing);
+  });
 }
 
 class _GlobalBloc extends Fake implements GlobalBloc {
@@ -235,6 +306,19 @@ class _GlobalBloc extends Fake implements GlobalBloc {
 }
 
 class _FeedbackUseCase extends Fake implements GetDiaryFeedbackUseCase {}
+
+class _PendingFeedbackUseCase extends Fake implements GetDiaryFeedbackUseCase {
+  _PendingFeedbackUseCase(this.response);
+
+  final Future<FeedbackProcessResponse> response;
+  final requests = <String>[];
+
+  @override
+  Future<FeedbackProcessResponse> call(String diaryId) {
+    requests.add(diaryId);
+    return response;
+  }
+}
 
 class _Bookmarks extends Fake implements BookmarkRepository {}
 
