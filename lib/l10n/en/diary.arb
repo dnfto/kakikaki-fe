@@ -106,6 +106,7 @@
   "diary_feedback_realtime_completed": "✨ AI feedback analysis is complete!",
   "diary_feedback_realtime_failed": "🚨 Feedback analysis failed. Please try again.",
   "diary_feedback_recommendations_unavailable": "Could not load recommendations.",
+  "diary_feedback_share_update_failed": "We couldn't confirm the sharing change. Check your connection and try again.",
   "diary_feedback_tab_recommendation": "Recommendations",
   "diary_length_limit": "Shorten the diary to {limit} characters or fewer to request feedback.",
   "diary_list_date_format": "{month}/{day}/{year}",
@@ -132,8 +133,7 @@
   "diary_write_feedback_request": "Request feedback",
   "diary_write_hint": "How was your day?",
   "diary_write_no_words": "No saved words yet.",
-  "diary_write_share": "Share my diary",
-  "diary_write_share_enabled": "After correction is complete, other signed-in members can read this diary’s feedback.",
+  "diary_write_share": "Share diary",
   "diary_write_share_load_failed": "Could not load the diary’s sharing setting.",
   "diary_write_tap_to_insert": "Tap a word to insert it into your diary!",
   "diary_write_vocabulary_peek": "Peek at vocabulary"

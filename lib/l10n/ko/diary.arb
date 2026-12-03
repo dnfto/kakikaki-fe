@@ -106,6 +106,7 @@
   "diary_feedback_realtime_completed": "✨ AI 피드백 분석이 완료되었어요!",
   "diary_feedback_realtime_failed": "🚨 피드백 분석에 실패했어요. 다시 시도해 주세요.",
   "diary_feedback_recommendations_unavailable": "추천 표현을 불러오지 못했어요.",
+  "diary_feedback_share_update_failed": "공유 설정 변경을 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.",
   "diary_feedback_tab_recommendation": "추천표현",
   "diary_length_limit": "피드백을 요청하려면 일기를 {limit}자 이하로 줄여 주세요.",
   "diary_list_date_format": "{year}년 {month}월 {day}일",
@@ -132,8 +133,7 @@
   "diary_write_feedback_request": "피드백 요청하기",
   "diary_write_hint": "오늘 하루는 어땠나요?",
   "diary_write_no_words": "아직 저장된 단어가 없어요.",
-  "diary_write_share": "나의 일기 공유하기",
-  "diary_write_share_enabled": "첨삭이 완료되면 다른 로그인 회원이 이 일기의 피드백을 볼 수 있어요.",
+  "diary_write_share": "일기 공개",
   "diary_write_share_load_failed": "일기의 공유 상태를 불러오지 못했어요.",
   "diary_write_tap_to_insert": "단어를 누르면 일기에 입력돼요!",
   "diary_write_vocabulary_peek": "단어장 엿보기"

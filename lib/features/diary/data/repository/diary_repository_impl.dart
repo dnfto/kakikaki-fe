@@ -40,6 +40,10 @@ class DiaryRepositoryImpl extends BaseRepository implements DiaryRepository {
       _dataSource.getDiaries(userId: userId);
 
   @override
+  Future<Set<String>> getProcessingDiaryIds({required String userId}) =>
+      _dataSource.getProcessingDiaryIds(userId: userId);
+
+  @override
   Future<DiaryListItem?> getLatestDiary({required String userId}) =>
       _dataSource.getLatestDiary(userId: userId);
 
@@ -55,6 +59,25 @@ class DiaryRepositoryImpl extends BaseRepository implements DiaryRepository {
   @override
   Future<DiaryListItem> getDiary(String diaryId) =>
       _dataSource.getDiary(diaryId);
+
+  @override
+  Future<bool> getDiaryFeedbackSharing({
+    required String diaryId,
+    required String userId,
+  }) =>
+      _dataSource.getDiaryFeedbackSharing(diaryId: diaryId, userId: userId);
+
+  @override
+  Future<bool> setDiaryFeedbackSharing({
+    required String diaryId,
+    required String userId,
+    required bool shared,
+  }) =>
+      _dataSource.setDiaryFeedbackSharing(
+        diaryId: diaryId,
+        userId: userId,
+        shared: shared,
+      );
 
   @override
   Future<String> submitForFeedback(

@@ -25,6 +25,8 @@ abstract class DiaryRepository {
 
   Future<List<DiaryListItem>> getDiaries({required String userId});
 
+  Future<Set<String>> getProcessingDiaryIds({required String userId});
+
   Future<DiaryListItem?> getLatestDiary({required String userId});
 
   Future<List<SharedDiary>> getSharedDiaries({SharedDiary? before, int? limit});
@@ -32,6 +34,17 @@ abstract class DiaryRepository {
   Future<DiaryFeedbackResult?> getSharedDiaryFeedback(String diaryId);
 
   Future<DiaryListItem> getDiary(String diaryId);
+
+  Future<bool> getDiaryFeedbackSharing({
+    required String diaryId,
+    required String userId,
+  });
+
+  Future<bool> setDiaryFeedbackSharing({
+    required String diaryId,
+    required String userId,
+    required bool shared,
+  });
 
   Future<String> submitForFeedback(
     DiaryWritePayload payload, {
@@ -46,7 +59,7 @@ abstract class DiaryRepository {
     required String requestId,
   });
 
-  /// Emits null when the subscription is ready so consumers can reconcile
-  /// changes that happened before Realtime connected.
+  /// Watches owned diary inserts and updates. Emits null when the subscription
+  /// is ready so consumers can reconcile changes before Realtime connected.
   Stream<DiaryListItem?> watchUpdates({String? diaryId});
 }

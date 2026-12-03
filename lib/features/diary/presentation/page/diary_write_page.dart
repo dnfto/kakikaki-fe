@@ -485,8 +485,6 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                         _sharingChanged = true;
                       }),
         ),
-        if (_isShared == true && _sharingChanged)
-          Text(l10n.diary_write_share_enabled, style: context.h7_400Style),
         if (_isShared == null)
           if (_sharingLoadFailed)
             Row(
@@ -532,7 +530,9 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
     if (_sharingLoadFailed) safeSetState(() => _sharingLoadFailed = false);
     try {
       final diary = await getIt<DiaryRepository>().getDiary(diaryId);
-      if (!_sharingChanged) safeSetState(() => _isShared = diary.isShared);
+      if (!_sharingChanged) {
+        safeSetState(() => _isShared = diary.isShared);
+      }
     } catch (_) {
       safeSetState(() => _sharingLoadFailed = true);
     }

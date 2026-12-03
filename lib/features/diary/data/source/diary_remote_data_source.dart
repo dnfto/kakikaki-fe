@@ -138,6 +138,16 @@ class DiaryRemoteDataSource {
     return rows.map(DiaryListItem.fromJson).toList();
   }
 
+  Future<Set<String>> getProcessingDiaryIds({required String userId}) async {
+    final rows = await _client
+        .from('diaries')
+        .select('id')
+        .eq('user_id', userId)
+        .inFilter('feedback_status', ['pending', 'processing'])
+        .timeout(const Duration(seconds: 8));
+    return rows.map((row) => row['id']).whereType<String>().toSet();
+  }
+
   Future<DiaryListItem> getDiary(String diaryId) async {
     final row = await _client
         .from('diaries')
@@ -147,6 +157,34 @@ class DiaryRemoteDataSource {
         .single();
     return DiaryListItem.fromJson(row);
   }
+
+  Future<bool> getDiaryFeedbackSharing({
+    required String diaryId,
+    required String userId,
+  }) async {
+    final row = await _client
+        .from('diaries')
+        .select('is_shared, share_feedback, feedback_status')
+        .eq('id', diaryId)
+        .eq('user_id', userId)
+        .or('feedback_status.eq.completed,feedback_status.is.null')
+        .single()
+        .timeout(const Duration(seconds: 12));
+    return row['feedback_status'] == 'completed' &&
+        row['is_shared'] == true &&
+        row['share_feedback'] == true;
+  }
+
+  Future<bool> setDiaryFeedbackSharing({
+    required String diaryId,
+    required String userId,
+    required bool shared,
+  }) =>
+      _client.rpc<bool>('set_my_diary_feedback_shared', params: {
+        'p_diary_id': diaryId,
+        'p_expected_user_id': userId,
+        'p_shared': shared,
+      }).timeout(const Duration(seconds: 12));
 
   Future<DiaryListItem?> getLatestDiary({required String userId}) async {
     final row = await _client
@@ -252,7 +290,9 @@ class DiaryRemoteDataSource {
         channel = client
             .channel('diaries:${diaryId ?? userId}:${_nextChannelId++}')
             .onPostgresChanges(
-              event: PostgresChangeEvent.update,
+              // A local correction inserts a processing row and completes it
+              // in one transaction. Keep both events in the same stream.
+              event: PostgresChangeEvent.all,
               schema: 'public',
               table: 'diaries',
               filter: PostgresChangeFilter(

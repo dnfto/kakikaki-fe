@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kakikaki/app/bloc/global_bloc.dart';
@@ -12,6 +14,7 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/core/utils/weekday_utils.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_flow_models.dart';
+import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/feedback/diary_feedback_bloc.dart';
 import 'package:kakikaki/features/diary/presentation/widgets/ruby_text_with_highlights.dart';
 
@@ -45,6 +48,12 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
 
   bool _showCorrected = false;
   bool _showFurigana = true;
+  late final _diaryRepository = getIt<DiaryRepository>();
+  String? _sharingOwner;
+  bool? _shared;
+  bool _sharingLoadFailed = false;
+  bool _loadingSharing = false;
+  bool _savingSharing = false;
 
   final ScrollController _recommendationScrollController = ScrollController();
   late final TabController _tabController;
@@ -55,12 +64,22 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
       widget.result.correctedText.isNotEmpty &&
       widget.result.correctedText != widget.result.originalText;
 
+  bool get _canManageSharing =>
+      _sharingOwner != null && _diaryRepository.currentUserId == _sharingOwner;
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
 
     _showCorrected = _hasCorrection;
+
+    if (!widget.readOnly &&
+        !_isFailed &&
+        widget.result.correctedText.trim().isNotEmpty) {
+      _sharingOwner = _diaryRepository.currentUserId;
+      if (_sharingOwner != null) unawaited(_loadSharing());
+    }
 
     if (!widget.readOnly) {
       bloc.add(DiaryFeedbackEvent.loadBookmarksRequested(
@@ -89,7 +108,129 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
         diaryId: widget.result.diaryId,
         recommendations: widget.result.recommendations,
         forceRefresh: true));
+    if (_canManageSharing && !_savingSharing) await _loadSharing();
   }
+
+  Future<void> _loadSharing({bool clearValue = false}) async {
+    final owner = _sharingOwner;
+    if (!mounted || owner == null || !_canManageSharing || _loadingSharing) {
+      return;
+    }
+    setState(() {
+      _loadingSharing = true;
+      _sharingLoadFailed = false;
+      if (clearValue) _shared = null;
+    });
+
+    try {
+      final shared = await _diaryRepository.getDiaryFeedbackSharing(
+        diaryId: widget.result.diaryId,
+        userId: owner,
+      );
+      if (!mounted || !_canManageSharing) return;
+      setState(() => _shared = shared);
+    } catch (_) {
+      if (!mounted || !_canManageSharing) return;
+      setState(() => _sharingLoadFailed = true);
+    } finally {
+      if (mounted) setState(() => _loadingSharing = false);
+    }
+  }
+
+  Future<void> _setSharing(bool requested) async {
+    final owner = _sharingOwner;
+    if (owner == null ||
+        !_canManageSharing ||
+        _shared == null ||
+        _loadingSharing ||
+        _savingSharing ||
+        requested == _shared) {
+      return;
+    }
+
+    setState(() => _savingSharing = true);
+    try {
+      final shared = await _diaryRepository.setDiaryFeedbackSharing(
+        diaryId: widget.result.diaryId,
+        userId: owner,
+        shared: requested,
+      );
+      if (!mounted || !_canManageSharing) return;
+      setState(() => _shared = shared);
+    } catch (_) {
+      if (!mounted || !_canManageSharing) return;
+      // Reconcile with the server if the update committed before the connection failed.
+      await _loadSharing(clearValue: true);
+      if (!mounted || !_canManageSharing || _shared == requested) return;
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      await CommonDialogue.showOneChoiceDialogue(
+        context: context,
+        content: context.l10n.diary_feedback_share_update_failed,
+        onElevatedButtonPressed: () {},
+      );
+    } finally {
+      if (mounted) setState(() => _savingSharing = false);
+    }
+  }
+
+  Widget _buildSharingToggle() {
+    final l10n = context.l10n;
+    final shared = _shared;
+    if (shared != null) {
+      return _buildFeedbackToggle(
+        l10n.diary_write_share,
+        shared,
+        _loadingSharing || _savingSharing ? null : _setSharing,
+      );
+    }
+    return _buildFeedbackControl(
+      l10n.diary_write_share,
+      _sharingLoadFailed
+          ? TextButton(onPressed: _loadSharing, child: Text(l10n.action_retry))
+          : const SizedBox(
+              height: kMinInteractiveDimension,
+              child: Center(
+                child: SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildFeedbackControl(String label, Widget control) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label,
+                textAlign: TextAlign.center, style: context.h7_600Style),
+            control,
+          ],
+        ),
+      );
+
+  Widget _buildFeedbackToggle(
+    String label,
+    bool value,
+    ValueChanged<bool>? onChanged,
+  ) =>
+      MergeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: onChanged == null ? null : () => onChanged(!value),
+          child: _buildFeedbackControl(
+            label,
+            Switch(
+              value: value,
+              onChanged: onChanged,
+              activeThumbColor: context.palette.primary,
+            ),
+          ),
+        ),
+      );
 
   @override
   String get appBarTitle {
@@ -181,12 +322,33 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
         ];
 
   Widget _buildGrammarTab(DiaryFeedbackState state) {
+    final l10n = context.l10n;
     final spellings = widget.result.spellingFeedback;
-    final originalDisplayText = _resolveOriginalDisplayText();
-    final correctedDisplayText = _resolveCorrectedDisplayText();
-    final hasFurigana = widget.result.contentFurigana.isNotEmpty ||
-        widget.result.correctedContentFurigana.isNotEmpty;
+    final originalDisplayText = _resolveDisplayText(
+      widget.result.originalText,
+      widget.result.contentFurigana,
+      widget.result.correctedContentFurigana,
+    );
+    final correctedDisplayText = _resolveDisplayText(
+      widget.result.correctedText,
+      widget.result.correctedContentFurigana,
+      widget.result.contentFurigana,
+    );
     final generatedOffline = widget.result.generatedOffline;
+    final canManageSharing = _canManageSharing;
+    final controls = [
+      _buildFeedbackToggle(l10n.diary_feedback_furigana, _showFurigana,
+          (value) => safeSetState(() => _showFurigana = value)),
+      if (_hasCorrection || generatedOffline)
+        _buildFeedbackToggle(
+          l10n.diary_feedback_corrected,
+          _showCorrected,
+          _hasCorrection
+              ? (value) => safeSetState(() => _showCorrected = value)
+              : null,
+        ),
+      if (canManageSharing) _buildSharingToggle(),
+    ];
 
     // 💡 변경: SingleChildScrollView 대신 CustomScrollView를 사용합니다.
     return CustomScrollView(
@@ -220,84 +382,54 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
                       ],
                     ),
                   ),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 16,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    if (hasFurigana)
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(context.l10n.diary_feedback_furigana,
-                            style: context.h6_600Style),
-                        const SizedBox(width: 4),
-                        Switch(
-                          value: _showFurigana,
-                          onChanged: (value) =>
-                              safeSetState(() => _showFurigana = value),
-                          activeThumbColor: context.palette.primary,
-                        ),
-                      ]),
-                    if (_hasCorrection && !generatedOffline)
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(context.l10n.diary_feedback_corrected,
-                            style: context.h6_600Style),
-                        Switch(
-                          value: _showCorrected,
-                          onChanged: (value) =>
-                              safeSetState(() => _showCorrected = value),
-                          activeThumbColor: context.palette.primary,
-                        ),
-                      ]),
+                    for (final control in controls) Expanded(child: control),
                   ],
                 ),
-                if (generatedOffline)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(context.l10n.diary_feedback_corrected,
-                                  style: context.h6_600Style),
-                            ),
-                            Switch(
-                              value: _showCorrected,
-                              onChanged: _hasCorrection
-                                  ? (value) =>
-                                      safeSetState(() => _showCorrected = value)
-                                  : null,
-                              activeThumbColor: context.palette.primary,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          context.l10n.diary_feedback_offline_generated,
-                          style: context.h8_400Style.copyWith(
-                              color: context.palette.onSurfaceVariant),
-                          textAlign: TextAlign.end,
-                        ),
-                      ),
-                    ],
+                if (canManageSharing && _shared == null && _sharingLoadFailed)
+                  Text(
+                    l10n.diary_write_share_load_failed,
+                    style: context.h7_400Style
+                        .copyWith(color: context.palette.onSurfaceVariant),
                   ),
                 const SizedBox(height: 10),
+                if (generatedOffline) ...[
+                  Align(
+                    alignment: Alignment.center,
+                    child: Text(
+                      l10n.diary_feedback_offline_generated,
+                      style: context.h8_400Style
+                          .copyWith(color: context.palette.onSurfaceVariant),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                       color: Palette.white,
                       borderRadius: BorderRadius.circular(14)),
-                  child: _showCorrected
-                      ? _buildCorrectedDiaryText(
-                          correctedDisplayText, _showFurigana)
-                      : RubyText(
-                          text: originalDisplayText,
-                          baseStyle: context.h6_400Style,
-                          isFuriganaVisible: _showFurigana),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _showCorrected
+                          ? RubyTextWithHighlights(
+                              originalText: widget.result.originalText,
+                              text: correctedDisplayText,
+                              baseStyle: context.h6_400Style,
+                              highlightColor: context.palette.error,
+                              isFuriganaVisible: _showFurigana,
+                            )
+                          : RubyText(
+                              text: originalDisplayText,
+                              baseStyle: context.h6_400Style,
+                              isFuriganaVisible: _showFurigana),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Text(
@@ -319,17 +451,24 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             RubyText(
-                                text: spelling.original,
-                                baseStyle: context.h5_500Style),
+                              text: spelling.original,
+                              baseStyle: context.h5_400Style,
+                              isFuriganaVisible: _showFurigana,
+                            ),
                             const SizedBox(height: 6),
-                            RubyText(
-                                text: spelling.corrected,
-                                baseStyle: context.h5_600Style
-                                    .copyWith(color: context.palette.error)),
+                            RubyTextWithHighlights(
+                              originalText: spelling.original,
+                              text: spelling.corrected,
+                              baseStyle: context.h5_400Style,
+                              highlightColor: context.palette.error,
+                              isFuriganaVisible: _showFurigana,
+                            ),
                             const Divider(height: 22),
                             RubyText(
-                                text: spelling.reason,
-                                baseStyle: context.h6_400Style),
+                              text: spelling.reason,
+                              baseStyle: context.h6_400Style,
+                              isFuriganaVisible: _showFurigana,
+                            ),
                           ],
                         ),
                       ))
@@ -524,55 +663,25 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
       _goHome();
       return false;
     }
-    if (context.canPop())
+    if (context.canPop()) {
       _popWithResult(false);
-    else
+    } else {
       _goHome();
+    }
     return false;
   }
 
-  String _resolveOriginalDisplayText() {
-    final originalText = widget.result.originalText;
-    final originalFurigana = widget.result.contentFurigana;
-    if (originalFurigana.isEmpty || !originalFurigana.contains('['))
-      return originalText;
-
-    final stripped = _stripRubyMarkup(originalFurigana);
-    final normalizedOriginal = _normalizeForCompare(originalText);
-    final normalizedStripped = _normalizeForCompare(stripped);
-
-    if (normalizedStripped == normalizedOriginal ||
-        (normalizedStripped.length - normalizedOriginal.length).abs() < 5)
-      return originalFurigana;
-    return originalText;
+  String _resolveDisplayText(String plain, String preferred, String alternate) {
+    final rubyPattern = RegExp(r'\[([^\]]+)\]\(([^)]+)\)');
+    for (final candidate in [preferred, alternate]) {
+      if (rubyPattern.hasMatch(candidate) &&
+          candidate.replaceAllMapped(rubyPattern, (match) => match.group(1)!) ==
+              plain) {
+        return candidate;
+      }
+    }
+    return plain;
   }
-
-  String _resolveCorrectedDisplayText() {
-    final correctedText = widget.result.correctedText;
-    final correctedFurigana = widget.result.correctedContentFurigana;
-    if (correctedFurigana.isEmpty || !correctedFurigana.contains('['))
-      return correctedText;
-
-    final stripped = _stripRubyMarkup(correctedFurigana);
-    final normalizedCorrected = _normalizeForCompare(correctedText);
-    final normalizedStripped = _normalizeForCompare(stripped);
-
-    if (normalizedStripped == normalizedCorrected) return correctedFurigana;
-    final originalText = widget.result.originalText;
-    if (originalText.isNotEmpty &&
-        originalText != correctedText &&
-        _normalizeForCompare(originalText) == normalizedStripped)
-      return correctedText;
-    return correctedFurigana;
-  }
-
-  String _stripRubyMarkup(String text) => text.replaceAllMapped(
-      RegExp(r'\[([^\]]+)\]\(([^)]+)\)'), (match) => match.group(1) ?? '');
-  String _normalizeForCompare(String text) => text
-      .replaceAll(RegExp(r'\s+'), '')
-      .replaceAll('\u3000', '')
-      .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '')
-      .trim();
 
   void _popWithResult(bool result) {
     if (!mounted || _hasPopped) return;
@@ -587,42 +696,5 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
     if (!mounted || _hasPopped) return;
     _hasPopped = true;
     context.go('/home');
-  }
-}
-
-extension DiaryCorrectedTextExtension on _DiaryFeedbackPageState {
-  Widget _buildCorrectedDiaryText(
-      String correctedTextWithFurigana, bool isFuriganaVisible) {
-    final original = widget.result.originalText;
-    final corrected = widget.result.correctedText;
-    final feedbacks = widget.result.spellingFeedback;
-
-    // 💡 핵심 픽스: 하이라이트할 텍스트 중 빈 문자열("")이나 공백은 제거합니다.
-    // AI가 단어를 '삭제'하라고 추천한 경우 corrected가 ""로 넘어오는데,
-    // 빈 문자열을 하이라이트하려고 하면 렌더링 엔진이 뻗어버립니다.
-    final validHighlights = feedbacks
-        .map((f) => f.corrected)
-        .where((text) => text.trim().isNotEmpty)
-        .toList();
-
-    // 유효한 하이라이트가 없으면 일반 RubyText 반환
-    if (validHighlights.isEmpty || corrected.isEmpty) {
-      return RubyText(
-          text: correctedTextWithFurigana.isEmpty
-              ? (corrected.isEmpty ? original : corrected)
-              : correctedTextWithFurigana,
-          baseStyle: context.h6_500Style,
-          isFuriganaVisible: isFuriganaVisible);
-    }
-
-    // 빈 문자열이 제거된 안전한 목록(validHighlights)으로 렌더링
-    return RubyTextWithHighlights(
-        text: correctedTextWithFurigana.isNotEmpty
-            ? correctedTextWithFurigana
-            : corrected,
-        baseStyle: context.h6_500Style,
-        highlights: validHighlights,
-        highlightColor: context.palette.error,
-        isFuriganaVisible: isFuriganaVisible);
   }
 }
