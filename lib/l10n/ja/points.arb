@@ -1,0 +1,18 @@
+{
+  "@@locale": "ja",
+  "points_balance": "残りポイント",
+  "points_balance_value": "{points}ポイント",
+  "points_charge": "チャージ",
+  "points_charge_pending": "決済機能が利用可能になると、ポイントをチャージできます。",
+  "points_entry_admin_grant": "管理者からのポイント付与",
+  "points_entry_balance": "取引後の残高 {points}",
+  "points_entry_feedback": "オンライン日記添削",
+  "points_entry_feedback_refund": "日記添削ポイントの返還",
+  "points_entry_initial": "初回ポイント付与",
+  "points_entry_other": "ポイント調整",
+  "points_history": "ポイント履歴",
+  "points_history_empty": "ポイントの利用履歴がありません。",
+  "points_history_more": "もっと見る",
+  "points_load_failed": "ポイント情報を読み込めませんでした。",
+  "points_title": "ポイント管理"
+}

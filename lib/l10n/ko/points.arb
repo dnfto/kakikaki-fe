@@ -1,0 +1,18 @@
+{
+  "@@locale": "ko",
+  "points_balance": "잔여 포인트",
+  "points_balance_value": "{points} 포인트",
+  "points_charge": "충전하기",
+  "points_charge_pending": "포인트 충전은 결제 기능이 연결되면 이용할 수 있습니다.",
+  "points_entry_admin_grant": "관리자 포인트 지급",
+  "points_entry_balance": "거래 후 잔액 {points}",
+  "points_entry_feedback": "온라인 일기 첨삭",
+  "points_entry_feedback_refund": "일기 첨삭 포인트 반환",
+  "points_entry_initial": "기본 포인트 지급",
+  "points_entry_other": "포인트 변동",
+  "points_history": "포인트 내역",
+  "points_history_empty": "포인트 내역이 없습니다.",
+  "points_history_more": "더보기",
+  "points_load_failed": "포인트 정보를 불러오지 못했습니다.",
+  "points_title": "포인트 관리"
+}

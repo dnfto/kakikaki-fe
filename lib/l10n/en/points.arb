@@ -1,0 +1,34 @@
+{
+  "@@locale": "en",
+  "@points_balance_value": {
+    "placeholders": {
+      "points": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@points_entry_balance": {
+    "placeholders": {
+      "points": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "points_balance": "Available points",
+  "points_balance_value": "{points, plural, one{{points} point} other{{points} points}}",
+  "points_charge": "Top up",
+  "points_charge_pending": "Point top-ups will be available when payments are enabled.",
+  "points_entry_admin_grant": "Points from an administrator",
+  "points_entry_balance": "Balance after {points}",
+  "points_entry_feedback": "Online diary feedback",
+  "points_entry_feedback_refund": "Diary feedback refund",
+  "points_entry_initial": "Starting points",
+  "points_entry_other": "Point adjustment",
+  "points_history": "Point history",
+  "points_history_empty": "You have no point activity yet.",
+  "points_history_more": "Show more",
+  "points_load_failed": "Couldn’t load your points.",
+  "points_title": "Manage points"
+}
