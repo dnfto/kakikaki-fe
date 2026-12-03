@@ -1,9 +1,24 @@
 import 'package:injectable/injectable.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// 일기 추천 단어/문법 원격 데이터 소스 (Supabase)
 @lazySingleton
 class DiaryRecommendationRemoteDataSource {
+  Future<bool> fillMissingOfflineRecommendations(String diaryId) async {
+    final client = SupabaseUtils.getClientOrNull();
+    if (client == null) return false;
+    try {
+      return await client.rpc<bool>(
+        'fill_my_missing_offline_diary_recommendations',
+        params: {'p_diary_id': diaryId},
+      );
+    } on PostgrestException catch (error) {
+      if (error.code == 'PGRST202') return false;
+      rethrow;
+    }
+  }
+
   /// user_recommendations + vocabulary/grammar 병렬 조회 후 원시 데이터 반환
   Future<DiaryRecommendationRawData> fetchRecommendations(
       String diaryId) async {

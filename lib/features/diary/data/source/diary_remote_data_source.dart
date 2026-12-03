@@ -246,11 +246,11 @@ class DiaryRemoteDataSource {
     LocalDiaryFeedback feedback, {
     required String languageCode,
     required String requestId,
-  }) {
+  }) async {
     final client = _client;
     final userId = currentUserId ?? (throw StateError('Sign-in required'));
     final date = payload.date;
-    return client.rpc<String>('save_local_diary_feedback', params: {
+    final params = <String, dynamic>{
       'p_request_id': requestId,
       'p_expected_user_id': userId,
       'p_diary_id': payload.diaryId,
@@ -267,7 +267,36 @@ class DiaryRemoteDataSource {
         'p_original_furigana': furigana,
       if (feedback.correctedFurigana case final furigana?)
         'p_corrected_furigana': furigana,
-    }).timeout(const Duration(seconds: 12));
+    };
+    final details = <String, dynamic>{
+      if (feedback.spellingFeedback.isNotEmpty ||
+          feedback.corrected == payload.content)
+        'p_spelling_feedback': feedback.spellingFeedback
+            .map((item) => item.toJson())
+            .toList(growable: false),
+      if (feedback.recommendations.isNotEmpty)
+        'p_recommendations': [
+          for (final item in feedback.recommendations)
+            {
+              'type': item.type,
+              'word': item.word,
+              'reading': item.reading,
+              'pos': item.pos,
+            },
+        ],
+    };
+    try {
+      return await client.rpc<String>(
+        'save_local_diary_feedback',
+        params: {...params, ...details},
+      ).timeout(const Duration(seconds: 12));
+    } on PostgrestException catch (error) {
+      if (details.isEmpty || error.code != 'PGRST202') rethrow;
+      // An older project only accepts the original correction fields.
+      return client
+          .rpc<String>('save_local_diary_feedback', params: params)
+          .timeout(const Duration(seconds: 12));
+    }
   }
 
   Future<DiaryFeedbackResult?> getSharedDiaryFeedback(String diaryId) async {

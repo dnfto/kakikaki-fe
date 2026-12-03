@@ -4,5 +4,6 @@ import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.d
 abstract class DiaryRecommendationRepository {
   Future<List<DiaryRecommendationItem>> fetchRecommendationsByDiaryId({
     required String diaryId,
+    bool forOfflineFeedback = false,
   });
 }

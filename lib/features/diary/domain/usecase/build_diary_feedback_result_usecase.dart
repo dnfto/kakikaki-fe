@@ -28,7 +28,10 @@ class BuildDiaryFeedbackResultUseCase {
     if (!analysisFailed) {
       try {
         recommendations = await _recommendationRepository
-            .fetchRecommendationsByDiaryId(diaryId: diaryId)
+            .fetchRecommendationsByDiaryId(
+              diaryId: diaryId,
+              forOfflineFeedback: generatedOffline,
+            )
             .timeout(const Duration(seconds: 8));
       } on Exception catch (error) {
         recommendationsUnavailable = true;
