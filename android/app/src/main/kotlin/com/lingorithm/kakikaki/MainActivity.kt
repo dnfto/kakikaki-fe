@@ -23,9 +23,17 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "com.lingorithm.kakikaki/local-diary-ai",
         ).setMethodCallHandler { call, result ->
+            if (call.method == "diagnosticsContext") {
+                val version = Build.VERSION.RELEASE.split(".", limit = 3)
+                result.success(mapOf(
+                    "osMajor" to version.firstOrNull()?.toIntOrNull(),
+                    "osMinor" to version.getOrNull(1)?.toIntOrNull(),
+                ))
+                return@setMethodCallHandler
+            }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                if (call.method == "availability") result.success("unavailable")
-                else result.error("local_ai_unavailable", null, null)
+                if (call.method == "availability") result.success("unsupported_device")
+                else result.error("local_ai_unsupported_device", null, null)
                 return@setMethodCallHandler
             }
 

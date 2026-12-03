@@ -7,6 +7,7 @@ import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/core/base/bloc/base_bloc.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/utils/request_id.dart';
+import 'package:kakikaki/features/diary/data/source/local_ai_diagnostics.dart';
 import 'package:kakikaki/features/diary/data/source/local_diary_ai.dart';
 import 'package:kakikaki/features/diary/data/source/diary_draft_store.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
@@ -184,6 +185,8 @@ class DiaryProcessingBloc
       if (!emit.isDone) {
         final message = switch (error) {
           LocalDiaryAiFailure.unavailable => l10n.diary_ai_local_unavailable,
+          LocalDiaryAiFailure.disabled => l10n.diary_ai_local_disabled,
+          LocalDiaryAiFailure.modelNotReady => l10n.diary_ai_local_downloading,
           LocalDiaryAiFailure.simulatorUnavailable =>
             l10n.diary_ai_local_simulator_unavailable,
           LocalDiaryAiFailure.unsupportedLanguage =>
@@ -239,8 +242,20 @@ class DiaryProcessingBloc
         emit(DiaryProcessingState(isDone: true, result: result));
         return;
       }
-    } catch (_) {
+      if (_diaryRepository.currentUserId == userId) {
+        unawaited(LocalAiDiagnostics.instance.record(
+          LocalAiDiagnosticPhase.save,
+          LocalAiDiagnosticCode.failed,
+        ));
+      }
+    } catch (error) {
       // Keep the device correction for viewing and saving again.
+      if (_diaryRepository.currentUserId == userId) {
+        unawaited(LocalAiDiagnostics.instance.record(
+          LocalAiDiagnosticPhase.save,
+          LocalAiDiagnosticCode.fromException(error),
+        ));
+      }
     }
     if (!emit.isDone) {
       final sameMember = _diaryRepository.currentUserId == userId;

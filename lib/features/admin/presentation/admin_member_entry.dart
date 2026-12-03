@@ -3,6 +3,7 @@ import 'package:kakikaki/core/extension/context_extension.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/admin/data/admin_member_repository.dart';
 import 'package:kakikaki/features/admin/presentation/admin_member_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AdminMemberEntry extends StatefulWidget {
   const AdminMemberEntry({super.key, required this.buildButton});
@@ -24,14 +25,12 @@ class _AdminMemberEntryState extends State<AdminMemberEntry> {
     return AdminMemberRepository(client).isAdmin();
   }
 
-  void _open({required bool inquiries}) {
+  void _open(Widget Function(SupabaseClient) buildPage) {
     final client = _client;
     if (client == null || client.auth.currentUser?.id != _accountId) return;
     Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => inquiries
-            ? AdminMemberPage.inquiries(client: client)
-            : AdminMemberPage(client: client),
+        builder: (_) => buildPage(client),
       ),
     );
   }
@@ -52,12 +51,20 @@ class _AdminMemberEntryState extends State<AdminMemberEntry> {
             children: [
               widget.buildButton(
                 context.l10n.admin_member_select,
-                () => _open(inquiries: false),
+                () => _open((client) => AdminMemberPage(client: client)),
               ),
               const SizedBox(height: 8),
               widget.buildButton(
                 context.l10n.admin_inquiry_check,
-                () => _open(inquiries: true),
+                () => _open(
+                    (client) => AdminMemberPage.inquiries(client: client)),
+              ),
+              const SizedBox(height: 8),
+              widget.buildButton(
+                context.l10n.admin_ai_diagnostics,
+                () => _open(
+                  (client) => AdminMemberPage.aiDiagnostics(client: client),
+                ),
               ),
             ],
           ),

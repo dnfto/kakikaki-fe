@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:kakikaki/core/config/config.dart';
 import 'package:kakikaki/core/error/error_reporter.dart';
 import 'package:kakikaki/core/utils/log_utils.dart';
 import 'package:kakikaki/core/utils/permission_request_handler.dart';
+import 'package:kakikaki/features/diary/data/source/local_ai_diagnostics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:kakikaki/firebase_options.dart';
@@ -35,6 +38,7 @@ Future<void> _initializeWithSentry() async {
 
   // 앱 버전 정보 가져오기
   final packageInfo = await PackageInfo.fromPlatform();
+  LocalAiDiagnostics.instance.appBuild = int.tryParse(packageInfo.buildNumber);
   final appVersion = '${packageInfo.version}+${packageInfo.buildNumber}';
 
   if (Config.enableSentry && Config.sentryDsn.isNotEmpty) {
@@ -69,6 +73,7 @@ Future<void> _runApp() async {
       detachedCallBack: kReleaseMode ? () async => Log.i('앱이 백그라운드로 이동') : null,
       resumedCallBack: () async {
         if (kReleaseMode) Log.i('앱이 포그라운드로 복귀');
+        unawaited(LocalAiDiagnostics.instance.flush());
         await PermissionRequestHandler.syncNotificationPermission();
       },
     ),
@@ -76,6 +81,7 @@ Future<void> _runApp() async {
 
   try {
     await App.initialize();
+    unawaited(LocalAiDiagnostics.instance.flush());
 
     // 앱 초기화 완료 후 스플래시 제거
     await App.removeSplash();

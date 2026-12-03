@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class AdminMemberRepository {
   const AdminMemberRepository(this._client);
 
+  static const aiDiagnosticsPageSize = 50;
+
   final SupabaseClient _client;
 
   Future<bool> isAdmin() async {
@@ -17,6 +19,14 @@ class AdminMemberRepository {
       {String filter = 'all'}) async {
     final rows = await _client.rpc<List<dynamic>>('admin_list_inquiries',
         params: {'p_offset': offset, 'p_filter': filter});
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  Future<List<Map<String, dynamic>>> aiDiagnostics({int? beforeId}) async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'admin_list_local_ai_diagnostics',
+      params: {'p_before_id': beforeId},
+    ).timeout(const Duration(seconds: 15));
     return List<Map<String, dynamic>>.from(rows);
   }
 

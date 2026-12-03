@@ -64,6 +64,15 @@ private struct LocalDiaryCorrection {
     let arguments = call.arguments as? [String: Any]
     let language = arguments?["language"] as? String ?? "en"
     switch call.method {
+    case "diagnosticsContext":
+      let version = ProcessInfo.processInfo.operatingSystemVersion
+      #if targetEnvironment(simulator)
+      let isSimulator = true
+      #else
+      let isSimulator = false
+      #endif
+      result(["osMajor": version.majorVersion, "osMinor": version.minorVersion,
+              "simulator": isSimulator])
     case "availability":
       #if canImport(FoundationModels)
       if #available(iOS 26.0, *) {
@@ -71,14 +80,13 @@ private struct LocalDiaryCorrection {
         return
       }
       #endif
-      result("unavailable")
+      result("unsupported_device")
     case "correct":
       #if canImport(FoundationModels)
       if #available(iOS 26.0, *), let prompt = arguments?["prompt"] as? String {
-        guard localDiaryAvailability(language: language) == "available" else {
-          let code = SystemLanguageModel.default.isAvailable
-            ? "local_ai_unsupported_language" : "local_ai_unavailable"
-          result(FlutterError(code: code, message: nil, details: nil))
+        let availability = localDiaryAvailability(language: language)
+        guard availability == "available" else {
+          result(FlutterError(code: "local_ai_\(availability)", message: nil, details: nil))
           return
         }
         let structuredPrompt = arguments?["structuredPrompt"] as? String
@@ -106,15 +114,22 @@ private struct LocalDiaryCorrection {
               result(reply.content)
             }
           } catch {
+            let nativeError = error as NSError
+            let underlyingCode = localModelManagerCode(nativeError, remainingDepth: 4)
+            var details = ["sdkCode": nativeError.code]
+            if let underlyingCode {
+              details["underlyingCode"] = underlyingCode
+            }
             result(FlutterError(
-              code: localDiaryErrorCode(error), message: nil, details: (error as NSError).code
+              code: localDiaryErrorCode(error, underlyingCode: underlyingCode),
+              message: nil, details: details
             ))
           }
         }
         return
       }
       #endif
-      result(FlutterError(code: "local_ai_unavailable", message: nil, details: nil))
+      result(FlutterError(code: "local_ai_unsupported_device", message: nil, details: nil))
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -122,9 +137,9 @@ private struct LocalDiaryCorrection {
 
   #if canImport(FoundationModels)
   @available(iOS 26.0, *)
-  private func localDiaryErrorCode(_ error: Error) -> String {
+  private func localDiaryErrorCode(_ error: Error, underlyingCode: Int?) -> String {
     #if targetEnvironment(simulator)
-    if simulatorModelServiceFailed(error as NSError, remainingDepth: 4) {
+    if underlyingCode == 1026 {
       return "local_ai_simulator_unavailable"
     }
     #endif
@@ -149,21 +164,22 @@ private struct LocalDiaryCorrection {
     }
   }
 
-  #if targetEnvironment(simulator)
-  private func simulatorModelServiceFailed(_ error: NSError, remainingDepth: Int) -> Bool {
-    if error.domain == "ModelManagerServices.ModelManagerError" && error.code == 1026 {
-      return true
+  private func localModelManagerCode(_ error: NSError, remainingDepth: Int) -> Int? {
+    if error.domain == "ModelManagerServices.ModelManagerError" {
+      return error.code
     }
-    guard remainingDepth > 0 else { return false }
+    guard remainingDepth > 0 else { return nil }
     var underlying = error.userInfo[NSMultipleUnderlyingErrorsKey] as? [NSError] ?? []
     if let single = error.userInfo[NSUnderlyingErrorKey] as? NSError {
       underlying.append(single)
     }
-    return underlying.contains {
-      simulatorModelServiceFailed($0, remainingDepth: remainingDepth - 1)
+    for child in underlying {
+      if let code = localModelManagerCode(child, remainingDepth: remainingDepth - 1) {
+        return code
+      }
     }
+    return nil
   }
-  #endif
 
   @available(iOS 26.0, *)
   private func localDiaryAvailability(language: String) -> String {
@@ -171,11 +187,13 @@ private struct LocalDiaryCorrection {
     switch model.availability {
     case .available:
       return model.supportsLocale(Locale(identifier: "ja")) &&
-        model.supportsLocale(Locale(identifier: language)) ? "available" : "unavailable"
+        model.supportsLocale(Locale(identifier: language)) ? "available" : "unsupported_language"
     case .unavailable(.modelNotReady):
-      return "downloading"
+      return "model_not_ready"
     case .unavailable(.appleIntelligenceNotEnabled):
       return "disabled"
+    case .unavailable(.deviceNotEligible):
+      return "unsupported_device"
     default:
       return "unavailable"
     }

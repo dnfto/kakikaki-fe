@@ -16,16 +16,21 @@ import 'package:kakikaki/features/admin/data/admin_member_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 part 'admin_inquiry_detail_page.dart';
+part 'admin_ai_diagnostics.dart';
 part 'admin_member_points.dart';
 part 'admin_member_status.dart';
 
 class AdminMemberPage extends StatefulWidget {
   const AdminMemberPage({super.key, required this.client})
-      : showInquiries = false;
+      : _section = _AdminPageSection.members;
   const AdminMemberPage.inquiries({super.key, required this.client})
-      : showInquiries = true;
+      : _section = _AdminPageSection.inquiries;
+  const AdminMemberPage.aiDiagnostics({super.key, required this.client})
+      : _section = _AdminPageSection.aiDiagnostics;
   final SupabaseClient client;
-  final bool showInquiries;
+  final _AdminPageSection _section;
+
+  bool get showInquiries => _section == _AdminPageSection.inquiries;
 
   @override
   State<AdminMemberPage> createState() => _AdminMemberPageState();
@@ -34,16 +39,23 @@ class AdminMemberPage extends StatefulWidget {
 class _AdminMemberPageState extends State<AdminMemberPage> {
   late final _repository = AdminMemberRepository(widget.client);
   late final String? _adminId;
+  StreamSubscription<AuthState>? _diagnosticsSession;
   Timer? _searchDelay;
   Future<bool>? _authentication;
   String _searchTerm = '';
   _InquiryFilter _inquiryFilter = _InquiryFilter.all;
   int _inboxVersion = 0;
+  int _diagnosticsVersion = 0;
 
   @override
   void initState() {
     super.initState();
     _adminId = widget.client.auth.currentUser?.id;
+    if (widget._section == _AdminPageSection.aiDiagnostics) {
+      _diagnosticsSession = widget.client.auth.onAuthStateChange.listen((_) {
+        if (mounted) setState(() {});
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _authenticate();
     });
@@ -51,6 +63,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
 
   @override
   void dispose() {
+    unawaited(_diagnosticsSession?.cancel());
     _searchDelay?.cancel();
     super.dispose();
   }
@@ -74,8 +87,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
   Future<bool> _verifyMfa() async {
     if (!await _repository.isAdmin() || !_isCurrentAdmin) return false;
     final mfa = widget.client.auth.mfa;
-    if (mfa.getAuthenticatorAssuranceLevel().currentLevel ==
-        AuthenticatorAssuranceLevels.aal2) {
+    if (_hasMfa) {
       return true;
     }
     final factors = await mfa.listFactors();
@@ -366,11 +378,21 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
       backgroundColor: Palette.gray10,
       resizeToAvoidBottomInset: true,
       appBar: DefaultCommonAppbar(
-        title: widget.showInquiries
-            ? l10n.admin_inquiry_check
-            : l10n.admin_member_select,
+        title: switch (widget._section) {
+          _AdminPageSection.inquiries => l10n.admin_inquiry_check,
+          _AdminPageSection.aiDiagnostics => l10n.admin_ai_diagnostics,
+          _AdminPageSection.members => l10n.admin_member_select,
+        },
+        actions: [
+          if (widget._section == _AdminPageSection.aiDiagnostics)
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: l10n.admin_ai_diagnostics_refresh,
+              onPressed: () => setState(() => _diagnosticsVersion++),
+            ),
+        ],
       ),
-      floatingActionButton: widget.showInquiries
+      floatingActionButton: widget._section != _AdminPageSection.members
           ? null
           : CommonFloatingActionButton(
               icon: Icons.arrow_back,
@@ -383,7 +405,11 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: DefaultCircularProgressIndicator());
           }
-          if (snapshot.data != true || !_isCurrentAdmin) {
+          final diagnosticsRequireMfa =
+              widget._section == _AdminPageSection.aiDiagnostics && !_hasMfa;
+          if (snapshot.data != true ||
+              !_isCurrentAdmin ||
+              diagnosticsRequireMfa) {
             return Center(
               child: CommonElevatedButton(
                 isExpandedWidth: false,
@@ -394,6 +420,17 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
           }
           if (widget.showInquiries) {
             return _buildInquiryInbox(context);
+          }
+          if (widget._section == _AdminPageSection.aiDiagnostics) {
+            return _PagedEntries(
+              key: ValueKey(_diagnosticsVersion),
+              load: (cursor) => _repository.aiDiagnostics(
+                beforeId: cursor == 0 ? null : cursor,
+              ),
+              pageSize: AdminMemberRepository.aiDiagnosticsPageSize,
+              nextPageKey: (lastRow) => lastRow['id'] as int,
+              tile: (context, row) => _AdminAiDiagnosticCard(row: row),
+            );
           }
           final searchTerm = _searchTerm;
           return Column(children: [
@@ -425,6 +462,10 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
       ),
     );
   }
+
+  bool get _hasMfa =>
+      widget.client.auth.mfa.getAuthenticatorAssuranceLevel().currentLevel ==
+      AuthenticatorAssuranceLevels.aal2;
 
   Widget _buildInquiryInbox(BuildContext context) {
     final l10n = context.l10n;
@@ -538,6 +579,8 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
   }
 }
 
+enum _AdminPageSection { members, inquiries, aiDiagnostics }
+
 enum _InquiryFilter { all, unanswered, answered }
 
 class _MemberView {
@@ -629,16 +672,23 @@ class _AdminCard extends StatelessWidget {
 }
 
 class _PagedEntries extends StatefulWidget {
-  const _PagedEntries({super.key, required this.load, required this.tile});
+  const _PagedEntries({
+    super.key,
+    required this.load,
+    required this.tile,
+    this.pageSize = 30,
+    this.nextPageKey,
+  });
   final Future<List<Map<String, dynamic>>> Function(int) load;
   final Widget Function(BuildContext, Map<String, dynamic>) tile;
+  final int pageSize;
+  final int Function(Map<String, dynamic>)? nextPageKey;
 
   @override
   State<_PagedEntries> createState() => _PagedEntriesState();
 }
 
 class _PagedEntriesState extends State<_PagedEntries> {
-  static const _pageSize = 30;
   final _paging = AppPagingController<Map<String, dynamic>>(firstPageKey: 0);
 
   @override
@@ -657,10 +707,12 @@ class _PagedEntriesState extends State<_PagedEntries> {
     try {
       final rows = await widget.load(offset);
       if (!mounted) return;
-      if (rows.length < _pageSize) {
+      if (rows.length < widget.pageSize) {
         _paging.appendLastPage(rows);
       } else {
-        _paging.appendPage(rows, offset + _pageSize);
+        final nextKey =
+            widget.nextPageKey?.call(rows.last) ?? offset + widget.pageSize;
+        _paging.appendPage(rows, nextKey);
       }
     } catch (error) {
       if (mounted) _paging.error = error;

@@ -1,0 +1,14 @@
+{
+  "@@locale": "ja",
+  "admin_ai_diagnostics": "端末内AI診断ログ",
+  "admin_ai_diagnostics_app_build": "アプリビルド",
+  "admin_ai_diagnostics_availability": "利用可否",
+  "admin_ai_diagnostics_correction": "日記の添削",
+  "admin_ai_diagnostics_download": "モデルのダウンロード",
+  "admin_ai_diagnostics_model_not_ready": "モデルを準備中",
+  "admin_ai_diagnostics_received_at": "受信日時",
+  "admin_ai_diagnostics_refresh": "診断ログを更新",
+  "admin_ai_diagnostics_save": "結果の保存",
+  "admin_ai_diagnostics_simulator_unavailable": "シミュレーターでモデルを起動できません",
+  "admin_ai_diagnostics_underlying_code": "詳細コード"
+}

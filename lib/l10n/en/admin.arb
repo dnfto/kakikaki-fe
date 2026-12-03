@@ -1,0 +1,14 @@
+{
+  "@@locale": "en",
+  "admin_ai_diagnostics": "On-device AI diagnostics",
+  "admin_ai_diagnostics_app_build": "App build",
+  "admin_ai_diagnostics_availability": "Availability",
+  "admin_ai_diagnostics_correction": "Diary correction",
+  "admin_ai_diagnostics_download": "Model download",
+  "admin_ai_diagnostics_model_not_ready": "Model not ready",
+  "admin_ai_diagnostics_received_at": "Received",
+  "admin_ai_diagnostics_refresh": "Refresh diagnostics",
+  "admin_ai_diagnostics_save": "Saving results",
+  "admin_ai_diagnostics_simulator_unavailable": "Model unavailable in simulator",
+  "admin_ai_diagnostics_underlying_code": "Underlying code"
+}

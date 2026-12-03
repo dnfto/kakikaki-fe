@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:kakikaki/core/utils/log_utils.dart';
+import 'package:kakikaki/features/diary/data/source/local_ai_diagnostics.dart';
 import 'package:kakikaki/features/diary/domain/model/local_diary_feedback.dart';
 
 enum LocalDiaryAiAvailability {
@@ -15,6 +16,8 @@ enum LocalDiaryAiAvailability {
 
 enum LocalDiaryAiFailure implements Exception {
   unavailable,
+  disabled,
+  modelNotReady,
   simulatorUnavailable,
   unsupportedLanguage,
   inputTooLong,
@@ -26,8 +29,8 @@ enum LocalDiaryAiFailure implements Exception {
 }
 
 class LocalDiaryAi {
-  static const _channel =
-      MethodChannel('com.lingorithm.kakikaki/local-diary-ai');
+  static const _channel = LocalAiDiagnostics.channel;
+  static final _diagnostics = LocalAiDiagnostics.instance;
 
   Future<LocalDiaryAiAvailability> availability(String languageCode) async {
     try {
@@ -35,16 +38,39 @@ class LocalDiaryAi {
         'availability',
         {'language': _supportedLanguage(languageCode)},
       );
+      unawaited(_diagnostics.record(LocalAiDiagnosticPhase.availability,
+          LocalAiDiagnosticCode.fromWire(value)));
+      if (value == 'model_not_ready') {
+        return LocalDiaryAiAvailability.downloading;
+      }
       return LocalDiaryAiAvailability.values.firstWhere(
         (status) => status.name == value,
         orElse: () => LocalDiaryAiAvailability.unavailable,
       );
     } on MissingPluginException {
+      unawaited(_diagnostics.record(LocalAiDiagnosticPhase.availability,
+          LocalAiDiagnosticCode.missingBridge));
       return LocalDiaryAiAvailability.unavailable;
+    } on PlatformException catch (error) {
+      _reportNativeError(LocalAiDiagnosticPhase.availability, error);
+      rethrow;
     }
   }
 
-  Future<void> download() async => _channel.invokeMethod<void>('download');
+  Future<void> download() async {
+    try {
+      await _channel.invokeMethod<void>('download');
+      unawaited(_diagnostics.record(
+          LocalAiDiagnosticPhase.download, LocalAiDiagnosticCode.success));
+    } on PlatformException catch (error) {
+      _reportNativeError(LocalAiDiagnosticPhase.download, error);
+      rethrow;
+    } on MissingPluginException {
+      unawaited(_diagnostics.record(LocalAiDiagnosticPhase.download,
+          LocalAiDiagnosticCode.missingBridge));
+      rethrow;
+    }
+  }
 
   String _supportedLanguage(String languageCode) => switch (languageCode) {
         'ko' || 'ja' => languageCode,
@@ -108,26 +134,41 @@ Diary: $diary''',
     required String original,
     String? structuredPrompt,
   }) async {
+    final elapsed = Stopwatch()..start();
+    const phase = LocalAiDiagnosticPhase.correction;
     try {
       final response = await _channel.invokeMethod<Object>('correct', {
         'language': locale,
         'prompt': prompt,
         if (structuredPrompt != null) 'structuredPrompt': structuredPrompt,
       }).timeout(const Duration(seconds: 90));
-      return LocalDiaryFeedback.fromNativeResponse(
+      final feedback = LocalDiaryFeedback.fromNativeResponse(
         response,
         original: original,
         allowPlainText: structuredPrompt == null,
       );
+      unawaited(_diagnostics.record(phase, LocalAiDiagnosticCode.success,
+          elapsedMs: elapsed.elapsedMilliseconds));
+      return feedback;
     } on FormatException {
       Log.w('Unreadable on-device model response', name: 'LocalDiaryAi');
+      unawaited(_diagnostics.record(
+          phase, LocalAiDiagnosticCode.invalidResponse,
+          elapsedMs: elapsed.elapsedMilliseconds));
       throw LocalDiaryAiFailure.invalidResponse;
     } on TimeoutException {
+      unawaited(_diagnostics.record(phase, LocalAiDiagnosticCode.timeout,
+          elapsedMs: elapsed.elapsedMilliseconds));
       throw LocalDiaryAiFailure.busy;
     } on MissingPluginException {
+      unawaited(
+          _diagnostics.record(phase, LocalAiDiagnosticCode.missingBridge));
       throw LocalDiaryAiFailure.unavailable;
     } on PlatformException catch (error) {
-      final sdkCode = error.details;
+      _reportNativeError(phase, error, elapsedMs: elapsed.elapsedMilliseconds);
+      final sdkCode = error.details is Map
+          ? (error.details as Map)['sdkCode']
+          : error.details;
       Log.w(
         'On-device model error ${error.code}'
         '${sdkCode is int ? ' (SDK code $sdkCode)' : ''}',
@@ -135,8 +176,12 @@ Diary: $diary''',
       );
       throw switch (error.code) {
         'local_ai_unavailable' ||
-        'local_model_not_ready' =>
+        'local_ai_unsupported_device' =>
           LocalDiaryAiFailure.unavailable,
+        'local_ai_disabled' => LocalDiaryAiFailure.disabled,
+        'local_model_not_ready' ||
+        'local_ai_model_not_ready' =>
+          LocalDiaryAiFailure.modelNotReady,
         'local_ai_simulator_unavailable' =>
           LocalDiaryAiFailure.simulatorUnavailable,
         'local_ai_unsupported_language' =>
@@ -149,5 +194,15 @@ Diary: $diary''',
         _ => LocalDiaryAiFailure.failed,
       };
     }
+  }
+
+  void _reportNativeError(LocalAiDiagnosticPhase phase, PlatformException error,
+      {int? elapsedMs}) {
+    unawaited(_diagnostics.record(
+      phase,
+      LocalAiDiagnosticCode.fromException(error),
+      nativeError: error,
+      elapsedMs: elapsedMs,
+    ));
   }
 }

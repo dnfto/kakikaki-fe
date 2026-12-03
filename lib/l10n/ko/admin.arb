@@ -1,0 +1,14 @@
+{
+  "@@locale": "ko",
+  "admin_ai_diagnostics": "기기 AI 진단 로그",
+  "admin_ai_diagnostics_app_build": "앱 빌드",
+  "admin_ai_diagnostics_availability": "사용 가능 여부",
+  "admin_ai_diagnostics_correction": "일기 첨삭",
+  "admin_ai_diagnostics_download": "모델 다운로드",
+  "admin_ai_diagnostics_model_not_ready": "모델 준비 중",
+  "admin_ai_diagnostics_received_at": "수신 시각",
+  "admin_ai_diagnostics_refresh": "진단 로그 새로고침",
+  "admin_ai_diagnostics_save": "결과 저장",
+  "admin_ai_diagnostics_simulator_unavailable": "시뮬레이터에서 모델 실행 불가",
+  "admin_ai_diagnostics_underlying_code": "하위 코드"
+}
