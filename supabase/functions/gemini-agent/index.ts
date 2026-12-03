@@ -2,7 +2,7 @@
 declare const Deno: any;
 
 // @ts-ignore
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3"
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3"
 // @ts-ignore
 import {
   GoogleGenerativeAI,
@@ -14,6 +14,11 @@ import {
   recommendationPositions,
   resolveRecommendations,
 } from "./diary-recommendations.ts";
+import {
+  diaryFeedbackCompletionMessage,
+  handleOfflineDiaryFeedbackPush,
+  offlineDiaryFeedbackCompleted,
+} from "./diary-feedback-push.ts";
 
 const stringField = { type: SchemaType.STRING };
 const correctionSchema = {
@@ -142,12 +147,42 @@ async function getFirebaseAccessToken(): Promise<string | null> {
   });
 
   if (!tokenRes.ok) {
-    console.error("FCM OAuth token fetch failed:", tokenRes.status, await tokenRes.text());
+    console.error("FCM OAuth token fetch failed:", tokenRes.status);
     return null;
   }
 
   const tokenData = await tokenRes.json();
   return tokenData?.access_token ?? null;
+}
+
+async function sendDiaryFeedbackCompletedPush(
+  supabase: SupabaseClient,
+  userId: string,
+  diaryId: string,
+): Promise<boolean> {
+  const projectId = Deno.env.get('FIREBASE_PROJECT_ID');
+  if (!projectId) return false;
+
+  const { data, error } = await supabase.from('users')
+    .select('fcm_token')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  const fcmToken = data?.fcm_token;
+  if (typeof fcmToken !== 'string' || !fcmToken.trim()) return false;
+
+  const accessToken = await getFirebaseAccessToken();
+  if (!accessToken) return false;
+  const response = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(diaryFeedbackCompletionMessage(fcmToken, diaryId)),
+  });
+  if (!response.ok) console.error('FCM completion push failed:', response.status);
+  return response.ok;
 }
 
 Deno.serve(async (req: Request) => {
@@ -175,6 +210,32 @@ Deno.serve(async (req: Request) => {
     }
 
     const record = payload?.record
+
+    if (payload?.type === offlineDiaryFeedbackCompleted) {
+      return await handleOfflineDiaryFeedbackPush(
+        req,
+        record,
+        Deno.env.get('DIARY_WEBHOOK_SECRET'),
+        () => {
+          const supabase = createClient(
+            Deno.env.get('SUPABASE_URL') ?? '',
+            Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+          );
+          return {
+            async claim(event) {
+              const { data, error } = await supabase.rpc('claim_offline_diary_feedback_push', {
+                p_user_id: event.user_id,
+                p_request_id: event.request_id,
+                p_diary_id: event.diary_id,
+              });
+              if (error) throw error;
+              return data === true;
+            },
+            send: (userId, diaryId) => sendDiaryFeedbackCompletedPush(supabase, userId, diaryId),
+          };
+        },
+      );
+    }
 
     if (record && record.feedback_status === 'pending' && typeof record.content === 'string') {
       const diary_id = record.id
@@ -281,55 +342,11 @@ Do not add other keys.`);
       if (completionError) throw completionError;
       if (!completed) return new Response('Diary is no longer processing', { status: 200 });
 
-  // =========================================================================
-  // 분석 완료 푸시 알림 발송 (FCM HTTP v1)
-  // =========================================================================
-  try {
-    const { data: pushUserData } = await supabase
-      .from("users")
-      .select("fcm_token")
-      .eq("id", user_id)
-      .maybeSingle();
-
-    const fcmToken = pushUserData?.fcm_token;
-
-    if (fcmToken) {
-      const projectId = Deno.env.get("FIREBASE_PROJECT_ID");
-      const accessToken = await getFirebaseAccessToken();
-
-      if (projectId && accessToken) {
-        await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            message: {
-              token: fcmToken,
-              notification: {
-                title: "✨AI 피드백이 완료되었어요✨",
-                body: "어떤 표현을 추천했을까요? 지금 확인해 보세요!",
-              },
-              data: {
-                type: "diary_feedback_completed",
-                diaryId: String(diary_id),
-              },
-              android: {
-                priority: "high",
-                notification: { sound: "default" }
-              },
-              apns: {
-                payload: { aps: { "content-available": 1, sound: "default" } }
-              }
-            },
-          }),
-        });
+      try {
+        await sendDiaryFeedbackCompletedPush(supabase, user_id, String(diary_id));
+      } catch (pushError) {
+        console.error("FCM push failed (ignored):", pushError);
       }
-    }
-  } catch (pushError) {
-    console.error("FCM push failed (ignored):", pushError);
-  }
 
   return new Response(JSON.stringify({ success: true, result: { ...parsed, recommendations: keys } }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } })
 }
