@@ -12,6 +12,7 @@ class DiaryWritePayload with _$DiaryWritePayload {
     String? diaryId, // 수정 시에만 값이 있음
     bool? isShared,
     @Default(false) bool useLocalAi,
+    int? expectedOnlineFeedbackCost,
   }) = _DiaryWritePayload;
 
   factory DiaryWritePayload.fromJson(Map<String, dynamic> json) =>

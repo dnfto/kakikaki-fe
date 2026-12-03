@@ -143,14 +143,15 @@ class _DiaryListPageState
               return;
             }
 
-            final confirmed = await confirmOnlineFeedbackRetry(context);
+            final feedbackCost = await confirmOnlineFeedbackRetry(context);
 
-            if (confirmed && context.mounted) {
+            if (feedbackCost != null && context.mounted) {
               final payload = DiaryWritePayload(
                 date: localDate,
                 topic: '',
                 content: diary.content,
                 diaryId: diary.id,
+                expectedOnlineFeedbackCost: feedbackCost,
               );
               context
                   .push<bool>('/diary/processing',

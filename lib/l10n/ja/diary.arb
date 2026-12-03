@@ -87,6 +87,7 @@
   "diary_feedback_chip_vocabulary": "語彙",
   "diary_feedback_connection_format": "接続形態: {connection}",
   "diary_feedback_corrected": "校正された日記",
+  "diary_feedback_cost_changed": "オンライン添削に必要なポイントが変わりました。新しい料金を確認してから、もう一度リクエストしてください。",
   "diary_feedback_delete_content": "この日記を削除しますか？\n削除した日記は復元できません。",
   "diary_feedback_delete_title": "日記を削除",
   "diary_feedback_edit_choice_content": "原文を使用しますか？\nそれとも校正文を使用しますか？",

@@ -11,6 +11,10 @@ class InsufficientDiaryPoints implements Exception {
   const InsufficientDiaryPoints();
 }
 
+class DiaryFeedbackCostChanged implements Exception {
+  const DiaryFeedbackCostChanged();
+}
+
 class PointsSummary extends PointBalance {
   const PointsSummary({
     required super.balance,

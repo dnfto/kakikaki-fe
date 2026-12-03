@@ -386,6 +386,8 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
         final length = DiaryLengthLimit.count(value.text.trim());
         final busy = _isRequestingFeedback || _restoringDraft || _savingDraft;
         final onlineLimited = !_useLocalAi && _hasInsufficientPoints;
+        final displayedCost =
+            _useLocalAi ? null : _onlinePoints?.onlineFeedbackCost;
         final canSubmit = !busy &&
             !onlineLimited &&
             length >= 10 &&
@@ -408,13 +410,6 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                   .copyWith(color: overLimit ? Palette.red50 : Palette.gray50),
             ),
             const SizedBox(height: 10),
-            if (!_useLocalAi && _onlinePoints != null) ...[
-              Text(
-                  l10n.diary_online_points_cost(
-                      _onlinePoints!.onlineFeedbackCost),
-                  style: context.h8_400Style.copyWith(color: Palette.gray50)),
-              const SizedBox(height: 10),
-            ],
             Row(
               children: [
                 Expanded(
@@ -429,13 +424,17 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                   child: CommonElevatedButton(
                     text: _useLocalAi
                         ? l10n.diary_ai_local_review
-                        : l10n.diary_write_feedback_request,
+                        : feedbackButtonLabel(
+                            context,
+                            l10n.diary_write_feedback_request,
+                            displayedCost,
+                          ),
                     backgroundColor: canSubmit ? Palette.black : Palette.gray20,
                     pressedBackgroundColor:
                         onlineLimited ? Palette.gray20 : null,
                     enabledTextColor: Palette.white,
                     isEnabled: canSubmit || onlineLimited && !busy,
-                    onPressed: _onRequestFeedback,
+                    onPressed: () => _onRequestFeedback(displayedCost),
                   ),
                 ),
               ],
@@ -693,7 +692,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
     FocusScope.of(context).requestFocus();
   }
 
-  Future<void> _onRequestFeedback() async {
+  Future<void> _onRequestFeedback(int? displayedCost) async {
     if (_isRequestingFeedback ||
         _restoringDraft ||
         _savingDraft ||
@@ -718,6 +717,29 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
     FocusScope.of(context).unfocus();
     safeSetState(() => _isRequestingFeedback = true);
     try {
+      if (!_useLocalAi) {
+        final points = await _refreshPoints();
+        if (!mounted) return;
+        final l10n = context.l10n;
+        if (points == null || points.onlineFeedbackCost < 0) {
+          await showFeedbackPointsNotice(context, l10n.points_load_failed);
+          return;
+        }
+        if (!points.canRequestOnlineFeedback) {
+          await _showPointsGuide();
+          return;
+        }
+        if (points.onlineFeedbackCost != displayedCost) {
+          await showFeedbackPointsNotice(
+            context,
+            displayedCost == null
+                ? l10n.diary_online_points_cost(points.onlineFeedbackCost)
+                : l10n.diary_feedback_cost_changed,
+          );
+          return;
+        }
+      }
+      if (!mounted || _activeDraftOwner != _draftOwner) return;
       final payload = DiaryWritePayload(
         date: widget.initialDate,
         topic: bloc.state.topic.isNotEmpty
@@ -727,13 +749,8 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
         diaryId: widget.diaryId,
         isShared: widget.diaryId == null || _sharingChanged ? _isShared : null,
         useLocalAi: _useLocalAi,
+        expectedOnlineFeedbackCost: _useLocalAi ? null : displayedCost,
       );
-      if (!payload.useLocalAi &&
-          (await _refreshPoints())?.canRequestOnlineFeedback == false) {
-        if (mounted) await _showPointsGuide();
-        return;
-      }
-      if (!mounted) return;
       final result = await context.push<bool>('/diary/processing',
           extra: jsonEncode(payload.toJson()));
       if (!mounted) return;

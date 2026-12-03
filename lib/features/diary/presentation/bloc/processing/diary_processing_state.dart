@@ -6,6 +6,7 @@ class DiaryProcessingState with _$DiaryProcessingState {
     @Default(false) bool isDone,
     @Default(false) bool isError,
     @Default(false) bool needsPoints,
+    @Default(false) bool feedbackCostChanged,
     @Default(false) bool canRetryOnlineSubmission,
     @Default('') String errorMessage,
     DiaryFeedbackResult? result,

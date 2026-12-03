@@ -222,20 +222,31 @@ class DiaryRemoteDataSource {
     final client = _client;
     final userId = currentUserId ?? (throw StateError('Sign-in required'));
     final date = payload.date;
+    final cost = payload.expectedOnlineFeedbackCost;
     try {
-      return await client.rpc<String>('submit_online_diary_feedback', params: {
-        'p_request_id': requestId,
-        'p_expected_user_id': userId,
-        'p_diary_id': payload.diaryId,
-        'p_created_at':
-            DateTime(date.year, date.month, date.day).toUtc().toIso8601String(),
-        'p_content': payload.content,
-        'p_language_code': languageCode,
-        'p_is_shared': payload.isShared,
-      }).timeout(const Duration(seconds: 20));
+      return await client.rpc<String>(
+        cost == null
+            ? 'submit_online_diary_feedback'
+            : 'submit_online_diary_feedback_at_cost',
+        params: {
+          'p_request_id': requestId,
+          'p_expected_user_id': userId,
+          'p_diary_id': payload.diaryId,
+          'p_created_at': DateTime(date.year, date.month, date.day)
+              .toUtc()
+              .toIso8601String(),
+          'p_content': payload.content,
+          'p_language_code': languageCode,
+          'p_is_shared': payload.isShared,
+          if (cost != null) 'p_expected_cost': cost,
+        },
+      ).timeout(const Duration(seconds: 20));
     } on PostgrestException catch (error) {
       if (error.message == 'insufficient_diary_points') {
         throw const InsufficientDiaryPoints();
+      }
+      if (error.message == 'diary_feedback_cost_changed') {
+        throw const DiaryFeedbackCostChanged();
       }
       rethrow;
     }

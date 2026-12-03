@@ -172,14 +172,15 @@ class _HomePageState
           ).push<bool>(context);
           return;
         }
-        final confirmed = await confirmOnlineFeedbackRetry(context);
+        final feedbackCost = await confirmOnlineFeedbackRetry(context);
 
-        if (confirmed && context.mounted) {
+        if (feedbackCost != null && context.mounted) {
           final payload = DiaryWritePayload(
             date: targetDiary.createdAt.toLocal(),
             topic: '',
             content: targetDiary.content,
             diaryId: targetDiary.id,
+            expectedOnlineFeedbackCost: feedbackCost,
           );
 
           context

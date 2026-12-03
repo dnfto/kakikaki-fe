@@ -10,6 +10,7 @@ import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_flow_models.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/processing/diary_processing_bloc.dart';
 import 'package:kakikaki/features/diary/presentation/widgets/diary_processing_word_deck.dart';
+import 'package:kakikaki/features/points/presentation/feedback_points_dialog.dart';
 
 class DiaryProcessingPage extends StatefulWidget {
   const DiaryProcessingPage({super.key, required this.payload});
@@ -209,7 +210,13 @@ class _DiaryProcessingState extends BaseScaffoldPageState<DiaryProcessingPage,
                         ],
                         if (!state.needsPoints)
                           CommonElevatedButton(
-                            text: l10n.action_retry,
+                            text: feedbackButtonLabel(
+                              context,
+                              l10n.action_retry,
+                              widget.payload.useLocalAi
+                                  ? null
+                                  : widget.payload.expectedOnlineFeedbackCost,
+                            ),
                             backgroundColor: Palette.black,
                             enabledTextColor: Palette.white,
                             onPressed: () => bloc.add(
@@ -227,10 +234,18 @@ class _DiaryProcessingState extends BaseScaffoldPageState<DiaryProcessingPage,
                           !widget.payload.useLocalAi &&
                           !state.canRetryOnlineSubmission)
                         CommonElevatedButton(
-                          text: l10n.diary_processing_go_home,
+                          text: state.feedbackCostChanged
+                              ? MaterialLocalizations.of(context).backButtonTooltip
+                              : l10n.diary_processing_go_home,
                           backgroundColor: Palette.black,
                           enabledTextColor: Palette.white,
-                          onPressed: () => context.go('/home'),
+                          onPressed: () {
+                            if (state.feedbackCostChanged && context.canPop()) {
+                              context.pop(false);
+                            } else {
+                              context.go('/home');
+                            }
+                          },
                         ),
                     ],
                   ),

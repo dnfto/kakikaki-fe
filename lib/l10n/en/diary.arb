@@ -87,6 +87,7 @@
   "diary_feedback_chip_vocabulary": "Vocabulary",
   "diary_feedback_connection_format": "Connection: {connection}",
   "diary_feedback_corrected": "Corrected diary",
+  "diary_feedback_cost_changed": "The online feedback cost changed. Check the new cost before requesting feedback again.",
   "diary_feedback_delete_content": "Are you sure you want to delete this diary?\nDeleted diaries cannot be restored.",
   "diary_feedback_delete_title": "Delete diary",
   "diary_feedback_edit_choice_content": "Would you like to use the original text,\nor the corrected text?",

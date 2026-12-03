@@ -97,6 +97,14 @@ class DiaryProcessingBloc
             languageCode: _onlineLanguageCode ??= global.languageCode,
             requestId: _onlineRequestId ??= newRequestId(),
           );
+        } on DiaryFeedbackCostChanged {
+          if (emit.isDone) return;
+          emit(DiaryProcessingState(
+            isError: true,
+            feedbackCostChanged: true,
+            errorMessage: l10n.diary_feedback_cost_changed,
+          ));
+          return;
         } on InsufficientDiaryPoints {
           if (emit.isDone) return;
           emit(DiaryProcessingState(
