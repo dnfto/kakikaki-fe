@@ -6,13 +6,13 @@ import 'package:kakikaki/app/enums/primary_color_type.dart';
 class Palette {
   /// Primary 색상 타입에 따라 동적으로 테마 생성 (라이트 모드)
   ThemeData theme([PrimaryColorType? primaryColorType]) {
-    final colorType = primaryColorType ?? PrimaryColorType.skyBlue;
+    final colorType = primaryColorType ?? PrimaryColorType.blue;
     return createThemeData(_getColorScheme(colorType));
   }
 
   /// Primary 색상 타입에 따라 동적으로 다크 테마 생성
   ThemeData darkTheme([PrimaryColorType? primaryColorType]) {
-    final colorType = primaryColorType ?? PrimaryColorType.skyBlue;
+    final colorType = primaryColorType ?? PrimaryColorType.blue;
     return createThemeData(_getDarkColorScheme(colorType));
   }
 
@@ -182,7 +182,7 @@ class Palette {
   static const Color pink30 = Color(0xFFF1D4D5);
   static const Color pink10 = Color(0xFFF9EAEB);
 
-  // Sky Blue (기본 테마 primary — #A9C7E2)
+  // Sky Blue (#A9C7E2)
   static const Color skyBlue50 = Color(0xFFA9C7E2);
   static const Color skyBlue80 = Color(0xFF7A9FC4);
   static const Color skyBlue60 = Color(0xFF94B8D0);

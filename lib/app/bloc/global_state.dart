@@ -11,8 +11,8 @@ class GlobalState with _$GlobalState {
     @HiveField(2) User? user,
     @HiveField(3) @Default(false) bool isLoggedIn,
     @HiveField(4) SocialType? socialType,
-    @Default('skyBlue')
-    @HiveField(5, defaultValue: 'skyBlue')
+    @Default('blue')
+    @HiveField(5, defaultValue: 'blue')
     String primaryColorType,
     @HiveField(6) @Default(false) bool isPremium,
     @HiveField(7) @Default(false) bool trialUsed,

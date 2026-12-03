@@ -1,8 +1,8 @@
 /// Primary 색상 타입
 enum PrimaryColorType {
-  skyBlue, // 스카이 블루 (기본 테마)
+  skyBlue, // 스카이 블루
   pink, // 핑크
-  blue, // 파란색
+  blue, // 파란색 (기본 테마)
   red, // 빨간색
   orange, // 주황색
 }
@@ -38,7 +38,7 @@ extension PrimaryColorTypeStringExtension on String {
       case 'orange':
         return PrimaryColorType.orange;
       default:
-        return PrimaryColorType.skyBlue;
+        return PrimaryColorType.blue;
     }
   }
 }
