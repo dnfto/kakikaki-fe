@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kakikaki/app/constants/constants.dart';
@@ -28,6 +30,29 @@ class _DiaryProcessingState extends BaseScaffoldPageState<DiaryProcessingPage,
           automaticallyImplyLeading: false,
           isBottomNavigationBar: false,
         );
+
+  DiaryProcessingState? _announcedFailure;
+
+  @override
+  void handleBlocStateListener(
+      BuildContext context, DiaryProcessingState state) {
+    super.handleBlocStateListener(context, state);
+    if (!widget.payload.useLocalAi ||
+        !state.isError ||
+        !identical(bloc.state, state) ||
+        identical(_announcedFailure, state)) {
+      return;
+    }
+    _announcedFailure = state;
+    unawaited(CommonDialogue.showOneChoiceDialogue(
+      context: context,
+      title: state.unsavedLocalFeedback == null
+          ? context.l10n.diary_processing_failed_title
+          : context.l10n.diary_processing_local_save_failed_title,
+      content: state.errorMessage,
+      onElevatedButtonPressed: () {},
+    ));
+  }
 
   @override
   void initState() {
@@ -111,18 +136,22 @@ class _DiaryProcessingState extends BaseScaffoldPageState<DiaryProcessingPage,
                         style: context.h2_700Style,
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        state.isError
-                            ? state.errorMessage
-                            : widget.payload.useLocalAi
-                                ? l10n.diary_processing_local_analyzing_subtitle
-                                : l10n.diary_processing_analyzing_subtitle,
-                        style: context.h4_400Style.copyWith(
-                          color: state.isError ? Palette.red50 : Palette.gray50,
+                      if (!state.isError || !widget.payload.useLocalAi) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          state.isError
+                              ? state.errorMessage
+                              : widget.payload.useLocalAi
+                                  ? l10n
+                                      .diary_processing_local_analyzing_subtitle
+                                  : l10n.diary_processing_analyzing_subtitle,
+                          style: context.h4_400Style.copyWith(
+                            color:
+                                state.isError ? Palette.red50 : Palette.gray50,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                        textAlign: TextAlign.center,
-                      ),
+                      ],
                       if (isProcessing) ...[
                         const SizedBox(height: 24),
                         const DiaryProcessingWordDeck(),

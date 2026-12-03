@@ -15,6 +15,7 @@ enum LocalDiaryAiAvailability {
 
 enum LocalDiaryAiFailure implements Exception {
   unavailable,
+  simulatorUnavailable,
   unsupportedLanguage,
   inputTooLong,
   busy,
@@ -136,6 +137,8 @@ Diary: $diary''',
         'local_ai_unavailable' ||
         'local_model_not_ready' =>
           LocalDiaryAiFailure.unavailable,
+        'local_ai_simulator_unavailable' =>
+          LocalDiaryAiFailure.simulatorUnavailable,
         'local_ai_unsupported_language' =>
           LocalDiaryAiFailure.unsupportedLanguage,
         'local_ai_input_too_long' => LocalDiaryAiFailure.inputTooLong,

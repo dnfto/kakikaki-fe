@@ -123,6 +123,11 @@ private struct LocalDiaryCorrection {
   #if canImport(FoundationModels)
   @available(iOS 26.0, *)
   private func localDiaryErrorCode(_ error: Error) -> String {
+    #if targetEnvironment(simulator)
+    if simulatorModelServiceFailed(error as NSError, remainingDepth: 4) {
+      return "local_ai_simulator_unavailable"
+    }
+    #endif
     guard let error = error as? LanguageModelSession.GenerationError else {
       return "local_ai_failed"
     }
@@ -143,6 +148,22 @@ private struct LocalDiaryCorrection {
       return "local_ai_failed"
     }
   }
+
+  #if targetEnvironment(simulator)
+  private func simulatorModelServiceFailed(_ error: NSError, remainingDepth: Int) -> Bool {
+    if error.domain == "ModelManagerServices.ModelManagerError" && error.code == 1026 {
+      return true
+    }
+    guard remainingDepth > 0 else { return false }
+    var underlying = error.userInfo[NSMultipleUnderlyingErrorsKey] as? [NSError] ?? []
+    if let single = error.userInfo[NSUnderlyingErrorKey] as? NSError {
+      underlying.append(single)
+    }
+    return underlying.contains {
+      simulatorModelServiceFailed($0, remainingDepth: remainingDepth - 1)
+    }
+  }
+  #endif
 
   @available(iOS 26.0, *)
   private func localDiaryAvailability(language: String) -> String {

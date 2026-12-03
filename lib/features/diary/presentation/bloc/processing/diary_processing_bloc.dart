@@ -184,6 +184,8 @@ class DiaryProcessingBloc
       if (!emit.isDone) {
         final message = switch (error) {
           LocalDiaryAiFailure.unavailable => l10n.diary_ai_local_unavailable,
+          LocalDiaryAiFailure.simulatorUnavailable =>
+            l10n.diary_ai_local_simulator_unavailable,
           LocalDiaryAiFailure.unsupportedLanguage =>
             l10n.diary_ai_local_unsupported_language,
           LocalDiaryAiFailure.inputTooLong =>

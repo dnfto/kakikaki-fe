@@ -67,6 +67,7 @@
   "diary_ai_local_reason": "修正理由",
   "diary_ai_local_rejected": "この日記の添削結果を端末内AIで生成できません。",
   "diary_ai_local_review": "端末上で添削",
+  "diary_ai_local_simulator_unavailable": "このシミュレーターでApple Intelligenceのモデルを実行できませんでした。MacのApple Intelligenceの設定を確認するか、対応するiPhoneで実行してください。",
   "diary_ai_local_unavailable": "この端末ではローカルモデルを利用できません。",
   "diary_ai_local_unsupported_language": "日記や説明の言語を端末内AIで処理できません。",
   "diary_ai_offline": "オフラインAIを使う",

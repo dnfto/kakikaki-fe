@@ -67,6 +67,7 @@
   "diary_ai_local_reason": "Reason for edits",
   "diary_ai_local_rejected": "The on-device AI cannot generate a correction for this diary.",
   "diary_ai_local_review": "Review on device",
+  "diary_ai_local_simulator_unavailable": "This simulator could not run the Apple Intelligence model. Check Apple Intelligence settings on your Mac or run the app on a supported iPhone.",
   "diary_ai_local_unavailable": "The on-device model is unavailable.",
   "diary_ai_local_unsupported_language": "The on-device AI cannot process the diary or feedback language.",
   "diary_ai_offline": "Use offline AI",

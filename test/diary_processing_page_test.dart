@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kakikaki/app/bloc/global_bloc.dart';
+import 'package:kakikaki/app/widget/dialogue/common_dialogue.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
@@ -72,23 +73,43 @@ void main() {
     expect(find.text('피드백 분석 완료!'), findsNothing);
   });
 
-  testWidgets('reports native language failure without saving the diary',
-      (tester) async {
-    final repository = _DiaryRepository()..canSave = true;
-    const channel = MethodChannel('com.lingorithm.kakikaki/local-diary-ai');
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(channel, (_) async {
-      throw PlatformException(code: 'local_ai_unsupported_language');
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  for (final (code, message) in [
+    (
+      'local_ai_unsupported_language',
+      '이 일기나 설명에 쓰인 언어를 기기 내 AI가 처리할 수 없어요.',
+    ),
+    (
+      'local_ai_simulator_unavailable',
+      '이 시뮬레이터에서 Apple Intelligence 모델을 실행하지 못했어요.',
+    ),
+  ]) {
+    testWidgets('shows $code without retrying inference or saving the diary',
+        (tester) async {
+      final repository = _DiaryRepository()..canSave = true;
+      const channel = MethodChannel('com.lingorithm.kakikaki/local-diary-ai');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var inferences = 0;
+      messenger.setMockMethodCallHandler(channel, (_) async {
+        inferences++;
+        throw PlatformException(code: code);
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-    await _openPage(tester, repository, local: true);
-    await tester.pumpAndSettle();
-    expect(find.text('이 일기나 설명에 쓰인 언어를 기기 내 AI가 처리할 수 없어요.'), findsOneWidget);
-    expect(find.text('피드백 분석 완료!'), findsNothing);
-    expect(repository.localRequests, isEmpty);
-  });
+      await _openPage(tester, repository, local: true);
+      await tester.pumpAndSettle();
+      final popup = find.byType(CommonDialogue);
+      expect(find.descendant(of: popup, matching: find.textContaining(message)),
+          findsOneWidget);
+      await tester.tap(find.descendant(of: popup, matching: find.text('확인')));
+      await tester.pumpAndSettle();
+      expect(popup, findsNothing);
+      expect(find.textContaining(message), findsNothing);
+      expect(find.text('피드백 분석 완료!'), findsNothing);
+      expect(inferences, 1);
+      expect(repository.localRequests, isEmpty);
+    });
+  }
 
   testWidgets('local processing retries saving without correcting again',
       (tester) async {
@@ -119,11 +140,15 @@ void main() {
       'reason': '조사를 수정했어요.',
     });
     await tester.pumpAndSettle();
-    expect(find.text('일기를 저장하지 못했어요'), findsOneWidget);
+    final popup = find.byType(CommonDialogue);
+    expect(find.descendant(of: popup, matching: find.text('일기를 저장하지 못했어요')),
+        findsOneWidget);
     expect(find.text(_DiaryRepository.correction), findsOneWidget);
     expect(find.text('피드백 분석 완료!'), findsNothing);
     expect(repository.localRequests, hasLength(1));
 
+    await tester.tap(find.descendant(of: popup, matching: find.text('확인')));
+    await tester.pumpAndSettle();
     repository.canSave = true;
     await tester.ensureVisible(find.text('재시도'));
     await tester.tap(find.text('재시도'));
@@ -156,7 +181,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.localRequests, isEmpty);
-    expect(find.text('피드백을 완료하지 못했어요'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CommonDialogue),
+        matching: find.text('피드백을 완료하지 못했어요'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text(_DiaryRepository.correction), findsNothing);
   });
 }
