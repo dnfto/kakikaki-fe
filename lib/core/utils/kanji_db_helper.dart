@@ -1,49 +1,61 @@
+import 'dart:convert';
 import 'dart:io';
-import 'package:kakikaki/core/error/error_reporter.dart';
-import 'package:kakikaki/core/utils/log_utils.dart';
+
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 class KanjiDbHelper {
-  static Database? _database;
-  static final Map<String, String> _svgCache = {}; // SVG 데이터 캐싱
+  static const _asset = 'assets/data/kanji.db';
+  static const _version = 1;
+  static Future<Database>? _database;
+  static final Map<String, String> _svgCache = {};
+  static final ideographPattern =
+      RegExp(r'[\p{Unified_Ideograph}\uF900-\uFAFF〇々]', unicode: true);
 
-  // DB 객체 가져오기 (싱글턴 패턴)
-  static Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await _initDB();
-    return _database!;
-  }
+  static Future<Database> get database => _database ??= _initDB();
 
   static Future<Database> _initDB() async {
-    // 1. 스마트폰 내부의 데이터베이스 경로 찾기
-    var databasesPath = await getDatabasesPath();
-    var path = join(databasesPath, "kanji.db");
+    try {
+      final directory =
+          await Directory(await getDatabasesPath()).create(recursive: true);
+      final path = join(directory.path, 'kanji-strokes-v$_version.db');
+      final existing = await _openInstalled(path);
+      if (existing != null) return existing;
 
-    // 2. 파일이 이미 존재하는지 확인
-    var exists = await databaseExists(path);
-
-    if (!exists) {
-      // 3. 존재하지 않는다면(앱 최초 실행), assets에서 폰으로 복사!
-      Log.i('Assets에서 DB를 복사합니다...', name: 'KanjiDbHelper');
+      final bytes = await rootBundle.load(_asset);
+      final temporary = await directory.createTemp('kanji-');
       try {
-        await Directory(dirname(path)).create(recursive: true);
-        ByteData data = await rootBundle.load("assets/data/kanji.db");
-        List<int> bytes =
-            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-        await File(path).writeAsBytes(bytes, flush: true);
-      } catch (e, stackTrace) {
-        ErrorReporter.reportSync(
-          e,
-          stackTrace: stackTrace,
-          context: 'KanjiDbHelper.copyDatabase',
-        );
+        final copy = await File(join(temporary.path, 'kanji.db')).writeAsBytes(
+            bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+            flush: true);
+        await copy.rename(path);
+      } finally {
+        await temporary.delete(recursive: true);
       }
+      return await _openInstalled(path) ??
+          (throw const FormatException('Invalid KanjiVG asset'));
+    } catch (_) {
+      _database = null;
+      rethrow;
     }
+  }
 
-    // 4. 복사된 DB 열기
-    return await openDatabase(path);
+  static Future<Database?> _openInstalled(String path) async {
+    if (!await File(path).exists()) return null;
+    Database? db;
+    try {
+      db = await openReadOnlyDatabase(path, singleInstance: false);
+      if (await db.getVersion() == _version &&
+          (await db.query('kanji_data', columns: ['svg_data'], limit: 1))
+              .isNotEmpty) {
+        return db;
+      }
+    } on DatabaseException {
+      // Recopy an interrupted or damaged installation from the bundle.
+    }
+    await db?.close();
+    return null;
   }
 
   /// 특정 한자(예: '領')를 넣으면 SVG 텍스트를 반환하는 함수
@@ -59,10 +71,12 @@ class KanjiDbHelper {
       columns: ['svg_data'],
       where: 'character = ?',
       whereArgs: [kanji],
+      limit: 1,
     );
 
     if (maps.isNotEmpty) {
-      final svgData = maps.first['svg_data'] as String;
+      final svgData =
+          utf8.decode(gzip.decode(maps.first['svg_data'] as Uint8List));
       _svgCache[kanji] = svgData; // 캐시에 저장
       return svgData;
     }

@@ -278,7 +278,7 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
             folderName: context.l10n.folder_uncategorized,
             onTap: () {},
             onLongPress: null,
-            onUnbookmarkTapped: () {},
+            onBookmarkTapped: () {},
             onCheckTapped: () {},
           ),
         ],
@@ -333,7 +333,7 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
                         item.studyItemId!));
                   }
                 },
-          onUnbookmarkTapped: () => _onUnbookmarkTapped(item),
+          onBookmarkTapped: () => _onUnbookmarkTapped(item),
           onCheckTapped: () {
             if (item.studyItemId != null) {
               bloc.add(

@@ -29,6 +29,51 @@ class VocabularyEntry with _$VocabularyEntry {
     String? folderId, // 폴더 ID (null이면 미분류)
   }) = _VocabularyEntry;
 
+  factory VocabularyEntry.fromDictionaryJson(
+    Map<String, dynamic> entry, {
+    int id = 0,
+    JLPTLevel level = JLPTLevel.etc,
+    String? studyItemId,
+    String? folderId,
+  }) {
+    final headword = entry['jmdict'] as Map;
+    final word = headword['word'] as String;
+    final reading = headword['reading'] as String;
+    final partOfSpeech = switch (headword['pos']) {
+      'noun' || 'name' || 'num' => PartOfSpeech.noun,
+      'verb' => PartOfSpeech.verb,
+      'adj' => PartOfSpeech.adjective,
+      'adv' => PartOfSpeech.adverb,
+      'pron' => PartOfSpeech.pronoun,
+      'particle' => PartOfSpeech.particle,
+      'phrase' => PartOfSpeech.expression,
+      _ => PartOfSpeech.etc,
+    };
+    final meaning = entry['wiktionary'] as Map?;
+    final examples = entry['tatoeba'] as Map?;
+    final exampleJp = examples?['ja'] as Map?;
+    final exampleKo = examples?['ko'] as Map?;
+
+    return VocabularyEntry(
+      id: id,
+      word: word,
+      reading: reading,
+      ruby: RegExp(r'[一-龯々〆]').hasMatch(word) ? '[$word]($reading)' : word,
+      pos: partOfSpeech,
+      meaningTranslated: (meaning?['gloss'] ?? '').toString(),
+      exampleJp: (exampleJp?['text'] ?? '').toString(),
+      exampleTranslated: (exampleKo?['text'] ?? '').toString(),
+      exampleEn: '',
+      level: switch (entry['jlpt']) {
+        final String tag => JLPTLevel.fromString(tag),
+        _ => level,
+      },
+      type: VocabularyType.word,
+      studyItemId: studyItemId,
+      folderId: folderId,
+    );
+  }
+
   // vocabulary 테이블에서 변환
   factory VocabularyEntry.fromVocabJson(
       Map<String, dynamic> json, String type) {

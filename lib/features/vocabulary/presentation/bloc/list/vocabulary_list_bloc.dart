@@ -9,6 +9,7 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/study/domain/repository/study_repository.dart';
 import 'package:kakikaki/features/study/domain/model/folder.dart';
+import 'package:kakikaki/features/vocabulary/data/source/vocabulary_list_remote_data_source.dart';
 import 'package:kakikaki/features/vocabulary/domain/enum/vocabulary_type.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_entry.dart';
 import 'package:kakikaki/features/study/presentation/bloc/study_bloc.dart';
@@ -133,33 +134,14 @@ class VocabularyListBloc
 
   Future<void> _onUnbookmark(
       VocabularyUnbookmark event, Emitter<VocabularyListState> emit) async {
-    final userId = _userId;
-    if (userId == null) return;
+    if (_userId == null) return;
     await runBlocCatching(
       handleLoading: true,
       handleToast: true,
       action: () async {
-        final client = SupabaseUtils.getClientOrNull()!;
-        var query = client
-            .from('user_recommendations')
-            .select('id')
-            .eq('user_id', userId)
-            .eq('item_type', event.item.type.name);
-        query = event.item.type == VocabularyType.word
-            ? query.eq('word_id', event.item.id)
-            : query.eq('grammar_id', event.item.id);
-        final existingRec = await query.limit(1).maybeSingle();
-        if (existingRec != null) {
-          await client
-              .from('user_recommendations')
-              .update({'is_bookmarked': false}).eq('id', existingRec['id']);
-          await client
-              .from('study_items')
-              .delete()
-              .eq('user_id', userId)
-              .eq('type', event.item.type.name)
-              .eq('word', event.item.word);
-        }
+        final isWord = event.item.type == VocabularyType.word;
+        await _removeBookmarks(
+            isWord ? [event.item.id] : [], isWord ? [] : [event.item.id]);
       },
       doOnSuccess: (_) async {
         addToastMessage('단어장에서 삭제되었어요.');
@@ -173,18 +155,18 @@ class VocabularyListBloc
   // ====================================================================
   Future<void> _onUnbookmarkSelected(VocabularyUnbookmarkSelected event,
       Emitter<VocabularyListState> emit) async {
-    final userId = _userId;
-    if (userId == null || state.selectedItemIds.isEmpty) return;
+    if (_userId == null || state.selectedItemIds.isEmpty) return;
 
     // 1. 낙관적 업데이트: 화면에서 즉시 단어 증발시킴! (로딩바 X)
     final targetStudyItemIds = List<String>.from(state.selectedItemIds);
-    final remainingItems = state.allItems
+    final previousItems = state.allItems;
+    final remainingItems = previousItems
         .where((item) => !targetStudyItemIds.contains(item.studyItemId))
         .toList();
 
     final wordIds = <int>[];
     final grammarIds = <int>[];
-    for (final item in state.allItems
+    for (final item in previousItems
         .where((i) => targetStudyItemIds.contains(i.studyItemId))) {
       if (item.type == VocabularyType.word) {
         wordIds.add(item.id);
@@ -197,42 +179,29 @@ class VocabularyListBloc
         allItems: remainingItems, isSelectionMode: false, selectedItemIds: {}));
     _applySearchAndSort(emit);
 
-    // 2. 백그라운드 DB 삭제 (inFilter 병렬 처리)
     await runBlocCatching(
       handleLoading: false,
       handleToast: true,
-      action: () async {
-        final client = SupabaseUtils.getClientOrNull()!;
-        final futures = <Future>[];
-        if (wordIds.isNotEmpty) {
-          futures.add(client
-              .from('user_recommendations')
-              .update({'is_bookmarked': false})
-              .eq('user_id', userId)
-              .eq('item_type', 'word')
-              .inFilter('word_id', wordIds));
-        }
-        if (grammarIds.isNotEmpty) {
-          futures.add(client
-              .from('user_recommendations')
-              .update({'is_bookmarked': false})
-              .eq('user_id', userId)
-              .eq('item_type', 'grammar')
-              .inFilter('grammar_id', grammarIds));
-        }
-        if (targetStudyItemIds.isNotEmpty) {
-          futures.add(client
-              .from('study_items')
-              .delete()
-              .inFilter('id', targetStudyItemIds));
-        }
-
-        await Future.wait(futures);
+      action: () => _removeBookmarks(wordIds, grammarIds),
+      doOnSuccess: (_) {
+        addToastMessage(lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
+            .vocabulary_toast_deleted);
+        add(const VocabularyListEvent.refresh());
       },
-      doOnSuccess: (_) => addToastMessage(
-          lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
-              .vocabulary_toast_deleted),
+      doOnError: (_) {
+        emit(state.copyWith(allItems: previousItems));
+        _applySearchAndSort(emit);
+        add(const VocabularyListEvent.refresh());
+      },
     );
+  }
+
+  Future<void> _removeBookmarks(List<int> wordIds, List<int> grammarIds) async {
+    final client = SupabaseUtils.getClientOrNull()!;
+    await client.rpc<void>('remove_vocabulary_bookmarks', params: {
+      'p_word_ids': wordIds,
+      'p_grammar_ids': grammarIds,
+    });
   }
 
   void _onToggleSelectionMode(
@@ -361,126 +330,9 @@ class VocabularyListBloc
           .vocabulary_toast_load_error);
     }
 
-    final userRecResponse = await client
-        .from('user_recommendations')
-        .select('word_id, grammar_id, created_at')
-        .eq('user_id', userId)
-        .eq('is_bookmarked', true)
-        .order('created_at', ascending: false);
-
-    final wordIds = <int>[];
-    final grammarIds = <int>[];
-
-    for (final rec in userRecResponse as List) {
-      final w = rec['word_id'];
-      final g = rec['grammar_id'];
-
-      if (w != null) wordIds.add(w as int);
-      if (g != null) grammarIds.add(g as int);
-    }
-
-    // ----------------------------------------
-    // DB 요청 병렬 처리
-    // ----------------------------------------
-
-    final futures = await Future.wait([
-      wordIds.isNotEmpty
-          ? client
-              .from('vocabulary')
-              .select('id, word, reading, ruby, pos, meanings, examples, level')
-              .inFilter('id', wordIds)
-          : Future.value([]),
-      grammarIds.isNotEmpty
-          ? client
-              .from('grammar')
-              .select('id, title, reading, ruby, level, meaning, examples')
-              .inFilter('id', grammarIds)
-          : Future.value([]),
-    ]);
-
-    final vocabItems = futures[0];
-    final grammarItems = futures[1];
-
-    // ----------------------------------------
-    // study_items 조회 병렬화
-    // ----------------------------------------
-
-    final vocabWords =
-        vocabItems.map((item) => item['word'] as String).toList();
-
-    final grammarTitles =
-        grammarItems.map((item) => item['title'] as String).toList();
-
-    final studyFutures = await Future.wait([
-      vocabWords.isNotEmpty
-          ? client
-              .from('study_items')
-              .select('id, folder_id, word')
-              .eq('user_id', userId)
-              .eq('type', 'word')
-              .inFilter('word', vocabWords)
-          : Future.value([]),
-      grammarTitles.isNotEmpty
-          ? client
-              .from('study_items')
-              .select('id, folder_id, word')
-              .eq('user_id', userId)
-              .eq('type', 'grammar')
-              .inFilter('word', grammarTitles)
-          : Future.value([]),
-    ]);
-
-    final vocabStudyItems = studyFutures[0];
-    final grammarStudyItems = studyFutures[1];
-
-    // ----------------------------------------
-    // Map 생성 최적화
-    // ----------------------------------------
-
-    final vocabStudyMap = {
-      for (final item in vocabStudyItems)
-        item['word']: {
-          'id': item['id']?.toString(),
-          'folder_id': item['folder_id']?.toString(),
-        }
-    };
-
-    final grammarStudyMap = {
-      for (final item in grammarStudyItems)
-        item['word']: {
-          'id': item['id']?.toString(),
-          'folder_id': item['folder_id']?.toString(),
-        }
-    };
-
-    // ----------------------------------------
-    // VocabularyEntry 생성
-    // ----------------------------------------
-
-    final vocabList = vocabItems.map<VocabularyEntry>((item) {
-      final word = item['word'] as String?;
-      final studyItem = word != null ? vocabStudyMap[word] : null;
-
-      return VocabularyEntry.fromVocabJson({
-        ...item,
-        'study_item_id': studyItem?['id'],
-        'folder_id': studyItem?['folder_id']
-      }, 'word');
-    }).toList();
-
-    final grammarList = grammarItems.map<VocabularyEntry>((item) {
-      final title = item['title'] as String?;
-      final studyItem = title != null ? grammarStudyMap[title] : null;
-
-      return VocabularyEntry.fromGrammarJson({
-        ...item,
-        'study_item_id': studyItem?['id'],
-        'folder_id': studyItem?['folder_id']
-      }, 'grammar');
-    }).toList();
-
-    final allItems = [...vocabList, ...grammarList];
-
+    final allItems = await const VocabularyListRemoteDataSource()
+        .fetchBookmarks(client, userId);
+    if (userId != _userId) return;
     emit(state.copyWith(allItems: allItems));
     _applySearchAndSort(emit);
   }

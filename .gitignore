@@ -214,7 +214,9 @@ lib/l10n/en.arb
 lib/l10n/ko.arb
 
 # 데이터
-assets/data/
+assets/data/*
+!assets/data/kanji.db
+!assets/data/KanjiVG-NOTICE.md
 
 # 로컬/실수로 생성된 파일
 nul

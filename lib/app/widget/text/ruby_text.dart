@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:kakikaki/app/constants/palette.dart';
-import 'package:kakikaki/app/widget/dialogue/kanji_practice_dialog.dart';
+import 'package:kakikaki/app/widget/kanji/kanji_practice_sheet.dart';
+import 'package:kakikaki/app/widget/kanji/kanji_tap_text.dart';
+import 'package:kakikaki/core/utils/kanji_db_helper.dart';
 
 class RubyText extends StatelessWidget {
   const RubyText({
@@ -53,8 +55,7 @@ class RubyText extends StatelessWidget {
             style: safeBaseStyle, textScaler: TextScaler.noScaling);
       }
 
-      final kanjiRegex = RegExp(r'[\u4e00-\u9faf]');
-      final kanjiMatches = kanjiRegex.allMatches(text);
+      final kanjiMatches = KanjiDbHelper.ideographPattern.allMatches(text);
 
       if (kanjiMatches.isEmpty) {
         return Text(text,
@@ -76,7 +77,7 @@ class RubyText extends StatelessWidget {
             child: GestureDetector(
               onTap: () {
                 if (usePopup) {
-                  KanjiPracticeDialog.show(context: context, kanji: kanji);
+                  KanjiPracticeSheet.show(context: context, kanji: kanji);
                 } else {
                   onKanjiTap?.call(kanji);
                 }
@@ -129,9 +130,6 @@ class RubyText extends StatelessWidget {
       final kanji = m.group(1)!;
       final ruby = m.group(2)!;
 
-      final kanjiRegex = RegExp(r'[\u4e00-\u9faf]');
-      final kanjiMatches = kanjiRegex.allMatches(kanji);
-
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.baseline,
@@ -141,43 +139,13 @@ class RubyText extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             verticalDirection: VerticalDirection.up,
             children: [
-              // 💡 3. 소수점 픽셀 깨짐 방지: Wrap 대신 Row를 사용해 iOS Retina 해상도 오류 방지
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: kanjiMatches.isEmpty
-                    ? [
-                        GestureDetector(
-                          onTap: () {
-                            if (usePopup)
-                              KanjiPracticeDialog.show(
-                                  context: context, kanji: kanji);
-                            else
-                              onKanjiTap?.call(kanji);
-                          },
-                          child: Text(
-                            kanji,
-                            style: kanjiInnerStyle,
-                            textScaler: TextScaler.noScaling, // 💡 필수!
-                          ),
-                        )
-                      ]
-                    : kanjiMatches.map((km) {
-                        final singleKanji = km.group(0)!;
-                        return GestureDetector(
-                          onTap: () {
-                            if (usePopup)
-                              KanjiPracticeDialog.show(
-                                  context: context, kanji: singleKanji);
-                            else
-                              onKanjiTap?.call(singleKanji);
-                          },
-                          child: Text(
-                            singleKanji,
-                            style: kanjiInnerStyle,
-                            textScaler: TextScaler.noScaling, // 💡 필수!
-                          ),
-                        );
-                      }).toList(),
+              KanjiTapText(
+                text: kanji,
+                style: kanjiInnerStyle,
+                onKanjiTap: usePopup
+                    ? (value) =>
+                        KanjiPracticeSheet.show(context: context, kanji: value)
+                    : onKanjiTap,
               ),
               Text(
                 ruby,

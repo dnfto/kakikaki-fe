@@ -77,8 +77,8 @@ class _VocabularyDetailPageState extends BaseScaffoldPageState<
       );
     }
 
-    if (state.readyDiaryFeedback != null) {
-      final feedback = state.readyDiaryFeedback!;
+    final feedback = state.readyDiaryFeedback;
+    if (feedback != null && feedback.diaryId == state.diaryId) {
       final vocabularyBloc = getIt<VocabularyListBloc>();
       final list = vocabularyBloc.state.filteredItems;
       final idx = state.currentIndex;

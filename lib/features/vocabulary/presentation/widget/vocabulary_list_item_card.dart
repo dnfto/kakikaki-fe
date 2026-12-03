@@ -13,29 +13,41 @@ class VocabularyListItemCard extends StatelessWidget {
     required this.item,
     required this.isSelected,
     required this.isSelectionMode,
-    required this.folderName,
-    required this.onTap,
+    this.folderName,
+    this.isBookmarked = true,
+    this.showLevel = true,
+    this.isReadOnly = false,
+    this.headerAction,
+    this.showBookmarkAction = true,
+    this.showKanjiPopup = true,
+    this.onTap,
     this.onLongPress,
-    required this.onUnbookmarkTapped,
-    required this.onCheckTapped,
+    this.onBookmarkTapped,
+    this.onCheckTapped,
   });
 
   final VocabularyEntry item;
   final bool isSelected;
   final bool isSelectionMode;
-  final String folderName;
-  final VoidCallback onTap;
+  final String? folderName;
+  final bool isBookmarked;
+  final bool showLevel;
+  final bool isReadOnly;
+  final Widget? headerAction;
+  final bool showBookmarkAction;
+  final bool showKanjiPopup;
+  final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-  final VoidCallback onUnbookmarkTapped;
-  final VoidCallback onCheckTapped;
+  final VoidCallback? onBookmarkTapped;
+  final VoidCallback? onCheckTapped;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
+        onTap: isReadOnly ? null : onTap,
+        onLongPress: isReadOnly ? null : onLongPress,
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -52,13 +64,27 @@ class VocabularyListItemCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  CommonChip(label: folderName, icon: Icons.folder_rounded),
-                  const SizedBox(width: 6),
+                  if (folderName case final name?) ...[
+                    CommonChip(label: name, icon: Icons.folder_rounded),
+                    const SizedBox(width: 6),
+                  ],
                   CommonChip(label: item.type.label(context)),
-                  const SizedBox(width: 6),
-                  CommonChip(label: item.level.nameString),
+                  if (showLevel) ...[
+                    const SizedBox(width: 6),
+                    CommonChip(label: item.level.nameString),
+                  ],
                   const Spacer(),
-                  if (isSelectionMode)
+                  if (!isReadOnly && !isSelectionMode && headerAction != null)
+                    headerAction!,
+                  if (isReadOnly) ...[
+                    if (isBookmarked)
+                      Icon(
+                        Icons.bookmark,
+                        color: context.palette.primary,
+                        size: 20,
+                        semanticLabel: context.l10n.dictionary_bookmarked,
+                      ),
+                  ] else if (isSelectionMode)
                     GestureDetector(
                       onTap: onCheckTapped,
                       child: Icon(
@@ -69,11 +95,23 @@ class VocabularyListItemCard extends StatelessWidget {
                         size: 20,
                       ),
                     )
-                  else
-                    GestureDetector(
-                      onTap: onUnbookmarkTapped,
-                      child: Icon(Icons.bookmark,
-                          color: context.palette.primary, size: 20),
+                  else if (showBookmarkAction)
+                    Tooltip(
+                      message: isBookmarked
+                          ? context.l10n.vocabulary_delete_title
+                          : context.l10n.dictionary_bookmark_add,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints:
+                            const BoxConstraints(minWidth: 40, minHeight: 32),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: onBookmarkTapped,
+                        icon: Icon(isBookmarked
+                            ? Icons.bookmark
+                            : Icons.bookmark_border),
+                        color: context.palette.primary,
+                        iconSize: 20,
+                      ),
                     ),
                 ],
               ),
@@ -81,6 +119,7 @@ class VocabularyListItemCard extends StatelessWidget {
               RubyText(
                 text: item.ruby ?? item.word,
                 baseStyle: context.h3_700Style,
+                usePopup: !isReadOnly && showKanjiPopup,
               ),
               if (item.meaningTranslated.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -88,6 +127,7 @@ class VocabularyListItemCard extends StatelessWidget {
                   text: item.meaningTranslated,
                   baseStyle:
                       context.h6_400Style.copyWith(color: Palette.gray70),
+                  usePopup: !isReadOnly && showKanjiPopup,
                 ),
               ],
             ],

@@ -287,9 +287,11 @@ class _StudyCardBackState extends State<_StudyCardBack> {
                             Text(context.l10n.study_label_meaning,
                                 style: context.h5_600Style),
                             const SizedBox(height: 4),
-                            Text(entry.meaningTranslated,
-                                style: context.h6_400Style
-                                    .copyWith(color: Palette.gray70))
+                            RubyText(
+                              text: entry.meaningTranslated,
+                              baseStyle: context.h6_400Style
+                                  .copyWith(color: Palette.gray70),
+                            ),
                           ],
                           const SizedBox(height: 16),
                           if (entry.type == 'grammar' &&

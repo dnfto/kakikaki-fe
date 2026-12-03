@@ -3,7 +3,7 @@ description: "Lingorithm의 일본어 일기 학습 앱, 카키카키"
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 0.0.1+6
+version: 1.0.0+7
 
 environment:
   sdk: '>=3.3.4 <4.0.0'
@@ -45,6 +45,7 @@ dependencies:
   url_launcher: ^6.3.0
   package_info_plus: ^9.0.0
   path: ^1.9.1
+  path_parsing: ^1.1.0
   android_intent_plus: ^5.0.2
   arb_merger: ^0.0.2
   shared_preferences: ^2.2.2
@@ -96,10 +97,11 @@ flutter:
     - dev.env
     - prod.env
     - assets/icons/
-    - assets/icons/common/
     - assets/icons/pages/auth/
     - assets/icons/pages/study/
     - assets/images/
     - assets/images/common/
     - assets/lottie/
-    - assets/data/
+    - assets/data/kanji.db
+    - assets/data/dictionary_jlpt_levels.json
+    - assets/data/jmdict_frequency.json

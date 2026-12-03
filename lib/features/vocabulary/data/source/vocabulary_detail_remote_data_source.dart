@@ -6,6 +6,8 @@ import 'package:kakikaki/core/domain/model/part_of_speech.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/vocabulary/domain/enum/vocabulary_type.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_detail_info.dart';
+import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_entry.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// 단어/문법 상세 Supabase 통신 DataSource
 @lazySingleton
@@ -22,111 +24,68 @@ class VocabularyDetailRemoteDataSource {
   }
 
   Future<VocabularyDetailInfo?> _fetchVocabularyDetail(
-      dynamic client, int id, String? userId) async {
-    var response = await client
+      SupabaseClient client, int id, String? userId) async {
+    final json = await client
         .from('vocabulary')
         .select('id, word, reading, ruby, pos, meanings, examples, level')
         .eq('id', id)
         .limit(1)
         .maybeSingle();
 
-    if (response == null) return null;
+    if (json == null) return null;
 
-    final json = response as Map<String, dynamic>;
-    String? diaryId;
-    String? studyItemId;
-    String? folderId;
     final word = (json['word'] ?? '').toString();
-
-    final userRecResponse = await client
-        .from('user_recommendations')
-        .select('diary_id')
-        .eq('word_id', id)
-        .limit(1)
-        .maybeSingle();
-    diaryId = userRecResponse?['diary_id']?.toString();
-
-    if (userId != null) {
-      final studyItemResponse = await client
-          .from('study_items')
-          .select('id, folder_id')
-          .eq('user_id', userId)
-          .eq('type', 'word')
-          .eq('word', word)
-          .limit(1)
-          .maybeSingle();
-      studyItemId = studyItemResponse?['id']?.toString();
-      folderId = studyItemResponse?['folder_id']?.toString();
-    }
-
-    final posList =
-        (json['pos'] as List?)?.map((e) => e.toString()).toList() ?? [];
-    final examples = (json['examples'] as List?) ?? [];
-    Map<String, dynamic> firstExample = {};
-    if (examples.isNotEmpty && examples.first is Map<String, dynamic>) {
-      firstExample = examples.first as Map<String, dynamic>;
-    }
-    final levelList =
-        (json['level'] as List?)?.map((e) => e.toString()).toList() ?? [];
+    final studyItem = await _fetchStudyItem(client, userId, 'word', word);
+    final dictionaryEntry = studyItem?['dictionary_entry'];
+    final stored = VocabularyEntry.fromVocabJson({
+      ...json,
+      'study_item_id': studyItem?['id'],
+      'folder_id': studyItem?['folder_id'],
+    }, 'word');
+    final item = dictionaryEntry is Map<String, dynamic>
+        ? VocabularyEntry.fromDictionaryJson(
+            dictionaryEntry,
+            id: id,
+            level: stored.level,
+            studyItemId: stored.studyItemId,
+            folderId: stored.folderId,
+          )
+        : stored;
 
     return VocabularyDetailInfo(
-      word: word,
-      reading: (json['reading'] ?? '').toString(),
-      ruby: (json['ruby'] as String?)?.isNotEmpty == true
-          ? json['ruby'] as String?
+      word: item.word,
+      reading: item.reading,
+      ruby: item.ruby,
+      pos: item.pos,
+      meaningTranslated: item.meaningTranslated,
+      exampleJp: item.exampleJp,
+      exampleTranslated: item.exampleTranslated,
+      exampleEn: item.exampleEn,
+      level: item.level,
+      diaryId: dictionaryEntry == null
+          ? await _fetchBookmarkedDiary(client, userId, 'word_id', id)
           : null,
-      pos: PartOfSpeech.fromString(posList.isNotEmpty ? posList.first : ''),
-      meaningTranslated: _extractLocalizedMeaning(json['meanings']),
-      exampleJp: (firstExample['jp'] ?? '').toString(),
-      exampleTranslated: (firstExample['ko'] ?? '').toString(),
-      exampleEn: (firstExample['en'] ?? '').toString(),
-      level: JLPTLevel.fromString(
-        levelList.isNotEmpty ? levelList.first : 'ETC',
-      ),
-      diaryId: diaryId,
-      type: 'word',
-      studyItemId: studyItemId,
-      folderId: folderId,
+      type: item.type.name,
+      studyItemId: item.studyItemId,
+      folderId: item.folderId,
     );
   }
 
   Future<VocabularyDetailInfo?> _fetchGrammarDetail(
-      dynamic client, int id, String? userId) async {
-    var response = await client
+      SupabaseClient client, int id, String? userId) async {
+    final json = await client
         .from('grammar')
         .select('id, title, reading, ruby, level, meaning, examples')
         .eq('id', id)
         .limit(1)
         .maybeSingle();
 
-    if (response == null) return null;
+    if (json == null) return null;
 
-    final json = response as Map<String, dynamic>;
-    String? diaryId;
-    String? studyItemId;
-    String? folderId;
     final title = (json['title'] ?? '').toString();
-
-    final userRecResponse = await client
-        .from('user_recommendations')
-        .select('diary_id')
-        .eq('grammar_id', id)
-        .limit(1)
-        .maybeSingle();
-    diaryId = userRecResponse?['diary_id']?.toString();
-
-    if (userId != null) {
-      final studyItemResponse = await client
-          .from('study_items')
-          .select('id, folder_id')
-          .eq('user_id', userId)
-          .eq('type', 'grammar')
-          .eq('word', title)
-          .limit(1)
-          .maybeSingle();
-      studyItemId = studyItemResponse?['id']?.toString();
-      folderId = studyItemResponse?['folder_id']?.toString();
-    }
+    final studyItem = await _fetchStudyItem(client, userId, 'grammar', title);
+    final diaryId =
+        await _fetchBookmarkedDiary(client, userId, 'grammar_id', id);
 
     final examples = (json['examples'] as List?) ?? [];
     Map<String, dynamic> firstExample = {};
@@ -149,9 +108,40 @@ class VocabularyDetailRemoteDataSource {
       level: JLPTLevel.fromString(level),
       diaryId: diaryId,
       type: 'grammar',
-      studyItemId: studyItemId,
-      folderId: folderId,
+      studyItemId: studyItem?['id']?.toString(),
+      folderId: studyItem?['folder_id']?.toString(),
     );
+  }
+
+  Future<Map<String, dynamic>?> _fetchStudyItem(
+      SupabaseClient client, String? userId, String type, String word) async {
+    if (userId == null) return null;
+    return client
+        .from('study_items')
+        .select(type == 'word'
+            ? 'id, folder_id, dictionary_entry'
+            : 'id, folder_id')
+        .eq('user_id', userId)
+        .eq('type', type)
+        .eq('word', word)
+        .limit(1)
+        .maybeSingle();
+  }
+
+  Future<String?> _fetchBookmarkedDiary(SupabaseClient client, String? userId,
+      String referenceColumn, int id) async {
+    if (userId == null) return null;
+    final recommendation = await client
+        .from('user_recommendations')
+        .select('diary_id')
+        .eq('user_id', userId)
+        .eq(referenceColumn, id)
+        .eq('is_bookmarked', true)
+        .not('diary_id', 'is', null)
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return recommendation?['diary_id']?.toString();
   }
 }
 

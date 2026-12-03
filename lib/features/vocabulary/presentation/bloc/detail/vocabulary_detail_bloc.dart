@@ -55,6 +55,7 @@ class VocabularyDetailBloc
 
   StreamSubscription<DiaryListItem?>? _realtimeSubscription;
   Timer? _fallbackTimer;
+  int _detailRequestVersion = 0;
 
   void _cleanupRealtimeAndTimer() {
     _realtimeSubscription?.cancel();
@@ -65,12 +66,14 @@ class VocabularyDetailBloc
 
   @override
   Future<void> close() {
+    _detailRequestVersion++;
     _cleanupRealtimeAndTimer();
     return super.close();
   }
 
   Future<void> _onDetailLoaded(
       VocabularyDetailLoaded event, Emitter<VocabularyDetailState> emit) async {
+    final requestVersion = ++_detailRequestVersion;
     _cleanupRealtimeAndTimer();
 
     final currentList = _vocabularyBloc.state.filteredItems;
@@ -86,6 +89,17 @@ class VocabularyDetailBloc
     }
 
     final wordIds = currentList.map((e) => e.id).toList();
+    final switchingItem =
+        state.targetId != event.targetId || state.type != event.type.name;
+
+    if (switchingItem) {
+      emit(state.copyWith(
+        diaryId: null,
+        readyDiaryFeedback: null,
+        isDiaryFetching: false,
+        isDiaryProcessing: false,
+      ));
+    }
 
     if (event.showLoading) {
       emit(state.copyWith(
@@ -105,6 +119,7 @@ class VocabularyDetailBloc
         return detail;
       },
       doOnSuccess: (detail) {
+        if (requestVersion != _detailRequestVersion) return;
         final isSameWord = state.word.isNotEmpty &&
             state.word == detail.word &&
             state.type == detail.type;
@@ -138,6 +153,7 @@ class VocabularyDetailBloc
         ));
       },
       doOnError: (e) {
+        if (requestVersion != _detailRequestVersion) return;
         emit(state.copyWith(
             isLoading: false,
             errorMessage:
@@ -151,11 +167,15 @@ class VocabularyDetailBloc
       VocabularyDetailDiaryFeedbackRequested event,
       Emitter<VocabularyDetailState> emit) async {
     final diaryId = state.diaryId;
-    if (diaryId == null || diaryId.isEmpty) return;
-
-    if (!state.isDiaryProcessing) {
-      emit(state.copyWith(isDiaryFetching: true));
+    if (diaryId == null ||
+        diaryId.isEmpty ||
+        state.isDiaryFetching ||
+        state.isDiaryProcessing) {
+      return;
     }
+    final requestVersion = _detailRequestVersion;
+
+    emit(state.copyWith(isDiaryFetching: true));
 
     await runBlocCatching(
       handleLoading: false,
@@ -164,12 +184,17 @@ class VocabularyDetailBloc
         return _getDiaryFeedbackUseCase(diaryId);
       },
       doOnSuccess: (response) async {
+        if (requestVersion != _detailRequestVersion ||
+            state.diaryId != diaryId) {
+          return;
+        }
         if (response.status == FeedbackProcessStatus.processing) {
           emit(state.copyWith(isDiaryFetching: false, isDiaryProcessing: true));
           _cleanupRealtimeAndTimer();
 
           void report(DiaryListItem diary) {
             if (!isClosed &&
+                requestVersion == _detailRequestVersion &&
                 state.diaryId == diaryId &&
                 state.isDiaryProcessing) {
               add(VocabularyDetailEvent.realtimeUpdated(diary.toJson()));
@@ -196,9 +221,13 @@ class VocabularyDetailBloc
             attempts++;
             if (attempts >= 6) {
               _cleanupRealtimeAndTimer();
-              if (!isClosed && state.diaryId == diaryId) {
-                add(const VocabularyDetailEvent.realtimeUpdated(
-                    {'feedback_status': 'timeout'}));
+              if (!isClosed &&
+                  requestVersion == _detailRequestVersion &&
+                  state.diaryId == diaryId) {
+                add(VocabularyDetailEvent.realtimeUpdated({
+                  'id': diaryId,
+                  'feedback_status': 'timeout',
+                }));
               }
               return;
             }
@@ -221,6 +250,7 @@ class VocabularyDetailBloc
         ));
       },
       doOnError: (e) {
+        if (requestVersion != _detailRequestVersion) return;
         _cleanupRealtimeAndTimer();
         emit(state.copyWith(isDiaryFetching: false, isDiaryProcessing: false));
       },
@@ -231,6 +261,7 @@ class VocabularyDetailBloc
   Future<void> _onRealtimeUpdated(VocabularyDetailRealtimeUpdated event,
       Emitter<VocabularyDetailState> emit) async {
     final diaryData = event.diaryData;
+    if (state.diaryId == null || diaryData['id'] != state.diaryId) return;
     final status = diaryData['feedback_status']?.toString() ?? '';
 
     // 아직 진행 중이라면 UI만 '처리중'으로 업데이트하고 구독 유지
@@ -287,6 +318,7 @@ class VocabularyDetailBloc
     final userId = getIt<GlobalBloc>().state.user?.id;
     final studyItemId = state.studyItemId;
     final targetId = state.targetId;
+    final type = state.type;
 
     if (userId == null || studyItemId == null || targetId == null) return;
 
@@ -301,14 +333,10 @@ class VocabularyDetailBloc
                   .vocabulary_toast_server_init);
         }
 
-        await client.from('study_items').delete().eq('id', studyItemId);
-
-        final refCol = state.type == 'word' ? 'word_id' : 'grammar_id';
-        await client
-            .from('user_recommendations')
-            .update({'is_bookmarked': false})
-            .eq('user_id', userId)
-            .eq(refCol, targetId);
+        await client.rpc('remove_vocabulary_bookmarks', params: {
+          'p_word_ids': type == 'word' ? [targetId] : <int>[],
+          'p_grammar_ids': type == 'grammar' ? [targetId] : <int>[],
+        });
       },
       doOnSuccess: (_) {
         _vocabularyBloc.add(const VocabularyListEvent.refresh());
