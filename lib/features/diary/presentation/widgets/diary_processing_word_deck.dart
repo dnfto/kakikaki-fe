@@ -5,15 +5,18 @@ import 'package:kakikaki/app/widget/skeleton/skeleton_loader.dart';
 import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/features/diary/data/source/diary_processing_vocabulary.dart';
+import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_entry.dart';
 import 'package:kakikaki/features/vocabulary/presentation/widget/vocabulary_list_item_card.dart';
 
 class DiaryProcessingWordDeck extends StatefulWidget {
   const DiaryProcessingWordDeck({
     super.key,
     this.load = loadDiaryProcessingVocabulary,
+    this.loadRandom = loadRandomDiaryProcessingVocabulary,
   });
 
   final Future<DiaryProcessingVocabulary> Function() load;
+  final Future<DiaryProcessingVocabulary> Function() loadRandom;
 
   @override
   State<DiaryProcessingWordDeck> createState() =>
@@ -21,6 +24,8 @@ class DiaryProcessingWordDeck extends StatefulWidget {
 }
 
 class _DiaryProcessingWordDeckState extends State<DiaryProcessingWordDeck> {
+  static const _displayDuration = Duration(seconds: 3);
+
   DiaryProcessingVocabulary? _deck;
   Timer? _timer;
   var _index = 0;
@@ -32,19 +37,44 @@ class _DiaryProcessingWordDeckState extends State<DiaryProcessingWordDeck> {
   }
 
   Future<void> _load() async {
-    DiaryProcessingVocabulary deck;
+    final deck = await _loadDeck(widget.load);
+    if (mounted) _showDeck(deck);
+  }
+
+  Future<DiaryProcessingVocabulary> _loadDeck(
+    Future<DiaryProcessingVocabulary> Function() loader,
+  ) async {
     try {
-      deck = await widget.load();
+      return await loader();
     } catch (_) {
-      deck = (words: const [], bookmarked: false);
+      return (words: const <VocabularyEntry>[], bookmarked: false);
     }
-    if (!mounted) return;
-    setState(() => _deck = deck);
-    if (deck.words.length > 1) {
-      _timer = Timer.periodic(const Duration(seconds: 3), (_) {
-        setState(() => _index = (_index + 1) % deck.words.length);
-      });
+  }
+
+  void _showDeck(DiaryProcessingVocabulary deck) {
+    setState(() {
+      _deck = deck;
+      _index = 0;
+    });
+    if (deck.words.isNotEmpty && (deck.bookmarked || deck.words.length > 1)) {
+      _scheduleNext(deck);
     }
+  }
+
+  void _scheduleNext(DiaryProcessingVocabulary deck) {
+    // Load the dictionary while the last bookmark is still on screen.
+    final randomDeck = deck.bookmarked && _index == deck.words.length - 1
+        ? _loadDeck(widget.loadRandom)
+        : null;
+    _timer = Timer(_displayDuration, () async {
+      if (randomDeck != null) {
+        final next = await randomDeck;
+        if (mounted && next.words.isNotEmpty) _showDeck(next);
+        return;
+      }
+      setState(() => _index = (_index + 1) % deck.words.length);
+      _scheduleNext(deck);
+    });
   }
 
   @override
@@ -94,12 +124,12 @@ class _DiaryProcessingWordDeckState extends State<DiaryProcessingWordDeck> {
                       height: 112,
                     )
                   : VocabularyListItemCard(
-                      key: ValueKey(_index),
+                      key: ValueKey((deck!.bookmarked, _index)),
                       item: item,
                       isSelected: false,
                       isSelectionMode: false,
                       isReadOnly: true,
-                      isBookmarked: deck!.bookmarked,
+                      isBookmarked: deck.bookmarked,
                       showLevel: item.level != JLPTLevel.etc,
                     ),
             ),

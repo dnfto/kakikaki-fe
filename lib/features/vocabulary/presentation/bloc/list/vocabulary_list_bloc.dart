@@ -198,10 +198,14 @@ class VocabularyListBloc
 
   Future<void> _removeBookmarks(List<int> wordIds, List<int> grammarIds) async {
     final client = SupabaseUtils.getClientOrNull()!;
+    final userId = client.auth.currentUser?.id;
     await client.rpc<void>('remove_vocabulary_bookmarks', params: {
       'p_word_ids': wordIds,
       'p_grammar_ids': grammarIds,
     });
+    if (userId != null) {
+      VocabularyListRemoteDataSource.invalidateBookmarksFor(userId);
+    }
   }
 
   void _onToggleSelectionMode(
@@ -355,28 +359,14 @@ class VocabularyListBloc
   }
 
   void _applySearchAndSort(Emitter<VocabularyListState> emit) {
-    final query = state.searchQuery.trim().toLowerCase();
+    final query = state.searchQuery.trim();
     List<VocabularyEntry> filtered = query.isEmpty
         ? List.from(state.allItems)
-        : state.allItems.where((item) => _matchesQuery(item, query)).toList();
+        : state.allItems
+            .where((item) => item.matchesSearchQuery(query))
+            .toList();
     filtered = _applySort(filtered, state.sortType, state.sortOrder);
     emit(state.copyWith(filteredItems: filtered));
-  }
-
-  String _normalizeRuby(String input) {
-    if (input.isEmpty) return input;
-    return input.replaceAll(RegExp(r'[\[\]\(\)]'), '');
-  }
-
-  bool _matchesQuery(VocabularyEntry item, String query) {
-    final word = item.word.toLowerCase();
-    final meaning = item.meaningTranslated.toLowerCase();
-    final reading = item.reading.toLowerCase();
-    final normalizedReading = _normalizeRuby(reading);
-    return word.contains(query) ||
-        meaning.contains(query) ||
-        reading.contains(query) ||
-        normalizedReading.contains(query);
   }
 
   List<VocabularyEntry> _applySort(List<VocabularyEntry> items,

@@ -29,6 +29,17 @@ class VocabularyEntry with _$VocabularyEntry {
     String? folderId, // 폴더 ID (null이면 미분류)
   }) = _VocabularyEntry;
 
+  bool matchesSearchQuery(String query) {
+    final term = _searchKey(query);
+    if (term.isEmpty) return true;
+
+    final readingKey = _searchKey(reading);
+    return _searchKey(word).contains(term) ||
+        _searchKey(meaningTranslated).contains(term) ||
+        readingKey.contains(term) ||
+        readingKey.replaceAll(RegExp(r'[\[\]\(\)]'), '').contains(term);
+  }
+
   factory VocabularyEntry.fromDictionaryJson(
     Map<String, dynamic> entry, {
     int id = 0,
@@ -145,6 +156,14 @@ class VocabularyEntry with _$VocabularyEntry {
     );
   }
 }
+
+String _searchKey(String value) =>
+    String.fromCharCodes(value.trim().toLowerCase().runes.map((rune) {
+      final isKatakana = (rune >= 0x30a1 && rune <= 0x30f6) ||
+          rune == 0x30fd ||
+          rune == 0x30fe;
+      return isKatakana ? rune - 0x60 : rune;
+    }));
 
 // [수정됨] 모든 if문에 중괄호 {}를 넣어서 린트 에러(curly_braces_in_flow_control_structures) 해결!
 String _extractLocalizedMeaning(dynamic raw) {

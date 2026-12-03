@@ -2,12 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/app/constants/constants.dart';
 import 'package:kakikaki/app/router/router.dart';
-import 'package:kakikaki/app/widget/text/ruby_text.dart';
 import 'package:kakikaki/app/widget/widget.dart';
 import 'package:kakikaki/core/base/base_page_state.dart';
 import 'package:kakikaki/core/config/injector.dart';
@@ -22,11 +20,10 @@ import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/write/diary_write_bloc.dart';
-import 'package:kakikaki/features/dictionary/presentation/offline_dictionary_page.dart';
+import 'package:kakikaki/features/diary/presentation/widgets/diary_vocabulary_peek_sheet.dart';
 import 'package:kakikaki/features/points/data/points_repository.dart';
 import 'package:kakikaki/features/points/domain/points_summary.dart';
 import 'package:kakikaki/features/points/presentation/feedback_points_dialog.dart';
-import 'package:kakikaki/features/vocabulary/presentation/bloc/list/vocabulary_list_bloc.dart';
 
 class DiaryWritePage extends StatefulWidget {
   const DiaryWritePage({
@@ -340,35 +337,17 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Flexible(
-                                    child: TextButton.icon(
-                                  onPressed: _showVocabularyPeekSheet,
-                                  icon: const Icon(Icons.menu_book_rounded,
-                                      size: 18),
-                                  label: Text(
-                                      context.l10n.diary_write_vocabulary_peek,
-                                      style: context.h7_600Style.copyWith(
-                                          color: context.palette.surface)),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: context.palette.surface,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 4),
-                                    minimumSize: const Size(0, 40),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
+                                  child: _peekButton(
+                                    icon: Icons.menu_book_rounded,
+                                    label: context
+                                        .l10n.diary_write_vocabulary_peek,
+                                    source: DiaryPeekSource.bookmarks,
                                   ),
-                                )),
-                                TextButton(
-                                  onPressed: _showDictionarySheet,
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: context.palette.surface,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 6),
-                                    minimumSize: const Size(0, 40),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  child: Text(context.l10n.dictionary_title,
-                                      style: context.h7_600Style),
+                                ),
+                                _peekButton(
+                                  icon: Icons.translate_rounded,
+                                  label: context.l10n.dictionary_title,
+                                  source: DiaryPeekSource.dictionary,
                                 ),
                               ],
                             ),
@@ -661,111 +640,34 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
     );
   }
 
-  Future<void> _showDictionarySheet() async {
+  Widget _peekButton({
+    required IconData icon,
+    required String label,
+    required DiaryPeekSource source,
+  }) =>
+      TextButton.icon(
+        onPressed: () => _showPeekSheet(source),
+        icon: Icon(icon, size: 16),
+        label: Text(label,
+            style:
+                context.h7_600Style.copyWith(color: context.palette.surface)),
+        style: TextButton.styleFrom(
+          foregroundColor: context.palette.surface,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          minimumSize: const Size(0, 40),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      );
+
+  Future<void> _showPeekSheet(DiaryPeekSource source) async {
     FocusScope.of(context).unfocus();
     final word = await context.showModalCommonBottomSheet<String>(
       CommonBottomSheet(
         isDragHandle: true,
-        heightFactor: 0.65,
-        child: SizedBox(
-          height: context.screenHeight * 0.65,
-          child: OfflineDictionaryPage(
-            onWordSelected: (word) =>
-                Navigator.of(context, rootNavigator: true).pop(word),
-          ),
-        ),
-      ),
-    );
-    if (mounted && word != null) _insertWordToDiary(word);
-  }
-
-  Future<void> _showVocabularyPeekSheet() async {
-    FocusScope.of(context).unfocus();
-
-    final vocabBloc = getIt<VocabularyListBloc>();
-    if (vocabBloc.state.allItems.isEmpty) {
-      vocabBloc.add(const VocabularyListEvent.initialized());
-    }
-
-    final word = await context.showModalCommonBottomSheet<String>(
-      CommonBottomSheet(
-        isDragHandle: true,
-        heightFactor: 0.65, // 화면의 65% 높이 차지
-        child: SizedBox(
-          // ConstrainedBox 내부에서 Expanded가 무한정 커지는 걸 방지하기 위해 높이 고정
-          height: context.screenHeight * 0.65,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: BubbleContainer(
-                  text: context.l10n.diary_write_tap_to_insert,
-                  arrowDirection: ArrowDirection.bottomCenter,
-                  width: double.infinity,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: BlocBuilder<VocabularyListBloc, VocabularyListState>(
-                  bloc: vocabBloc,
-                  builder: (context, vocabState) {
-                    if (vocabState.allItems.isEmpty) {
-                      return Center(
-                        child: Text(
-                          context.l10n.diary_write_no_words,
-                          style: context.h6_400Style
-                              .copyWith(color: Palette.gray50),
-                        ),
-                      );
-                    }
-
-                    final items = vocabState.allItems;
-
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
-                      itemCount: items.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final item = items[index];
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => Navigator.pop(context, item.word),
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Palette.gray10,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Palette.gray20),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                RubyText(
-                                  text: (item.ruby != null &&
-                                          item.ruby!.isNotEmpty)
-                                      ? item.ruby!
-                                      : item.word,
-                                  baseStyle: context.h4_700Style,
-                                  usePopup: false,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  item.meaningTranslated,
-                                  style: context.h6_400Style
-                                      .copyWith(color: Palette.gray70),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
+        heightFactor: 0.88,
+        resizeToAvoidBottomInset: false,
+        backgroundColor: Palette.gray10,
+        child: DiaryVocabularyPeekSheet(source: source),
       ),
     );
     if (mounted && word != null) _insertWordToDiary(word);

@@ -4,6 +4,8 @@ import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 import 'package:kakikaki/features/dictionary/data/dictionary_failure.dart';
 import 'package:kakikaki/features/dictionary/data/offline_dictionary.dart';
+import 'package:kakikaki/features/vocabulary/data/source/vocabulary_list_remote_data_source.dart';
+import 'package:kakikaki/features/vocabulary/domain/enum/vocabulary_type.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 typedef DictionaryBookmarkKey = ({String word, String reading, String pos});
@@ -27,6 +29,89 @@ class DictionaryLookup {
   Future<List<Map<String, dynamic>>> search(String query,
           {required JLPTLevel level, required int offset}) =>
       offline.search(query, level: level, offset: offset);
+
+  /// Lists installed entries for the diary picker across all JLPT levels.
+  /// The cursor advances over the raw dictionary rows, including filtered rows.
+  Future<({List<Map<String, dynamic>> entries, int? nextOffset})>
+      diaryPeekEntries(
+    String query, {
+    int offset = 0,
+    Set<DictionaryBookmarkKey> hiddenKeys = const {},
+    Set<String>? cachedBookmarkedWords,
+  }) async {
+    final member = memberId;
+    var cursor = max(0, offset);
+    var canSyncBookmarks = member != null;
+    var wordbook = cachedBookmarkedWords;
+    while (true) {
+      final rows = await offline.search(query, offset: cursor);
+      final candidates = [
+        for (final entry in rows)
+          (
+            entry: entry,
+            key: dictionaryBookmarkKey(entry['jmdict'] as Map<String, dynamic>),
+          ),
+      ].where((item) => !hiddenKeys.contains(item.key)).toList();
+      final keys = candidates.map((item) => item.key).toSet();
+      var states = const <DictionaryBookmarkKey, bool>{};
+      if (canSyncBookmarks && keys.isNotEmpty) {
+        try {
+          states = await bookmarks(keys);
+        } catch (error) {
+          final failure = DictionaryFailure.fromRequest(
+            error,
+            fallback: DictionaryFailure.bookmarkFailed,
+          );
+          if (failure != DictionaryFailure.connection) throw failure;
+          canSyncBookmarks = false;
+        }
+      }
+      if (canSyncBookmarks && states.length < keys.length && wordbook == null) {
+        // Older packs may contain keys no longer present in the server catalog.
+        try {
+          final bookmarks = await const VocabularyListRemoteDataSource()
+              .fetchBookmarkedEntries();
+          wordbook = {
+            for (final entry in bookmarks)
+              if (entry.type == VocabularyType.word) entry.word,
+          };
+        } catch (error) {
+          throw DictionaryFailure.fromRequest(error,
+              fallback: DictionaryFailure.bookmarkFailed);
+        }
+      }
+      if (memberId != member) throw DictionaryFailure.signInRequired;
+
+      // On a connection failure, fall back to known bookmarks for this member.
+      // A spelling from the wordbook is used only when the exact state isn't
+      // available, since older wordbook rows may not retain catalog variants.
+      final cached = member == null
+          ? const <DictionaryBookmarkKey, bool>{}
+          : cachedBookmarks(keys);
+      final entries = <Map<String, dynamic>>[];
+      var needsBookmarkSync = false;
+      for (final item in candidates) {
+        if (member == null) {
+          entries.add(item.entry);
+          continue;
+        }
+        final saved = cached[item.key];
+        final fallback =
+            saved == true ? true : wordbook?.contains(item.key.word) ?? saved;
+        final bookmarked = states[item.key] ?? fallback;
+        if (bookmarked == false) entries.add(item.entry);
+        if (bookmarked == null) needsBookmarkSync = true;
+      }
+      if (entries.isEmpty && needsBookmarkSync) {
+        throw DictionaryFailure.connection;
+      }
+      if (rows.length < OfflineDictionary.pageSize) {
+        return (entries: entries, nextOffset: null);
+      }
+      cursor += rows.length;
+      if (entries.isNotEmpty) return (entries: entries, nextOffset: cursor);
+    }
+  }
 
   Future<List<Map<String, dynamic>>> relatedEntries(String kanji) async {
     final installed = await offline.installedEntriesContaining(kanji);
@@ -126,6 +211,7 @@ class DictionaryLookup {
         'p_bookmarked': bookmarked,
       }).timeout(const Duration(seconds: 12));
       _rememberBookmarks(member, {key: saved});
+      VocabularyListRemoteDataSource.invalidateBookmarksFor(member);
       return saved;
     } catch (error) {
       if (error is PostgrestException && error.code == 'P0001') {

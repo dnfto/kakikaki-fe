@@ -14,6 +14,7 @@ import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 import 'package:kakikaki/features/diary/domain/usecase/get_diary_feedback_usecase.dart';
 import 'package:kakikaki/features/study/domain/repository/study_repository.dart';
+import 'package:kakikaki/features/vocabulary/data/source/vocabulary_list_remote_data_source.dart';
 import 'package:kakikaki/features/vocabulary/domain/enum/vocabulary_type.dart';
 import 'package:kakikaki/features/vocabulary/domain/repository/vocabulary_detail_repository.dart';
 import 'package:kakikaki/features/vocabulary/presentation/bloc/list/vocabulary_list_bloc.dart';
@@ -337,6 +338,7 @@ class VocabularyDetailBloc
           'p_word_ids': type == 'word' ? [targetId] : <int>[],
           'p_grammar_ids': type == 'grammar' ? [targetId] : <int>[],
         });
+        VocabularyListRemoteDataSource.invalidateBookmarksFor(userId);
       },
       doOnSuccess: (_) {
         _vocabularyBloc.add(const VocabularyListEvent.refresh());

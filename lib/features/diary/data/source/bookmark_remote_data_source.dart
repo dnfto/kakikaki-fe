@@ -2,6 +2,7 @@ import 'package:injectable/injectable.dart';
 import 'package:kakikaki/core/utils/log_utils.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
+import 'package:kakikaki/features/vocabulary/data/source/vocabulary_list_remote_data_source.dart';
 
 /// 일기 피드백 화면 북마크 관련 원격 데이터 소스 (Supabase)
 @lazySingleton
@@ -223,6 +224,7 @@ class BookmarkRemoteDataSource {
             'is_bookmarked': true,
           });
         }
+        VocabularyListRemoteDataSource.invalidateBookmarksFor(userId);
 
         final existingStudyItem = await client
             .from('study_items')
@@ -273,6 +275,7 @@ class BookmarkRemoteDataSource {
           await client
               .from('user_recommendations')
               .update({'is_bookmarked': false}).eq('id', existingRec['id']);
+          VocabularyListRemoteDataSource.invalidateBookmarksFor(userId);
         }
       }
     } catch (e, stackTrace) {

@@ -1,48 +1,101 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:http/http.dart' show ClientException;
+import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_entry.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class VocabularyListRemoteDataSource {
   const VocabularyListRemoteDataSource();
 
+  static const _pageSize = 250;
+  static const _batchSize = 40;
+  static ({String userId, List<VocabularyEntry> entries})? _bookmarkSnapshot;
+  static int _bookmarkRevision = 0;
+
+  static List<VocabularyEntry>? cachedBookmarksFor(String userId) {
+    final snapshot = _bookmarkSnapshot;
+    if (snapshot?.userId != userId ||
+        SupabaseUtils.getClientOrNull()?.auth.currentUser?.id != userId) {
+      return null;
+    }
+    return snapshot?.entries;
+  }
+
+  static void invalidateBookmarksFor(String userId) {
+    _bookmarkRevision++;
+    if (_bookmarkSnapshot?.userId == userId) _bookmarkSnapshot = null;
+  }
+
+  Future<List<VocabularyEntry>> fetchBookmarkedEntries() async {
+    final client = SupabaseUtils.getClientOrNull();
+    final userId = client?.auth.currentUser?.id;
+    if (client == null || userId == null) {
+      throw StateError('Sign-in required');
+    }
+    final List<VocabularyEntry> entries;
+    try {
+      entries = await fetchBookmarks(client, userId)
+          .timeout(const Duration(seconds: 12));
+    } catch (error) {
+      if (error is TimeoutException ||
+          error is SocketException ||
+          error is ClientException) {
+        final snapshot = cachedBookmarksFor(userId);
+        if (snapshot != null) return snapshot;
+      }
+      rethrow;
+    }
+    if (client.auth.currentUser?.id != userId) {
+      throw StateError('Bookmark account changed');
+    }
+    return entries;
+  }
+
   Future<List<VocabularyEntry>> fetchBookmarks(
     SupabaseClient client,
     String userId, {
     bool wordsOnly = false,
   }) async {
+    final revision = _bookmarkRevision;
     var bookmarkQuery = client
         .from('user_recommendations')
         .select('word_id, grammar_id, created_at')
         .eq('user_id', userId)
         .eq('is_bookmarked', true);
     if (wordsOnly) bookmarkQuery = bookmarkQuery.eq('item_type', 'word');
-    final userRecResponse = await bookmarkQuery
+    final orderedBookmarks = bookmarkQuery
         .order('created_at', ascending: false)
         .order('id', ascending: false);
 
     final wordIds = <int>{};
-    final grammarIds = <int>[];
+    final grammarIds = <int>{};
 
-    for (final rec in userRecResponse) {
-      final w = rec['word_id'];
-      final g = rec['grammar_id'];
-
-      if (w != null) wordIds.add(w as int);
-      if (g != null) grammarIds.add(g as int);
+    for (var offset = 0;; offset += _pageSize) {
+      final page = await orderedBookmarks.range(offset, offset + _pageSize - 1);
+      for (final rec in page) {
+        if (rec['word_id'] case final int word) wordIds.add(word);
+        if (rec['grammar_id'] case final int grammar) grammarIds.add(grammar);
+      }
+      if (page.length < _pageSize) break;
     }
 
     final futures = await Future.wait([
-      wordIds.isNotEmpty
-          ? client
-              .from('vocabulary')
-              .select('id, word, reading, ruby, pos, meanings, examples, level')
-              .inFilter('id', wordIds.toList())
-          : Future.value([]),
-      grammarIds.isNotEmpty
-          ? client
-              .from('grammar')
-              .select('id, title, reading, ruby, level, meaning, examples')
-              .inFilter('id', grammarIds)
-          : Future.value([]),
+      _fetchBatches(
+        wordIds,
+        (ids) => client
+            .from('vocabulary')
+            .select('id, word, reading, ruby, pos, meanings, examples, level')
+            .inFilter('id', ids),
+      ),
+      _fetchBatches(
+        grammarIds,
+        (ids) => client
+            .from('grammar')
+            .select('id, title, reading, ruby, level, meaning, examples')
+            .inFilter('id', ids),
+      ),
     ]);
 
     final vocabItems = futures[0];
@@ -55,22 +108,24 @@ class VocabularyListRemoteDataSource {
         grammarItems.map((item) => item['title'] as String).toList();
 
     final studyFutures = await Future.wait([
-      vocabWords.isNotEmpty
-          ? client
-              .from('study_items')
-              .select('id, folder_id, word, dictionary_entry')
-              .eq('user_id', userId)
-              .eq('type', 'word')
-              .inFilter('word', vocabWords)
-          : Future.value([]),
-      grammarTitles.isNotEmpty
-          ? client
-              .from('study_items')
-              .select('id, folder_id, word')
-              .eq('user_id', userId)
-              .eq('type', 'grammar')
-              .inFilter('word', grammarTitles)
-          : Future.value([]),
+      _fetchBatches(
+        vocabWords,
+        (words) => client
+            .from('study_items')
+            .select('id, folder_id, word, dictionary_entry')
+            .eq('user_id', userId)
+            .eq('type', 'word')
+            .inFilter('word', words),
+      ),
+      _fetchBatches(
+        grammarTitles,
+        (titles) => client
+            .from('study_items')
+            .select('id, folder_id, word')
+            .eq('user_id', userId)
+            .eq('type', 'grammar')
+            .inFilter('word', titles),
+      ),
     ]);
 
     final vocabStudyItems = studyFutures[0];
@@ -133,6 +188,23 @@ class VocabularyListRemoteDataSource {
           if (byId[id] case final word?) word,
       ];
     }
-    return [...vocabList, ...grammarList];
+    final all = [...vocabList, ...grammarList];
+    if (client.auth.currentUser?.id == userId &&
+        revision == _bookmarkRevision) {
+      _bookmarkSnapshot = (userId: userId, entries: List.unmodifiable(all));
+    }
+    return all;
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchBatches<T>(
+    Iterable<T> values,
+    Future<List<Map<String, dynamic>>> Function(List<T>) fetch,
+  ) async {
+    final list = values.toList(growable: false);
+    final rows = <Map<String, dynamic>>[];
+    for (var offset = 0; offset < list.length; offset += _batchSize) {
+      rows.addAll(await fetch(list.skip(offset).take(_batchSize).toList()));
+    }
+    return rows;
   }
 }

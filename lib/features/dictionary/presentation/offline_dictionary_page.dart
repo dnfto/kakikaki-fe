@@ -18,6 +18,7 @@ import 'package:kakikaki/features/dictionary/data/dictionary_failure.dart';
 import 'package:kakikaki/features/dictionary/data/dictionary_lookup.dart';
 import 'package:kakikaki/features/dictionary/data/hidden_dictionary_words.dart';
 import 'package:kakikaki/features/dictionary/data/offline_dictionary.dart';
+import 'package:kakikaki/features/dictionary/presentation/dictionary_failure_message.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_entry.dart';
 import 'package:kakikaki/features/vocabulary/presentation/bloc/list/vocabulary_list_bloc.dart';
 import 'package:kakikaki/features/vocabulary/presentation/widget/vocabulary_list_item_card.dart';
@@ -182,7 +183,7 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
       final failure = DictionaryFailure.fromRequest(error,
           fallback: DictionaryFailure.bookmarkFailed);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_failureMessage(context, failure))),
+        SnackBar(content: Text(dictionaryFailureMessage(context, failure))),
       );
     } finally {
       if (mounted) setState(() => _pendingBookmarks.remove(key));
@@ -334,7 +335,7 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
           if (_downloadFailure case final failure?)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(_failureMessage(context, failure),
+              child: Text(dictionaryFailureMessage(context, failure),
                   textAlign: TextAlign.center),
             ),
         ],
@@ -446,22 +447,6 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
 
 DictionaryBookmarkKey _entryKey(Map<String, dynamic> entry) =>
     dictionaryBookmarkKey(entry['jmdict'] as Map<String, dynamic>);
-
-String _failureMessage(BuildContext context, DictionaryFailure failure) {
-  final l10n = context.l10n;
-  return switch (failure) {
-    DictionaryFailure.signInRequired => l10n.dictionary_sign_in_required,
-    DictionaryFailure.connection => l10n.network_connection_exception,
-    DictionaryFailure.serverUnavailable => l10n.dictionary_server_unavailable,
-    DictionaryFailure.bookmarkFailed => l10n.dictionary_bookmark_failed,
-    DictionaryFailure.bookmarkLimit => l10n.dictionary_bookmark_limit,
-    DictionaryFailure.bookmarkVariantConflict =>
-      l10n.dictionary_bookmark_variant_conflict,
-    DictionaryFailure.packNotPublished => l10n.dictionary_pack_unpublished,
-    DictionaryFailure.downloadFailed => l10n.dictionary_download_failed,
-    DictionaryFailure.invalidPack => l10n.dictionary_pack_invalid,
-  };
-}
 
 class _RetryMessage extends StatelessWidget {
   const _RetryMessage({required this.message, required this.retry});
@@ -584,7 +569,7 @@ class _DictionaryEntriesState extends State<_DictionaryEntries> {
   Widget _retry(BuildContext context) {
     final error = _paging.error;
     final message = error is DictionaryFailure
-        ? _failureMessage(context, error)
+        ? dictionaryFailureMessage(context, error)
         : context.l10n.dictionary_offline_read_failed;
     return _RetryMessage(
         message: message, retry: _paging.retryLastFailedRequest);

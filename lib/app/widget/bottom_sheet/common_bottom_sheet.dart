@@ -54,6 +54,7 @@ class CommonBottomSheet extends StatelessWidget {
     this.heightFactor,
     this.resizeToAvoidBottomInset = true,
     this.isDragHandle = false,
+    this.backgroundColor,
     required this.child,
   });
 
@@ -65,6 +66,7 @@ class CommonBottomSheet extends StatelessWidget {
     this.heightFactor,
     this.resizeToAvoidBottomInset = true,
     this.isDragHandle = false,
+    this.backgroundColor,
     double gap = Dimens.bottomSheetGap,
     required Iterable<Widget> options,
   })  : padding = EdgeInsets.zero,
@@ -96,6 +98,7 @@ class CommonBottomSheet extends StatelessWidget {
   final double? heightFactor;
   final bool resizeToAvoidBottomInset;
   final bool isDragHandle;
+  final Color? backgroundColor;
   final Widget child;
 
   @override
@@ -111,7 +114,7 @@ class CommonBottomSheet extends StatelessWidget {
       onTap: FocusScope.of(context).unfocus,
       child: Container(
         decoration: BoxDecoration(
-          color: context.palette.surface,
+          color: backgroundColor ?? context.palette.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(

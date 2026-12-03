@@ -21,6 +21,10 @@ Future<DiaryProcessingVocabulary> loadDiaryProcessingVocabulary() async {
     }
   }
 
+  return loadRandomDiaryProcessingVocabulary();
+}
+
+Future<DiaryProcessingVocabulary> loadRandomDiaryProcessingVocabulary() async {
   final entries = await DictionaryLookup().randomEntries();
   return (
     words: entries.map(VocabularyEntry.fromDictionaryJson).toList(),
