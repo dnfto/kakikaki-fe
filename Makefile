@@ -76,7 +76,9 @@ init:
 	$(DART) run tool/init.dart
 
 splash:
+	@echo "Splash 이미지 생성 중..."
 	$(DART) run flutter_native_splash:create
+	@echo "Splash 이미지 생성 완료!"
 
 # 아이콘 생성 (flutter_launcher_icons 사용)
 icons:
@@ -228,11 +230,6 @@ supa-deploy:
 	supabase functions deploy gemini-agent --no-verify-jwt
 	supabase functions deploy delete-account --no-verify-jwt
 	@echo "Supabase 배포 완료!"
-
-make splash:
-	@echo "Splash 이미지 생성 중..."
-	@flutter pub run flutter_native_splash:create
-	@echo "Splash 이미지 생성 완료!"
 
 make app-icons:
 	@echo "앱 아이콘 생성 중..."
