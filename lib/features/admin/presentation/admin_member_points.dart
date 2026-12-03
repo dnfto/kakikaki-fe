@@ -84,8 +84,10 @@ class _AdminPointGrantDialogueState extends State<_AdminPointGrantDialogue> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final format = NumberFormat.decimalPattern(l10n.localeName);
-    return PopScope(
-      canPop: !_isGranting,
+    return UnsavedChangesScope(
+      hasUnsavedChanges:
+          widget.isCurrentAdmin() && (_amount.isNotEmpty || _reason.isNotEmpty),
+      isSaving: _isGranting,
       child: FutureBuilder<int>(
         future: _balance,
         builder: (context, snapshot) {
@@ -97,6 +99,7 @@ class _AdminPointGrantDialogueState extends State<_AdminPointGrantDialogue> {
             submitLabel: _grantError == null
                 ? l10n.admin_points_grant
                 : l10n.action_retry,
+            onCancel: () => Navigator.maybePop(context),
             isSubmitting: _isGranting,
             onSubmit: canGrant &&
                     loaded &&

@@ -1,9 +1,33 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+class AdminPointCosts {
+  const AdminPointCosts({
+    required this.onlineFeedbackCost,
+    required this.version,
+  });
+
+  static const minOnlineFeedbackCost = 1;
+  static const maxOnlineFeedbackCost = 100000;
+  static const maxChangeReasonLength = 500;
+
+  factory AdminPointCosts.fromJson(Map<String, dynamic> row) => AdminPointCosts(
+        onlineFeedbackCost: (row['online_feedback_cost'] as num).toInt(),
+        version: (row['version'] as num).toInt(),
+      );
+
+  final int onlineFeedbackCost;
+  final int version;
+}
+
+class AdminPointCostConflict implements Exception {
+  const AdminPointCostConflict();
+}
+
 class AdminMemberRepository {
   const AdminMemberRepository(this._client);
 
   static const aiDiagnosticsPageSize = 50;
+  static const aiDiagnosticNotesPageSize = 30;
 
   final SupabaseClient _client;
 
@@ -28,6 +52,34 @@ class AdminMemberRepository {
       params: {'p_before_id': beforeId},
     ).timeout(const Duration(seconds: 15));
     return List<Map<String, dynamic>>.from(rows);
+  }
+
+  Future<List<Map<String, dynamic>>> aiDiagnosticNotes(
+    int diagnosticId, {
+    int? beforeId,
+  }) async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'admin_list_local_ai_diagnostic_notes',
+      params: {'p_diagnostic_id': diagnosticId, 'p_before_id': beforeId},
+    ).timeout(const Duration(seconds: 15));
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  Future<void> addAiDiagnosticNote(
+    int diagnosticId, {
+    required String likelyCause,
+    required String recommendedFix,
+    required String requestId,
+  }) async {
+    await _client.rpc<Map<String, dynamic>>(
+      'admin_add_local_ai_diagnostic_note',
+      params: {
+        'p_diagnostic_id': diagnosticId,
+        'p_likely_cause': likelyCause,
+        'p_recommended_fix': recommendedFix,
+        'p_request_id': requestId,
+      },
+    ).timeout(const Duration(seconds: 15));
   }
 
   Future<void> replyToInquiry(String inquiryId, String reply,
@@ -59,6 +111,36 @@ class AdminMemberRepository {
         'p_member': memberId,
         'p_purpose': purpose,
       }).timeout(const Duration(seconds: 15));
+
+  Future<AdminPointCosts> getPointCosts() async {
+    final row = await _client
+        .rpc<Map<String, dynamic>>('admin_get_diary_point_costs')
+        .timeout(const Duration(seconds: 15));
+    return AdminPointCosts.fromJson(row);
+  }
+
+  Future<AdminPointCosts> setOnlineFeedbackCost({
+    required int cost,
+    required int expectedVersion,
+    required String reason,
+  }) async {
+    try {
+      final row = await _client.rpc<Map<String, dynamic>>(
+        'admin_set_online_diary_point_cost',
+        params: {
+          'p_cost': cost,
+          'p_expected_version': expectedVersion,
+          'p_reason': reason,
+        },
+      ).timeout(const Duration(seconds: 15));
+      return AdminPointCosts.fromJson(row);
+    } on PostgrestException catch (error) {
+      if (error.message == 'point_cost_conflict') {
+        throw const AdminPointCostConflict();
+      }
+      rethrow;
+    }
+  }
 
   Future<int> grantMemberPoints(String memberId,
           {required int amount,

@@ -271,6 +271,16 @@ class _HomePageState
   }
 
   @override
+  Widget buildFloatingActionButton(BuildContext context) =>
+      BlocSelector<GlobalBloc, GlobalState, String?>(
+        bloc: getIt<GlobalBloc>(),
+        selector: _signedInAccount,
+        builder: (context, userId) => userId == null
+            ? const SizedBox.shrink()
+            : AdminMemberEntry(key: ValueKey(userId)),
+      );
+
+  @override
   Widget buildPage(BuildContext context, HomeState state) {
     final isWithinWritableWeekWindow =
         _isDateWithinWritableWeekWindow(state.selectedDay);
@@ -308,17 +318,6 @@ class _HomePageState
               _buildDiaryWriteButton(context),
             const SizedBox(height: 8),
           ],
-          BlocSelector<GlobalBloc, GlobalState, String?>(
-            bloc: getIt<GlobalBloc>(),
-            selector: (state) => state.isLoggedIn ? state.user?.id : null,
-            builder: (context, userId) => userId == null
-                ? const SizedBox.shrink()
-                : AdminMemberEntry(
-                    key: ValueKey(userId),
-                    buildButton: (label, onPressed) =>
-                        _buildHomeButton(context, label, onPressed),
-                  ),
-          ),
           if (selectedDiary != null) ...[
             const SizedBox(height: 12),
             _buildDiaryCard(context, selectedDiary),

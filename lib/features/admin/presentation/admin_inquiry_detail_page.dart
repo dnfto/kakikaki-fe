@@ -112,7 +112,7 @@ class _AdminInquiryDetailPageState extends State<_AdminInquiryDetailPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return CommonScaffold(
+    final scaffold = CommonScaffold(
       backgroundColor: Palette.gray10,
       resizeToAvoidBottomInset: true,
       appBar: DefaultCommonAppbar(
@@ -148,6 +148,14 @@ class _AdminInquiryDetailPageState extends State<_AdminInquiryDetailPage> {
           return _buildDetail(context, row);
         },
       ),
+    );
+    return UnsavedChangesScope(
+      hasUnsavedChanges: _composing &&
+          _savedReply == null &&
+          _reply.text.trim().isNotEmpty &&
+          widget.isCurrentAdmin(),
+      isSaving: _sending,
+      child: scaffold,
     );
   }
 

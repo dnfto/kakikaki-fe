@@ -93,6 +93,8 @@ class CommonElevatedButton extends StatelessWidget {
 
     final buttonTextWidget = Text(
       text,
+      maxLines: isLoading ? 1 : null,
+      overflow: isLoading ? TextOverflow.ellipsis : null,
       style: textStyle ??
           context.h6_600Style.copyWith(
             color: isDisable ? disableFg : baseFg,
@@ -116,7 +118,7 @@ class CommonElevatedButton extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8), // 스피너와 텍스트 사이 간격
-                  buttonTextWidget,
+                  Flexible(child: buttonTextWidget),
                 ],
               )
             : buttonTextWidget,

@@ -12,6 +12,7 @@ import 'package:kakikaki/app/widget/widget.dart';
 import 'package:kakikaki/core/base/pagination/app_paging_controller.dart';
 import 'package:kakikaki/core/extension/context_extension.dart';
 import 'package:kakikaki/core/utils/request_id.dart';
+import 'package:kakikaki/features/admin/data/admin_diagnostic_ai.dart';
 import 'package:kakikaki/features/admin/data/admin_member_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -19,6 +20,7 @@ part 'admin_inquiry_detail_page.dart';
 part 'admin_ai_diagnostics.dart';
 part 'admin_member_points.dart';
 part 'admin_member_status.dart';
+part 'admin_point_costs.dart';
 
 class AdminMemberPage extends StatefulWidget {
   const AdminMemberPage({super.key, required this.client})
@@ -27,6 +29,8 @@ class AdminMemberPage extends StatefulWidget {
       : _section = _AdminPageSection.inquiries;
   const AdminMemberPage.aiDiagnostics({super.key, required this.client})
       : _section = _AdminPageSection.aiDiagnostics;
+  const AdminMemberPage.pointCosts({super.key, required this.client})
+      : _section = _AdminPageSection.pointCosts;
   final SupabaseClient client;
   final _AdminPageSection _section;
 
@@ -39,9 +43,10 @@ class AdminMemberPage extends StatefulWidget {
 class _AdminMemberPageState extends State<AdminMemberPage> {
   late final _repository = AdminMemberRepository(widget.client);
   late final String? _adminId;
-  StreamSubscription<AuthState>? _diagnosticsSession;
+  StreamSubscription<AuthState>? _authChanges;
   Timer? _searchDelay;
   Future<bool>? _authentication;
+  bool _mfaPromptOpened = false;
   String _searchTerm = '';
   _InquiryFilter _inquiryFilter = _InquiryFilter.all;
   int _inboxVersion = 0;
@@ -51,8 +56,8 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
   void initState() {
     super.initState();
     _adminId = widget.client.auth.currentUser?.id;
-    if (widget._section == _AdminPageSection.aiDiagnostics) {
-      _diagnosticsSession = widget.client.auth.onAuthStateChange.listen((_) {
+    if (_requiresActiveMfa) {
+      _authChanges = widget.client.auth.onAuthStateChange.listen((_) {
         if (mounted) setState(() {});
       });
     }
@@ -63,7 +68,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
 
   @override
   void dispose() {
-    unawaited(_diagnosticsSession?.cancel());
+    unawaited(_authChanges?.cancel());
     _searchDelay?.cancel();
     super.dispose();
   }
@@ -101,6 +106,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
     }
     final factorId = enrollment?.id ?? factors.totp.first.id;
     final l10n = context.l10n;
+    setState(() => _mfaPromptOpened = true);
     final code = await _requestText(
       context,
       title: l10n.admin_mfa,
@@ -108,20 +114,23 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
       instructions: enrollment == null ? null : l10n.admin_mfa_setup,
       setupKey: enrollment?.totp?.secret,
       setupQr: enrollment?.totp?.qrCode,
-      numeric: true,
+      verifyCode: (code) async {
+        if (!_isCurrentAdmin) return false;
+        await mfa.challengeAndVerify(factorId: factorId, code: code);
+        return _isCurrentAdmin && _hasMfa;
+      },
     );
-    if (widget.client.auth.currentUser?.id != _adminId) return false;
     if (code == null) {
-      if (enrollment != null) await mfa.unenroll(factorId);
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
+      if (enrollment != null &&
+          widget.client.auth.currentUser?.id == _adminId) {
+        await mfa.unenroll(factorId);
+      }
       return false;
     }
-    try {
-      await mfa.challengeAndVerify(factorId: factorId, code: code);
-      return _isCurrentAdmin;
-    } catch (_) {
-      if (enrollment != null) await mfa.unenroll(factorId);
-      rethrow;
-    }
+    return _isCurrentAdmin && _hasMfa;
   }
 
   bool get _isCurrentAdmin =>
@@ -381,6 +390,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
         title: switch (widget._section) {
           _AdminPageSection.inquiries => l10n.admin_inquiry_check,
           _AdminPageSection.aiDiagnostics => l10n.admin_ai_diagnostics,
+          _AdminPageSection.pointCosts => l10n.admin_point_costs,
           _AdminPageSection.members => l10n.admin_member_select,
         },
         actions: [
@@ -403,23 +413,25 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
         future: _authentication,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
+            if (_mfaPromptOpened) return const SizedBox.shrink();
             return const Center(child: DefaultCircularProgressIndicator());
           }
-          final diagnosticsRequireMfa =
-              widget._section == _AdminPageSection.aiDiagnostics && !_hasMfa;
           if (snapshot.data != true ||
               !_isCurrentAdmin ||
-              diagnosticsRequireMfa) {
-            return Center(
-              child: CommonElevatedButton(
-                isExpandedWidth: false,
-                onPressed: _authenticate,
-                text: snapshot.hasError ? l10n.admin_mfa_retry : l10n.admin_mfa,
-              ),
+              (_requiresActiveMfa && !_hasMfa)) {
+            return EmptyStateWidget(
+              text: l10n.admin_list_auth_failed,
+              icon: Icons.lock_outline,
             );
           }
           if (widget.showInquiries) {
             return _buildInquiryInbox(context);
+          }
+          if (widget._section == _AdminPageSection.pointCosts) {
+            return _AdminPointCostsEditor(
+              repository: _repository,
+              canEdit: () => _isCurrentAdmin && _hasMfa,
+            );
           }
           if (widget._section == _AdminPageSection.aiDiagnostics) {
             return _PagedEntries(
@@ -429,7 +441,10 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
               ),
               pageSize: AdminMemberRepository.aiDiagnosticsPageSize,
               nextPageKey: (lastRow) => lastRow['id'] as int,
-              tile: (context, row) => _AdminAiDiagnosticCard(row: row),
+              tile: (context, row) => _AdminAiDiagnosticCard(
+                row: row,
+                onTap: () => _openAiDiagnostic(context, row),
+              ),
             );
           }
           final searchTerm = _searchTerm;
@@ -463,9 +478,26 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
     );
   }
 
+  bool get _requiresActiveMfa =>
+      widget._section == _AdminPageSection.aiDiagnostics ||
+      widget._section == _AdminPageSection.pointCosts;
+
   bool get _hasMfa =>
       widget.client.auth.mfa.getAuthenticatorAssuranceLevel().currentLevel ==
       AuthenticatorAssuranceLevels.aal2;
+
+  void _openAiDiagnostic(BuildContext context, Map<String, dynamic> row) {
+    bool canView() => _isCurrentAdmin && _hasMfa;
+    if (!canView()) return;
+    Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => _AdminAiDiagnosticDetailPage(
+        row: row,
+        repository: _repository,
+        authChanges: widget.client.auth.onAuthStateChange,
+        canView: canView,
+      ),
+    ));
+  }
 
   Widget _buildInquiryInbox(BuildContext context) {
     final l10n = context.l10n;
@@ -579,7 +611,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
   }
 }
 
-enum _AdminPageSection { members, inquiries, aiDiagnostics }
+enum _AdminPageSection { members, inquiries, aiDiagnostics, pointCosts }
 
 enum _InquiryFilter { all, unanswered, answered }
 
@@ -800,40 +832,88 @@ Future<String?> _requestText(
   String? instructions,
   String? setupKey,
   String? setupQr,
-  bool numeric = false,
+  Future<bool> Function(String)? verifyCode,
 }) {
+  final isMfa = verifyCode != null;
   var input = '';
+  var submitting = false;
+  var verificationFailed = false;
   return showDialog<String>(
     context: context,
+    barrierDismissible: !isMfa,
     builder: (context) => StatefulBuilder(
-      builder: (context, refresh) => CommonFormDialogue(
-        title: title,
-        submitLabel: context.l10n.action_confirm,
-        onSubmit: (numeric ? input.length == 6 : input.isNotEmpty)
-            ? () => Navigator.pop(context, input)
-            : null,
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (instructions != null) Text(instructions),
-          if (setupQr != null)
-            SvgPicture.string(
-              setupQr.replaceFirst('data:image/svg+xml;utf-8,', ''),
-              height: 140,
-              width: 140,
+      builder: (context, refresh) {
+        Future<void> submit() async {
+          if (submitting) return;
+          final value = input;
+          if (!isMfa) {
+            Navigator.pop(context, value);
+            return;
+          }
+
+          refresh(() {
+            submitting = true;
+            verificationFailed = false;
+          });
+          var verified = false;
+          try {
+            verified = await verifyCode(value);
+          } catch (_) {
+            // Keep the form open so the administrator can try another code.
+          }
+          if (!context.mounted) return;
+          if (verified && ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.pop(context, value);
+            return;
+          }
+          refresh(() {
+            submitting = false;
+            verificationFailed = true;
+          });
+        }
+
+        final hasInput = isMfa ? input.length == 6 : input.isNotEmpty;
+        final dialog = CommonFormDialogue(
+          title: title,
+          submitLabel: context.l10n.action_confirm,
+          onSubmit: hasInput && !submitting ? submit : null,
+          onCancel: isMfa ? null : () => Navigator.maybePop(context),
+          isSubmitting: submitting,
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (instructions != null) Text(instructions),
+            if (setupQr != null)
+              SvgPicture.string(
+                setupQr.replaceFirst('data:image/svg+xml;utf-8,', ''),
+                height: 140,
+                width: 140,
+              ),
+            if (setupKey != null) SelectableText(setupKey),
+            CommonTextFormField(
+              autofocus: setupKey == null,
+              label: Text(label),
+              enabled: !submitting,
+              autocorrect: !isMfa,
+              enableSuggestions: !isMfa,
+              keyboardType: isMfa ? TextInputType.number : TextInputType.text,
+              inputFormatters:
+                  isMfa ? [FilteringTextInputFormatter.digitsOnly] : null,
+              maxLength: isMfa ? 6 : 300,
+              errorText:
+                  verificationFailed ? context.l10n.admin_mfa_retry : null,
+              onChanged: (value) => refresh(() {
+                input = value.trim();
+                verificationFailed = false;
+              }),
             ),
-          if (setupKey != null) SelectableText(setupKey),
-          CommonTextFormField(
-            autofocus: setupKey == null,
-            label: Text(label),
-            autocorrect: !numeric,
-            enableSuggestions: !numeric,
-            keyboardType: numeric ? TextInputType.number : TextInputType.text,
-            inputFormatters:
-                numeric ? [FilteringTextInputFormatter.digitsOnly] : null,
-            maxLength: numeric ? 6 : 300,
-            onChanged: (value) => refresh(() => input = value.trim()),
-          ),
-        ]),
-      ),
+          ]),
+        );
+        return isMfa
+            ? PopScope(canPop: false, child: dialog)
+            : UnsavedChangesScope(
+                hasUnsavedChanges: hasInput,
+                child: dialog,
+              );
+      },
     ),
   );
 }

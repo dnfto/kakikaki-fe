@@ -428,6 +428,7 @@ class CommonFormDialogue extends StatelessWidget {
     required this.content,
     required this.submitLabel,
     required this.onSubmit,
+    this.onCancel,
     this.isSubmitting = false,
   });
 
@@ -435,6 +436,7 @@ class CommonFormDialogue extends StatelessWidget {
   final Widget content;
   final String submitLabel;
   final VoidCallback? onSubmit;
+  final VoidCallback? onCancel;
   final bool isSubmitting;
 
   @override
@@ -458,8 +460,9 @@ class CommonFormDialogue extends StatelessWidget {
                 Expanded(
                   child: CommonOutlinedButton(
                     label: context.l10n.action_cancel,
-                    onPressed:
-                        isSubmitting ? null : () => Navigator.pop(context),
+                    onPressed: isSubmitting
+                        ? null
+                        : onCancel ?? () => Navigator.pop(context),
                   ),
                 ),
                 const SizedBox(width: 8),

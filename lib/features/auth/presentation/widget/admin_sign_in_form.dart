@@ -30,6 +30,7 @@ class _AdminSignInDialogState extends State<AdminSignInDialog> {
         _password.text.isEmpty) {
       return;
     }
+    FocusScope.of(context).unfocus();
     setState(() {
       _submitting = true;
       _rejected = false;

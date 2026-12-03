@@ -77,7 +77,7 @@ class CommonElevatedIconButton extends StatelessWidget {
                 height: height - padding.vertical,
                 child: FittedBox(
                     child: DefaultCircularProgressIndicator(
-                        color: foregroundColor)),
+                        color: context.palette.onSurface)),
               )
             : icon,
       ),
