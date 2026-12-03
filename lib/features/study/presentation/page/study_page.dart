@@ -252,102 +252,15 @@ class _StudyPageState
 
   Future<void> _showEditBottomSheet(
       BuildContext context, StudyEntry current) async {
-    final meaningController =
-        TextEditingController(text: current.meaningTranslated);
-    final jpController = TextEditingController(text: current.exampleJp);
-    final koController = TextEditingController(text: current.exampleTranslated);
-
-    await showModalBottomSheet<bool>(
+    final changes = await showModalBottomSheet<StudyUpdateCardContent>(
       context: context,
       isScrollControlled: true,
+      enableDrag: false,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-            left: 20,
-            right: 20,
-            top: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                RubyText(
-                    text: current.ruby ?? current.word,
-                    baseStyle: context.h4_600Style),
-                IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context, false)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text('뜻', style: context.h7_600Style),
-            const SizedBox(height: 6),
-            TextField(
-                controller: meaningController,
-                decoration: InputDecoration(
-                    hintStyle:
-                        context.h8_400Style.copyWith(color: Palette.gray30),
-                    filled: true,
-                    fillColor: Palette.gray10,
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none)),
-                maxLines: 2),
-            const SizedBox(height: 16),
-            Row(children: [
-              Text('예문', style: context.h7_600Style),
-              const SizedBox(width: 4),
-              CommonTooltip(message: context.l10n.study_furigana_hint)
-            ]),
-            const SizedBox(height: 6),
-            TextField(
-                controller: jpController,
-                decoration: InputDecoration(
-                    hintText: context.l10n.study_furigana_hint,
-                    hintStyle:
-                        context.h8_400Style.copyWith(color: Palette.gray30),
-                    filled: true,
-                    fillColor: Palette.gray10,
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none)),
-                maxLines: 2),
-            const SizedBox(height: 16),
-            Text(context.l10n.study_example_translation,
-                style: context.h7_600Style),
-            const SizedBox(height: 6),
-            TextField(
-                controller: koController,
-                decoration: InputDecoration(
-                    filled: true,
-                    fillColor: Palette.gray10,
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none)),
-                maxLines: 2),
-            const SizedBox(height: 24),
-            CommonElevatedButton(
-              text: context.l10n.study_save,
-              height: 52,
-              isExpandedWidth: true,
-              onPressed: () {
-                bloc.add(StudyUpdateCardContent(
-                    entryId: current.id,
-                    meaningTranslated: meaningController.text.trim(),
-                    exampleJp: jpController.text.trim(),
-                    exampleTranslated: koController.text.trim()));
-                Navigator.pop(context, true);
-              },
-            ),
-            const SizedBox(height: 32),
-          ],
-        ),
-      ),
+      builder: (_) => _StudyCardEditSheet(entry: current),
     );
+    if (mounted && changes != null) bloc.add(changes);
   }
 
   Widget _buildFolderSelection(BuildContext context, StudyState state) {
@@ -503,5 +416,139 @@ class _StudyPageState
       elevatedButtonText: context.l10n.action_delete,
     );
     if (result == true) bloc.add(StudyDeleteFolder(folder.id));
+  }
+}
+
+class _StudyCardEditSheet extends StatefulWidget {
+  const _StudyCardEditSheet({required this.entry});
+
+  final StudyEntry entry;
+
+  @override
+  State<_StudyCardEditSheet> createState() => _StudyCardEditSheetState();
+}
+
+class _StudyCardEditSheetState extends State<_StudyCardEditSheet> {
+  late final _meaningController =
+      TextEditingController(text: widget.entry.meaningTranslated);
+  late final _jpController =
+      TextEditingController(text: widget.entry.exampleJp);
+  late final _koController =
+      TextEditingController(text: widget.entry.exampleTranslated);
+  late final _fields = Listenable.merge([
+    _meaningController,
+    _jpController,
+    _koController,
+  ]);
+
+  @override
+  void dispose() {
+    _meaningController.dispose();
+    _jpController.dispose();
+    _koController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = widget.entry;
+    return ListenableBuilder(
+      listenable: _fields,
+      builder: (context, child) => UnsavedChangesScope(
+        hasUnsavedChanges:
+            _meaningController.text.trim() != entry.meaningTranslated.trim() ||
+                _jpController.text.trim() != entry.exampleJp.trim() ||
+                _koController.text.trim() != entry.exampleTranslated.trim(),
+        child: child!,
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+            left: 20,
+            right: 20,
+            top: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                RubyText(
+                    text: entry.ruby ?? entry.word,
+                    baseStyle: context.h4_600Style),
+                IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.maybePop(context)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text('뜻', style: context.h7_600Style),
+            const SizedBox(height: 6),
+            TextField(
+                controller: _meaningController,
+                decoration: InputDecoration(
+                    hintStyle:
+                        context.h8_400Style.copyWith(color: Palette.gray30),
+                    filled: true,
+                    fillColor: Palette.gray10,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none)),
+                maxLines: 2),
+            const SizedBox(height: 16),
+            Row(children: [
+              Text('예문', style: context.h7_600Style),
+              const SizedBox(width: 4),
+              CommonTooltip(message: context.l10n.study_furigana_hint)
+            ]),
+            const SizedBox(height: 6),
+            TextField(
+                controller: _jpController,
+                decoration: InputDecoration(
+                    hintText: context.l10n.study_furigana_hint,
+                    hintStyle:
+                        context.h8_400Style.copyWith(color: Palette.gray30),
+                    filled: true,
+                    fillColor: Palette.gray10,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none)),
+                maxLines: 2),
+            const SizedBox(height: 16),
+            Text(context.l10n.study_example_translation,
+                style: context.h7_600Style),
+            const SizedBox(height: 6),
+            TextField(
+                controller: _koController,
+                decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Palette.gray10,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none)),
+                maxLines: 2),
+            const SizedBox(height: 24),
+            CommonElevatedButton(
+              text: context.l10n.study_save,
+              height: 52,
+              isExpandedWidth: true,
+              onPressed: () {
+                Navigator.pop(
+                  context,
+                  StudyUpdateCardContent(
+                    entryId: entry.id,
+                    meaningTranslated: _meaningController.text.trim(),
+                    exampleJp: _jpController.text.trim(),
+                    exampleTranslated: _koController.text.trim(),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 32),
+          ],
+        ),
+      ),
+    );
   }
 }

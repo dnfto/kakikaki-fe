@@ -24,9 +24,13 @@ class _WithdrawalReasonPageState
           verticalMargin: 0,
           isBottomNavigationBar: false,
           backgroundColor: Palette.gray10,
+          confirmDiscardOnBack: true,
         );
 
   final TextEditingController _customReasonController = TextEditingController();
+
+  @override
+  bool get isSavingChanges => commonState.isLoading;
 
   @override
   String get appBarTitle => context.l10n.withdrawal_title;

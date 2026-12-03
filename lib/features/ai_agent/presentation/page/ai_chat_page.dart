@@ -23,6 +23,7 @@ class _AiChatPageState
           backgroundColor: Palette.white,
           horizontalMargin: 0,
           verticalMargin: 0,
+          confirmDiscardOnBack: true,
         );
 
   final TextEditingController _messageController = TextEditingController();
@@ -197,7 +198,7 @@ class _AiChatPageState
       ),
     );
 
-    _messageController.clear();
+    safeSetState(_messageController.clear);
   }
 
   String? _getUserId() {

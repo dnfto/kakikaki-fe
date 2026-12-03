@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 
 import 'package:kakikaki/l10n/app_localizations.dart';
 
+part 'unsaved_changes_scope.dart';
+
 /// 리스트 선택 다이얼로그에서 사용할 항목
 class ListChoiceItem<T> {
   const ListChoiceItem({
@@ -262,20 +264,17 @@ class CommonDialogue extends StatelessWidget {
     );
   }
 
-  /// 뒤로가기 확인 다이얼로그
-  static Future<void> showBackConfirmationDialog({
+  static Future<bool?> showBackConfirmationDialog({
     required BuildContext context,
-    required String title,
-    bool? barrierDismissible,
   }) {
-    return showTwoChoiceDialogue(
+    final l10n = context.l10n;
+    return showTwoChoiceConfirmDialogue(
       context: context,
-      title: title,
-      content: '작성 중인 내용이 모두 사라집니다.\n정말 나가시겠습니까?',
-      barrierDismissible: barrierDismissible,
-      onElevatedButtonPressed: () {
-        Navigator.of(context).pop(); // 페이지 나가기 실행 (다이얼로그는 이미 내부 build에서 pop됨)
-      },
+      title: l10n.dialog_discard_changes_title,
+      content: l10n.dialog_discard_changes_content,
+      outlineButtonText: l10n.dialog_discard_changes_keep_editing,
+      elevatedButtonText: l10n.dialog_discard_changes_leave,
+      barrierDismissible: false,
     );
   }
 
@@ -544,7 +543,7 @@ class _InputDialogueWidgetState extends State<_InputDialogueWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
+    final dialog = Dialog(
       backgroundColor: context.palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
@@ -571,11 +570,7 @@ class _InputDialogueWidgetState extends State<_InputDialogueWidget> {
               maxLines: widget.maxLines,
               maxLength: widget.maxLength,
               autofocus: false,
-              onChanged: (_) {
-                if (_validationError != null) {
-                  setState(() => _validationError = null);
-                }
-              },
+              onChanged: (_) => setState(() => _validationError = null),
             ),
             const SizedBox(height: 16),
             Row(
@@ -587,7 +582,9 @@ class _InputDialogueWidgetState extends State<_InputDialogueWidget> {
                     textColor: context.palette.primary,
                     label:
                         widget.outlineButtonText ?? context.l10n.action_cancel,
-                    onPressed: () => _closeDialog(null),
+                    onPressed: () => Navigator.of(context,
+                            rootNavigator: widget.useRootNavigator)
+                        .maybePop(),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -604,6 +601,11 @@ class _InputDialogueWidgetState extends State<_InputDialogueWidget> {
           ],
         ),
       ),
+    );
+    return UnsavedChangesScope(
+      hasUnsavedChanges:
+          _controller.text.trim() != (widget.initialValue ?? '').trim(),
+      child: dialog,
     );
   }
 }

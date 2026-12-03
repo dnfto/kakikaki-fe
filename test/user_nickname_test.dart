@@ -1,9 +1,13 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kakikaki/app/widget/dialogue/common_dialogue.dart';
 import 'package:kakikaki/features/my/data/source/user_remote_data_source.dart';
+import 'package:kakikaki/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -11,6 +15,7 @@ void main() {
 
   test('nickname changes require an updated profile for the signed-in user',
       () async {
+    SharedPreferences.setMockInitialValues({});
     const userId = '00000000-0000-0000-0000-000000000001';
     var profileExists = false;
     var metadataUpdates = 0;
@@ -73,5 +78,60 @@ void main() {
     profileExists = true;
     await dataSource.updateNickname(userId: userId, newNickname: ' 새 이름 ');
     expect(metadataUpdates, 1);
+  });
+
+  testWidgets('confirming exit protects changes in the nickname input dialog',
+      (tester) async {
+    String? savedName;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('ko'),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              savedName = await CommonDialogue.showInputDialogue(
+                context: context,
+                title: '닉네임 변경',
+                hintText: '닉네임',
+                initialValue: '이전 이름',
+              );
+            },
+            child: const Text('닉네임 입력 열기'),
+          ),
+        ),
+      ),
+    ));
+
+    final open = find.text('닉네임 입력 열기');
+    final editor = find.byType(TextField);
+    final confirmation = find.text('작성 내용을 버릴까요?');
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    await tester.enterText(editor, '새 이름');
+    await tester.pump();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(confirmation, findsOneWidget);
+    await tester.tap(find.text('계속 작성'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(editor).controller!.text, '새 이름');
+
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(confirmation, findsOneWidget);
+    await tester.tap(find.text('나가기'));
+    await tester.pumpAndSettle();
+    expect(editor, findsNothing);
+    expect(savedName, isNull);
+
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    await tester.enterText(editor, '저장할 이름');
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    expect(confirmation, findsNothing);
+    expect(savedName, '저장할 이름');
   });
 }

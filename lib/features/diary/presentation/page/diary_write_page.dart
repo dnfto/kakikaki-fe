@@ -58,6 +58,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
           verticalMargin: 0,
           isBottomNavigationBar: false,
           backgroundColor: Palette.gray10,
+          confirmDiscardOnBack: true,
         );
   late final TextEditingController _controller;
   late final String? _draftOwner;
@@ -77,6 +78,9 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
   Future<PointBalance?>? _pointsRequest;
   bool _didShowPointsWarning = false;
   bool _showingPointsGuide = false;
+
+  @override
+  bool get isSavingChanges => _savingDraft || _isRequestingFeedback;
 
   String? get _activeDraftOwner {
     final client = SupabaseUtils.getClientOrNull();

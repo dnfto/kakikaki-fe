@@ -21,11 +21,15 @@ class _InquiryPageState
       : super(
             horizontalMargin: 0,
             verticalMargin: 0,
-            isBottomNavigationBar: false);
+            isBottomNavigationBar: false,
+            confirmDiscardOnBack: true);
 
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+
+  @override
+  bool get isSavingChanges => bloc.state.isInquirySubmitting;
 
   @override
   void dispose() {

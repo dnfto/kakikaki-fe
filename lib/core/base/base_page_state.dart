@@ -265,6 +265,7 @@ abstract class BaseScaffoldPageStateDelegate<T extends StatefulWidget,
   final Color? backgroundColor;
   final EdgeInsets? margin;
   final bool showDefaultLoading;
+  final bool confirmDiscardOnBack;
 
   @override
   final bool showDefaultError;
@@ -298,10 +299,24 @@ abstract class BaseScaffoldPageStateDelegate<T extends StatefulWidget,
     this.showDefaultLoading = true,
     this.showDefaultError = false,
     this.enablePullToRefresh = false,
+    this.confirmDiscardOnBack = false,
   });
+
+  @protected
+  bool get isSavingChanges => false;
 
   @override
   Widget buildScaffold(
+      BuildContext context, S mainState, CommonState commonState) {
+    final scaffold = _buildScaffold(context, mainState, commonState);
+    if (!confirmDiscardOnBack) return scaffold;
+    return UnsavedChangesScope.confirmOnBack(
+      isSaving: isSavingChanges,
+      child: scaffold,
+    );
+  }
+
+  Widget _buildScaffold(
       BuildContext context, S mainState, CommonState commonState) {
     // 에러 상태일 때는 에러 위젯 표시
     if (commonState.isError && showDefaultError) {
@@ -521,6 +536,7 @@ abstract class BaseScaffoldPageState<
     super.showDefaultLoading,
     super.showDefaultError,
     super.enablePullToRefresh,
+    super.confirmDiscardOnBack,
   });
 }
 
@@ -540,6 +556,7 @@ abstract class SimpleBaseScaffoldPageState<T extends StatefulWidget,
     super.backgroundColor,
     super.margin,
     super.showDefaultLoading,
+    super.confirmDiscardOnBack,
     super.enablePullToRefresh,
     super.automaticallyImplyLeading,
   });
