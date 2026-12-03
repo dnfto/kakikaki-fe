@@ -34,6 +34,13 @@
       }
     }
   },
+  "@diary_online_points_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
   "@diary_write_appbar_date": {
     "placeholders": {
       "month": {
@@ -47,23 +54,32 @@
       }
     }
   },
-  "diary_ai_local_available": "기기에서 일기 초안을 교정합니다.",
+  "diary_ai_local_busy": "기기 내 AI가 지금 응답할 수 없어요. 잠시 뒤 다시 시도해 주세요.",
   "diary_ai_local_check": "사용 가능 여부 확인",
+  "diary_ai_local_device_limit": "기기의 AI 사용 한도에 도달했어요. 잠시 뒤 다시 시도해 주세요.",
   "diary_ai_local_disabled": "기기 설정에서 Apple Intelligence를 켜 주세요.",
   "diary_ai_local_download": "기기 내 AI 모델 다운로드",
   "diary_ai_local_download_error": "모델을 다운로드하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
   "diary_ai_local_downloading": "기기 내 AI 모델을 준비하는 중…",
   "diary_ai_local_error": "기기 내 교정을 완료하지 못했습니다.",
+  "diary_ai_local_input_too_long": "기기 내 AI가 처리할 수 있는 분량을 초과했어요. 일기를 줄여 다시 시도해 주세요.",
+  "diary_ai_local_invalid_response": "기기 내 AI가 교정 결과를 읽을 수 있는 형식으로 반환하지 않았어요. 다시 시도해 주세요.",
   "diary_ai_local_reason": "수정 이유",
+  "diary_ai_local_rejected": "기기 내 AI에서 이 일기의 교정 결과를 생성할 수 없어요.",
   "diary_ai_local_review": "기기에서 교정하기",
   "diary_ai_local_unavailable": "이 기기에서 로컬 모델을 사용할 수 없습니다.",
-  "diary_ai_offline": "오프라인 AI",
-  "diary_ai_online": "온라인 AI",
+  "diary_ai_local_unsupported_language": "이 일기나 설명에 쓰인 언어를 기기 내 AI가 처리할 수 없어요.",
+  "diary_ai_offline": "오프라인 AI 사용하기",
+  "diary_ai_offline_tooltip": "지원 기기의 내장 모델이 교정합니다. 저장에 실패하면 연결 후 재시도할 수 있어요. 온라인 AI는 따로 선택할 때만 실행됩니다.",
   "diary_ai_online_review": "온라인 정밀 분석 요청",
   "diary_card_default_title": "작성한 일기",
   "diary_card_status_analyzing": "AI가 피드백을 분석하고 있어요...",
   "diary_card_status_failed": "분석 실패",
   "diary_card_view_feedback": "피드백 보기",
+  "diary_draft_load_failed": "임시저장한 일기를 불러오지 못했어요.",
+  "diary_draft_save": "임시저장",
+  "diary_draft_save_failed": "일기를 임시저장하지 못했어요.",
+  "diary_draft_saved": "이 기기에 일기를 임시저장했어요.",
   "diary_feedback_analysis_failed": "AI 피드백 분석에 실패했습니다.\n우측 상단의 편집(✏️) 버튼을 눌러 원문을 수정하고 다시 시도해보세요.",
   "diary_feedback_chip_grammar": "문형",
   "diary_feedback_chip_vocabulary": "어휘",
@@ -84,27 +100,40 @@
   "diary_feedback_no_feedback": "분석에 실패하여 제공할 피드백이 없습니다.",
   "diary_feedback_no_recommendation": "추천 표현이 아직 없어요.",
   "diary_feedback_no_recommendation_failed": "분석에 실패하여 추천 표현이 없습니다.",
+  "diary_feedback_no_recommendation_offline": "이 일기에서 사전과 일치하는 추천 표현을 찾지 못했어요.",
+  "diary_feedback_offline_generated": "※ 이 피드백은 오프라인 AI를 통해 생성되었습니다.",
   "diary_feedback_realtime_completed": "✨ AI 피드백 분석이 완료되었어요!",
   "diary_feedback_realtime_failed": "🚨 피드백 분석에 실패했어요. 다시 시도해 주세요.",
+  "diary_feedback_recommendations_unavailable": "추천 표현을 불러오지 못했어요.",
   "diary_feedback_tab_recommendation": "추천표현",
   "diary_length_limit": "피드백을 요청하려면 일기를 {limit}자 이하로 줄여 주세요.",
   "diary_list_date_format": "{year}년 {month}월 {day}일",
   "diary_list_empty": "아직 작성한 일기가 없어요.",
   "diary_list_title": "내가 쓴 일기",
+  "diary_online_points_cost": "온라인 첨삭에 {cost}포인트를 사용해요.",
+  "diary_points_insufficient_title": "온라인 첨삭에 필요한 포인트가 부족해요",
+  "diary_points_offline_available": "오프라인 AI 첨삭과 임시저장은 포인트 없이 이용할 수 있어요.",
   "diary_processing_analyzing_subtitle": "추천할 표현 찾는 중...",
   "diary_processing_analyzing_title": "일기 분석 중...",
+  "diary_processing_back_to_write": "일기 작성으로 돌아가기",
   "diary_processing_done_subtitle": "오늘도 멋진 하루 기록 완료!",
   "diary_processing_done_title": "피드백 분석 완료!",
+  "diary_processing_failed_title": "피드백을 완료하지 못했어요",
   "diary_processing_go_feedback": "피드백 보러가기",
   "diary_processing_go_home": "홈화면으로 돌아가기",
+  "diary_processing_local_analyzing_subtitle": "기기에서 교정하는 중…",
+  "diary_processing_local_save_failed": "기기 내 교정은 끝났어요. 일기를 저장하려면 연결 상태를 확인하고 다시 시도해 주세요.",
+  "diary_processing_local_save_failed_title": "일기를 저장하지 못했어요",
   "diary_processing_other_screen": "다른 화면에 계셔도 피드백이 진행됩니다 🤓",
   "diary_toast_deleted": "일기가 삭제되었어요.",
-  "diary_usage_helper_message": "무료 회원은 분석 실패 일기 재시도를 제외하고\n하루에 두 번만 일기를 작성/분석할 수 있어요.",
   "diary_write_appbar_date": "{month}월 {day}일 {weekday}",
   "diary_write_feedback_min_length": "10자 이상 작성해야 피드백을 요청할 수 있어요.",
   "diary_write_feedback_request": "피드백 요청하기",
   "diary_write_hint": "오늘 하루는 어땠나요?",
   "diary_write_no_words": "아직 저장된 단어가 없어요.",
+  "diary_write_share": "나의 일기 공유하기",
+  "diary_write_share_enabled": "첨삭이 완료되면 다른 로그인 회원이 이 일기의 피드백을 볼 수 있어요.",
+  "diary_write_share_load_failed": "일기의 공유 상태를 불러오지 못했어요.",
   "diary_write_tap_to_insert": "단어를 누르면 일기에 입력돼요!",
   "diary_write_vocabulary_peek": "단어장 엿보기"
 }

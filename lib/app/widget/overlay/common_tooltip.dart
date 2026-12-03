@@ -1,7 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:kakikaki/app/constants/constants.dart';
 import 'package:kakikaki/app/widget/widget.dart';
 import 'package:flutter/material.dart';
-import 'package:kakikaki/core/error/error_reporter.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 
 enum TooltipDirection {
@@ -45,17 +46,8 @@ class _CommonTooltipState extends State<CommonTooltip> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _scrollController?.removeListener(_updateTooltipPosition);
-    try {
-      _scrollController = PrimaryScrollController.of(context);
-      _scrollController?.addListener(_updateTooltipPosition);
-    } catch (e, stackTrace) {
-      ErrorReporter.ignoreExpected(
-        e,
-        stackTrace: stackTrace,
-        context: 'CommonTooltip primary scroll controller',
-      );
-      _scrollController = null;
-    }
+    _scrollController = PrimaryScrollController.maybeOf(context);
+    _scrollController?.addListener(_updateTooltipPosition);
   }
 
   void _updateTooltipPosition() {
@@ -92,6 +84,9 @@ class _CommonTooltipState extends State<CommonTooltip> {
         } else {
           tooltipLeft = widgetOffset.dx + (size.width / 2) - arrowOffset;
         }
+        final availableWidth = screenWidth - (tooltipLeft ?? tooltipRight!) - 8;
+        final maxWidth =
+            math.min(screenWidth * 0.7, math.max(0.0, availableWidth));
 
         return Positioned(
           left: tooltipLeft,
@@ -105,7 +100,7 @@ class _CommonTooltipState extends State<CommonTooltip> {
               color: Colors.transparent,
               child: GestureDetector(
                 onTap: _hideTooltip,
-                child: _buildTooltipContent(screenWidth, arrowOffset),
+                child: _buildTooltipContent(maxWidth, arrowOffset),
               ),
             ),
           ),
@@ -127,11 +122,11 @@ class _CommonTooltipState extends State<CommonTooltip> {
     _overlayEntry = null;
   }
 
-  Widget _buildTooltipContent(double screenWidth, double arrowOffset) {
+  Widget _buildTooltipContent(double maxWidth, double arrowOffset) {
     // ... (기존 _buildTooltipContent 내용 동일) ...
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxWidth: screenWidth * 0.7,
+        maxWidth: maxWidth,
       ),
       child: BubbleContainer(
         backgroundColor: widget.backgroundColor,

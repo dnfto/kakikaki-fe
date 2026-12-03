@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:injectable/injectable.dart';
 import 'package:kakikaki/core/utils/log_utils.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
-import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
+import 'package:kakikaki/features/diary/domain/model/shared_diary.dart';
+import 'package:kakikaki/features/diary/domain/model/local_diary_feedback.dart';
+import 'package:kakikaki/features/points/domain/points_summary.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// 일기 조회·삭제·수정 관련 원격 데이터 소스 (Supabase)
@@ -13,7 +16,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class DiaryRemoteDataSource {
   static const _diaryColumns =
       'id, content, corrected_content, correction_notes, content_furigana, '
-      'corrected_content_furigana, created_at, feedback_status';
+      'corrected_content_furigana, created_at, feedback_status, feedback_source, is_shared';
 
   SupabaseClient get _client =>
       SupabaseUtils.getClientOrNull() ??
@@ -145,51 +148,96 @@ class DiaryRemoteDataSource {
     return DiaryListItem.fromJson(row);
   }
 
+  Future<DiaryListItem?> getLatestDiary({required String userId}) async {
+    final row = await _client
+        .from('diaries')
+        .select(_diaryColumns)
+        .eq('user_id', userId)
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return row == null ? null : DiaryListItem.fromJson(row);
+  }
+
+  Future<List<SharedDiary>> getSharedDiaries(
+      {SharedDiary? before, int? limit}) async {
+    final page = _client
+        .rpc<List<dynamic>>('list_shared_diaries', params: {
+          if (before != null) ...{
+            'p_before_date': before.date.toUtc().toIso8601String(),
+            'p_before_id': before.id,
+          },
+        })
+        .order('created_at', ascending: false)
+        .order('id', ascending: false);
+    final rows = await (limit == null ? page : page.limit(limit))
+        .timeout(const Duration(seconds: 15));
+    return rows.cast<Map<String, dynamic>>().map(SharedDiary.fromJson).toList();
+  }
+
   Future<String> submitForFeedback(
     DiaryWritePayload payload, {
     required String languageCode,
+    required String requestId,
   }) async {
     final client = _client;
     final userId = currentUserId ?? (throw StateError('Sign-in required'));
-    final values = {
-      'content': payload.content,
-      'char_count': DiaryLengthLimit.count(payload.content),
-      'feedback_status': 'pending',
-      'language_code': languageCode,
-    };
-
-    final diaryId = payload.diaryId;
-    if (diaryId != null) {
-      final row = await client
-          .from('diaries')
-          .update({
-            ...values,
-            'corrected_content': null,
-            'correction_notes': null,
-            'content_furigana': null,
-            'corrected_content_furigana': null,
-          })
-          .eq('id', diaryId)
-          .eq('user_id', userId)
-          .or('feedback_status.is.null,feedback_status.not.in.(pending,processing)')
-          .select('id')
-          .single();
-      return row['id'].toString();
-    }
-
     final date = payload.date;
-    final row = await client
-        .from('diaries')
-        .insert({
-          ...values,
-          'user_id': userId,
-          'created_at': DateTime(date.year, date.month, date.day)
-              .toUtc()
-              .toIso8601String(),
-        })
-        .select('id')
-        .single();
-    return row['id'].toString();
+    try {
+      return await client.rpc<String>('submit_online_diary_feedback', params: {
+        'p_request_id': requestId,
+        'p_expected_user_id': userId,
+        'p_diary_id': payload.diaryId,
+        'p_created_at':
+            DateTime(date.year, date.month, date.day).toUtc().toIso8601String(),
+        'p_content': payload.content,
+        'p_language_code': languageCode,
+        'p_is_shared': payload.isShared,
+      }).timeout(const Duration(seconds: 20));
+    } on PostgrestException catch (error) {
+      if (error.message == 'insufficient_diary_points') {
+        throw const InsufficientDiaryPoints();
+      }
+      rethrow;
+    }
+  }
+
+  Future<String> saveLocalFeedback(
+    DiaryWritePayload payload,
+    LocalDiaryFeedback feedback, {
+    required String languageCode,
+    required String requestId,
+  }) {
+    final client = _client;
+    final userId = currentUserId ?? (throw StateError('Sign-in required'));
+    final date = payload.date;
+    return client.rpc<String>('save_local_diary_feedback', params: {
+      'p_request_id': requestId,
+      'p_expected_user_id': userId,
+      'p_diary_id': payload.diaryId,
+      'p_created_at':
+          DateTime(date.year, date.month, date.day).toUtc().toIso8601String(),
+      'p_content': payload.content,
+      'p_corrected': feedback.corrected,
+      'p_reason': feedback.reason,
+      'p_language_code': languageCode,
+      'p_is_shared': payload.isShared,
+      'p_share_feedback': payload.isShared,
+      'p_terms': feedback.terms,
+      if (feedback.originalFurigana case final furigana?)
+        'p_original_furigana': furigana,
+      if (feedback.correctedFurigana case final furigana?)
+        'p_corrected_furigana': furigana,
+    }).timeout(const Duration(seconds: 12));
+  }
+
+  Future<DiaryFeedbackResult?> getSharedDiaryFeedback(String diaryId) async {
+    final data = await _client.rpc<Map<String, dynamic>?>(
+      'get_shared_diary_feedback',
+      params: {'p_diary_id': diaryId},
+    ).timeout(const Duration(seconds: 15));
+    return data == null ? null : DiaryFeedbackResult.fromJson(data);
   }
 
   Stream<DiaryListItem?> watchUpdates({String? diaryId}) {

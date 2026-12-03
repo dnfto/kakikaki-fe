@@ -6,7 +6,7 @@ import FoundationModels
 @available(iOS 26.0, *)
 @Generable
 private struct LocalDiaryCorrection {
-  @Guide(description: "The Japanese diary after correcting grammar and word choice.")
+  @Guide(description: "The corrected Japanese diary in plain text without furigana markup.")
   var corrected: String
 
   @Guide(description: "Two short sentences explaining the correction in the requested language.")
@@ -14,6 +14,12 @@ private struct LocalDiaryCorrection {
 
   @Guide(description: "Dictionary forms of Japanese words from the diary.", .maximumCount(3))
   var terms: [String]
+
+  @Guide(description: "Original diary unchanged except for [Kanji](reading) on Japanese kanji. Use hiragana for readings.")
+  var originalFurigana: String?
+
+  @Guide(description: "Corrected diary unchanged except for [Kanji](reading) on Japanese kanji. Use hiragana for readings.")
+  var correctedFurigana: String?
 }
 #endif
 
@@ -68,19 +74,41 @@ private struct LocalDiaryCorrection {
       result("unavailable")
     case "correct":
       #if canImport(FoundationModels)
-      if #available(iOS 26.0, *), localDiaryAvailability(language: language) == "available",
-         let prompt = arguments?["prompt"] as? String {
+      if #available(iOS 26.0, *), let prompt = arguments?["prompt"] as? String {
+        guard localDiaryAvailability(language: language) == "available" else {
+          let code = SystemLanguageModel.default.isAvailable
+            ? "local_ai_unsupported_language" : "local_ai_unavailable"
+          result(FlutterError(code: code, message: nil, details: nil))
+          return
+        }
+        let structuredPrompt = arguments?["structuredPrompt"] as? String
         Task { @MainActor in
           do {
             let session = LanguageModelSession(model: SystemLanguageModel.default)
-            let reply = try await session.respond(to: prompt, generating: LocalDiaryCorrection.self)
-            result([
-              "corrected": reply.content.corrected,
-              "reason": reply.content.reason,
-              "terms": reply.content.terms,
-            ])
+            if let structuredPrompt {
+              let reply = try await session.respond(
+                to: structuredPrompt, generating: LocalDiaryCorrection.self
+              )
+              var response: [String: Any] = [
+                "corrected": reply.content.corrected,
+                "reason": reply.content.reason,
+                "terms": reply.content.terms,
+              ]
+              if let originalFurigana = reply.content.originalFurigana {
+                response["originalFurigana"] = originalFurigana
+              }
+              if let correctedFurigana = reply.content.correctedFurigana {
+                response["correctedFurigana"] = correctedFurigana
+              }
+              result(response)
+            } else {
+              let reply = try await session.respond(to: prompt)
+              result(reply.content)
+            }
           } catch {
-            result(FlutterError(code: "local_correction_failed", message: nil, details: nil))
+            result(FlutterError(
+              code: localDiaryErrorCode(error), message: nil, details: (error as NSError).code
+            ))
           }
         }
         return
@@ -93,6 +121,29 @@ private struct LocalDiaryCorrection {
   }
 
   #if canImport(FoundationModels)
+  @available(iOS 26.0, *)
+  private func localDiaryErrorCode(_ error: Error) -> String {
+    guard let error = error as? LanguageModelSession.GenerationError else {
+      return "local_ai_failed"
+    }
+    switch error {
+    case .assetsUnavailable:
+      return "local_ai_unavailable"
+    case .unsupportedLanguageOrLocale:
+      return "local_ai_unsupported_language"
+    case .exceededContextWindowSize:
+      return "local_ai_input_too_long"
+    case .rateLimited, .concurrentRequests:
+      return "local_ai_busy"
+    case .guardrailViolation, .refusal:
+      return "local_ai_rejected"
+    case .unsupportedGuide, .decodingFailure:
+      return "local_ai_invalid_response"
+    @unknown default:
+      return "local_ai_failed"
+    }
+  }
+
   @available(iOS 26.0, *)
   private func localDiaryAvailability(language: String) -> String {
     let model = SystemLanguageModel.default

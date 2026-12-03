@@ -226,7 +226,7 @@ class BookmarkRemoteDataSource {
 
         final existingStudyItem = await client
             .from('study_items')
-            .select('id')
+            .select('id, dictionary_entry')
             .eq('user_id', userId)
             .eq('type', item.type)
             .eq('word', item.word)
@@ -259,13 +259,13 @@ class BookmarkRemoteDataSource {
           }
         };
 
-        if (existingStudyItem != null) {
+        if (existingStudyItem == null) {
+          await client.from('study_items').insert(studyItemData);
+        } else if (existingStudyItem['dictionary_entry'] == null) {
           await client
               .from('study_items')
               .update(studyItemData)
               .eq('id', existingStudyItem['id']);
-        } else {
-          await client.from('study_items').insert(studyItemData);
         }
       } else {
         final existingRec = await query.limit(1).maybeSingle();

@@ -7,6 +7,20 @@
       }
     }
   },
+  "@admin_points_granted": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "@admin_points_recipient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@home_greeting": {
     "placeholders": {
       "userName": {
@@ -86,11 +100,31 @@
   "admin_failed": "실패",
   "admin_grammar": "문법",
   "admin_inquiries": "문의 내역",
+  "admin_inquiry_all": "전체",
+  "admin_inquiry_check": "문의 확인하기",
+  "admin_inquiry_reply_conflict": "다른 관리자가 이미 답변을 등록했어요.",
+  "admin_inquiry_reply_failed": "답변을 등록하지 못했어요.",
+  "admin_inquiry_reply_hint": "문의에 대한 답변을 입력하세요",
+  "admin_inquiry_reply_saved": "답변을 등록했어요.",
+  "admin_inquiry_reply_start": "답변하기",
+  "admin_inquiry_reply_submit": "답변 등록",
+  "admin_inquiry_reply_too_long": "답변은 2,000자까지 입력할 수 있어요.",
+  "admin_inquiry_unanswered": "미답변",
+  "admin_inquiry_view_member": "회원 정보 보기",
   "admin_learning": "학습 중",
   "admin_list_api_unavailable": "서버에서 관리자 목록 API를 찾을 수 없습니다. 서버 배포 상태를 확인해 주세요.",
   "admin_list_auth_failed": "관리자 권한과 본인 인증 상태를 확인해 주세요.",
   "admin_list_load_failed": "목록을 불러오지 못했습니다.",
+  "admin_member_account_status": "계정 상태",
+  "admin_member_activate": "계정 활성화",
+  "admin_member_activate_confirm": "이 회원의 계정을 활성화할까요?",
+  "admin_member_active": "활성",
+  "admin_member_deactivate": "계정 비활성화",
+  "admin_member_deactivate_confirm": "이 회원의 계정을 비활성화할까요?",
+  "admin_member_inactive": "비활성",
   "admin_member_select": "회원 선택",
+  "admin_member_status_load_failed": "계정 상태를 불러오지 못했어요.",
+  "admin_member_status_update_failed": "계정 상태를 변경하지 못했어요.",
   "admin_member_viewing": "{name} 회원 열람 중",
   "admin_mfa": "관리자 본인 인증",
   "admin_mfa_code": "6자리 인증 코드",
@@ -102,6 +136,14 @@
   "admin_notifications": "알림 허용 상태",
   "admin_original": "원문",
   "admin_pending": "대기 중",
+  "admin_points_amount": "지급할 포인트",
+  "admin_points_balance": "현재 잔여 포인트",
+  "admin_points_grant": "포인트 지급",
+  "admin_points_grant_failed": "지급 결과를 확인하지 못했어요. 같은 내용으로 다시 시도해 주세요.",
+  "admin_points_granted": "포인트를 지급했어요. 잔여 포인트 {balance}",
+  "admin_points_load_failed": "회원의 잔여 포인트를 불러오지 못했어요.",
+  "admin_points_reason": "지급 사유",
+  "admin_points_recipient": "받는 회원: {name}",
   "admin_previous": "이전 페이지",
   "admin_processing": "처리 중",
   "admin_provisional": "임시 허용",
@@ -124,10 +166,13 @@
   "home_ai_feedback_empty": "한국어 단어·표현이 포함된 일기를 입력하면, 자연스러운 일본어 표현을 제안합니다.",
   "home_deadline_passed": "마감됐어요",
   "home_deadline_soon": "곧 마감돼요!",
+  "home_delete_draft": "임시저장 삭제",
+  "home_delete_draft_confirm": "이 임시저장 일기를 삭제할까요?",
   "home_diary_body": "일기 본문",
   "home_diary_hint": "한국어로 작성해도 됩니다. AI가 일본어 표현을 제안합니다.",
   "home_diary_week_window_notice": "오늘을 기준으로 앞뒤 7일 이내 날짜에만 일기를 작성할 수 있어요.",
   "home_diary_write_button": "일기 작성하기",
+  "home_drafts": "임시저장",
   "home_first_diary_prompt": "첫 일기를 작성해 볼까요?",
   "home_greeting": "{userName}님, 안녕하세요!",
   "home_hours_remaining": "{hours}시간 이내",
@@ -137,13 +182,19 @@
   "home_nav_my": "마이",
   "home_nav_study": "학습",
   "home_nav_vocabulary": "단어장",
-  "home_not_written": "미작성",
   "home_not_written_with_dot": "· 미작성",
   "home_recommended_grammar": "사전 기반 추천 표현",
   "home_recommended_grammar_empty": "일기 내용을 분석하면 Grammar-Dictionaries의 문형을 추천해드립니다.",
+  "home_resume_draft": "계속 작성",
   "home_selected_date_format": "{month}월 {day}일 {weekday}",
   "home_topic": "추천 주제",
   "home_total_entries_consecutive": "총 {count}편・{days}일 연속 작성 중 🔥",
   "home_total_entries_count": "총 {count}편 작성하셨네요🔥 대단해요!",
-  "home_total_entries_streak": "총 {count}편・🔥 {days}일 연속 작성 중"
+  "home_total_entries_streak": "총 {count}편・🔥 {days}일 연속 작성 중",
+  "home_written_diaries": "내가 쓴 일기 모아보기",
+  "shared_diary_empty": "아직 공유된 일기가 없어요.",
+  "shared_diary_latest": "최근 공유 일기",
+  "shared_diary_load_failed": "공유 일기를 불러오지 못했어요.",
+  "shared_diary_more": "더보기",
+  "shared_diary_title": "다른 사람의 일기 엿보기"
 }

@@ -24,6 +24,8 @@ class DiaryListItem with _$DiaryListItem {
     String? contentFurigana,
     String? correctedContentFurigana,
     String? feedbackStatus,
+    String? feedbackSource,
+    @Default(false) bool isShared,
     // 커스텀 날짜 파싱 적용
     @JsonKey(fromJson: _dateTimeFromJson, toJson: _dateTimeToJson)
     required DateTime createdAt,

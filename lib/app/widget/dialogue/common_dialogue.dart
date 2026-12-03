@@ -289,15 +289,11 @@ class CommonDialogue extends StatelessWidget {
     String? initialValue,
     int maxLines = 1,
     int? maxLength,
+    FormFieldValidator<String>? validator,
     bool useRootNavigator = false,
     bool? barrierDismissible,
   }) {
     FocusManager.instance.primaryFocus?.unfocus();
-    print(
-      '[CommonDialogue.showInputDialogue] open '
-      'title="$title", useRootNavigator=$useRootNavigator, '
-      'barrierDismissible=${barrierDismissible ?? true}',
-    );
 
     return showDialog<String?>(
       context: context,
@@ -305,10 +301,6 @@ class CommonDialogue extends StatelessWidget {
       requestFocus: false,
       barrierDismissible: barrierDismissible ?? true,
       builder: (BuildContext dialogContext) {
-        print(
-          '[CommonDialogue.showInputDialogue] builder '
-          'dialogContextMounted=${dialogContext.mounted}',
-        );
         return _InputDialogueWidget(
           title: title,
           hintText: hintText,
@@ -317,15 +309,12 @@ class CommonDialogue extends StatelessWidget {
           initialValue: initialValue,
           maxLines: maxLines,
           maxLength: maxLength,
+          validator: validator,
           useRootNavigator: useRootNavigator,
         );
       },
     ).then((result) {
       FocusManager.instance.primaryFocus?.unfocus();
-      print(
-        '[CommonDialogue.showInputDialogue] closed '
-        'result=${result == null ? 'null' : '"$result"'}',
-      );
       return result;
     });
   }
@@ -433,6 +422,64 @@ class CommonDialogue extends StatelessWidget {
   }
 }
 
+class CommonFormDialogue extends StatelessWidget {
+  const CommonFormDialogue({
+    super.key,
+    required this.title,
+    required this.content,
+    required this.submitLabel,
+    required this.onSubmit,
+    this.isSubmitting = false,
+  });
+
+  final String title;
+  final Widget content;
+  final String submitLabel;
+  final VoidCallback? onSubmit;
+  final bool isSubmitting;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: context.palette.surface,
+      shape: RoundedRectangleBorder(borderRadius: Dimens.defaultDialogueRadius),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title,
+                style: context.h5_700Style, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            content,
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: CommonOutlinedButton(
+                    label: context.l10n.action_cancel,
+                    onPressed:
+                        isSubmitting ? null : () => Navigator.pop(context),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: CommonElevatedButton(
+                    text: submitLabel,
+                    isLoading: isSubmitting,
+                    onPressed: onSubmit,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// `showInputDialogue` 전용 — 렉 없이 깔끔하게 닫히도록 수정한 위젯
 class _InputDialogueWidget extends StatefulWidget {
   const _InputDialogueWidget({
@@ -443,6 +490,7 @@ class _InputDialogueWidget extends StatefulWidget {
     this.initialValue,
     this.maxLines = 1,
     this.maxLength,
+    this.validator,
     this.useRootNavigator = false,
   });
 
@@ -453,6 +501,7 @@ class _InputDialogueWidget extends StatefulWidget {
   final String? initialValue;
   final int maxLines;
   final int? maxLength;
+  final FormFieldValidator<String>? validator;
   final bool useRootNavigator;
 
   @override
@@ -461,47 +510,40 @@ class _InputDialogueWidget extends StatefulWidget {
 
 class _InputDialogueWidgetState extends State<_InputDialogueWidget> {
   late final TextEditingController _controller;
+  String? _validationError;
 
   @override
   void initState() {
     super.initState();
-    print('[CommonDialogue._InputDialogueWidget] initState');
     _controller = TextEditingController(text: widget.initialValue ?? '');
   }
 
   @override
-  void deactivate() {
-    print('[CommonDialogue._InputDialogueWidget] deactivate');
-    super.deactivate();
-  }
-
-  @override
   void dispose() {
-    print('[CommonDialogue._InputDialogueWidget] dispose');
-    // 💡 메모리 누수 및 렉 방지
     _controller.dispose();
     super.dispose();
   }
 
   void _closeDialog(String? result) {
-    print(
-      '[CommonDialogue._InputDialogueWidget] close requested '
-      'result=${result == null ? 'null' : '"$result"'} '
-      '(useRootNavigator=${widget.useRootNavigator})',
-    );
     FocusManager.instance.primaryFocus?.unfocus();
     final navigator =
         Navigator.of(context, rootNavigator: widget.useRootNavigator);
-    if (!navigator.canPop()) {
-      print('[CommonDialogue._InputDialogueWidget] skip pop: cannot pop');
+    if (!navigator.canPop()) return;
+    navigator.pop(result);
+  }
+
+  void _submit() {
+    final text = _controller.text.trim();
+    final error = widget.validator?.call(text);
+    if (error != null) {
+      setState(() => _validationError = error);
       return;
     }
-    navigator.pop(result);
+    _closeDialog(text.isNotEmpty ? text : null);
   }
 
   @override
   Widget build(BuildContext context) {
-    print('[CommonDialogue._InputDialogueWidget] build');
     return Dialog(
       backgroundColor: context.palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -517,6 +559,7 @@ class _InputDialogueWidgetState extends State<_InputDialogueWidget> {
               controller: _controller,
               decoration: InputDecoration(
                 hintText: widget.hintText,
+                errorText: _validationError,
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 focusedBorder: OutlineInputBorder(
@@ -528,6 +571,11 @@ class _InputDialogueWidgetState extends State<_InputDialogueWidget> {
               maxLines: widget.maxLines,
               maxLength: widget.maxLength,
               autofocus: false,
+              onChanged: (_) {
+                if (_validationError != null) {
+                  setState(() => _validationError = null);
+                }
+              },
             ),
             const SizedBox(height: 16),
             Row(
@@ -548,10 +596,7 @@ class _InputDialogueWidgetState extends State<_InputDialogueWidget> {
                     height: 35,
                     text: widget.elevatedButtonText ??
                         context.l10n.action_confirm,
-                    onPressed: () {
-                      final text = _controller.text.trim();
-                      _closeDialog(text.isNotEmpty ? text : null);
-                    },
+                    onPressed: _submit,
                   ),
                 ),
               ],

@@ -1,4 +1,5 @@
 import 'package:injectable/injectable.dart';
+import 'package:kakikaki/core/error/error_reporter.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
 import 'package:kakikaki/features/diary/domain/model/spelling_feedback_item.dart';
@@ -20,12 +21,21 @@ class BuildDiaryFeedbackResultUseCase {
     required String correctedContentFurigana,
     required dynamic correctionNotes,
     required bool analysisFailed,
+    bool generatedOffline = false,
   }) async {
-    final recommendations = !analysisFailed
-        ? await _recommendationRepository.fetchRecommendationsByDiaryId(
-            diaryId: diaryId,
-          )
-        : const <DiaryRecommendationItem>[];
+    var recommendations = const <DiaryRecommendationItem>[];
+    var recommendationsUnavailable = false;
+    if (!analysisFailed) {
+      try {
+        recommendations = await _recommendationRepository
+            .fetchRecommendationsByDiaryId(diaryId: diaryId)
+            .timeout(const Duration(seconds: 8));
+      } on Exception catch (error) {
+        recommendationsUnavailable = true;
+        ErrorReporter.ignoreExpected(error,
+            context: 'load feedback recommendations');
+      }
+    }
 
     // [Guideline 4 & 3 적용] 무식한 for문 파싱 대신, List map과 fromJson 팩토리를 이용해 깔끔하게 맵핑
     final spellings = (correctionNotes is List)
@@ -45,6 +55,8 @@ class BuildDiaryFeedbackResultUseCase {
       originalText: content,
       correctedText: correctedContent,
       analysisFailed: analysisFailed,
+      generatedOffline: generatedOffline,
+      recommendationsUnavailable: recommendationsUnavailable,
       contentFurigana: contentFurigana,
       correctedContentFurigana: correctedContentFurigana,
       spellingFeedback: spellings,

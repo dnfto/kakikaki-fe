@@ -75,7 +75,7 @@
   "time_minutes_ago": "{minutes}분 전",
   "time_now": "지금",
   "tooltip_open_website": "웹사이트 열기",
-  "user_nickname_correct_format": "닉네임은 {digit}자 이하여야 ",
+  "user_nickname_correct_format": "닉네임은 {digit}자 이하로 입력해 주세요.",
   "validation_email_format": "이메일 형식에 맞게 입력해 주세요.",
   "validation_four_digit_number": "4자리 숫자를 입력해 주세요.",
   "validation_password_invalid": "유효하지 않은 비밀번호입니다",

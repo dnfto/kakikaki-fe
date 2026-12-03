@@ -1,7 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:kakikaki/app/constants/palette.dart';
-import 'package:kakikaki/app/widget/dialogue/kanji_practice_dialog.dart';
+import 'package:kakikaki/app/widget/kanji/kanji_practice_sheet.dart';
+import 'package:kakikaki/app/widget/kanji/kanji_tap_text.dart';
+import 'package:kakikaki/core/utils/kanji_db_helper.dart';
 
 class CleanTextResult {
   final String cleanText;
@@ -45,7 +47,7 @@ class _RubyTextWithHighlightsState extends State<RubyTextWithHighlights> {
   TapGestureRecognizer _createRecognizer(String kanji) {
     final recognizer = TapGestureRecognizer()
       ..onTap = () {
-        KanjiPracticeDialog.show(context: context, kanji: kanji);
+        KanjiPracticeSheet.show(context: context, kanji: kanji);
       };
     _recognizers.add(recognizer);
     return recognizer;
@@ -250,30 +252,21 @@ class _RubyTextWithHighlightsState extends State<RubyTextWithHighlights> {
         WidgetSpan(
           alignment: PlaceholderAlignment.baseline,
           baseline: TextBaseline.alphabetic,
-          child: GestureDetector(
-            onTap: () {
-              KanjiPracticeDialog.show(context: context, kanji: kanji);
-            },
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              verticalDirection: VerticalDirection.up,
-              children: [
-                Text(
-                  kanji,
-// 💡 높이 클리핑 방지 스타일 적용 (1.25)
-                  style: isHighlighted
-                      ? kanjiInnerHighlightStyle
-                      : kanjiInnerNormalStyle,
-                  textScaler: TextScaler.noScaling, // 💡 iOS 크기 꼬임 방지
-                ),
-                Text(
-                  ruby,
-                  style: rubyStyle,
-                  textScaler: TextScaler.noScaling, // 💡 iOS 크기 꼬임 방지
-                ),
-              ],
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            verticalDirection: VerticalDirection.up,
+            children: [
+              KanjiTapText(
+                text: kanji,
+                style: isHighlighted
+                    ? kanjiInnerHighlightStyle
+                    : kanjiInnerNormalStyle,
+                onKanjiTap: (value) =>
+                    KanjiPracticeSheet.show(context: context, kanji: value),
+              ),
+              Text(ruby, style: rubyStyle, textScaler: TextScaler.noScaling),
+            ],
           ),
         ),
       );
@@ -327,8 +320,7 @@ class _RubyTextWithHighlightsState extends State<RubyTextWithHighlights> {
     TextStyle normalStyle,
     TextStyle highlightStyle,
   ) {
-    final kanjiRegex = RegExp(r'[\u4e00-\u9faf]');
-    final matches = kanjiRegex.allMatches(textSegment);
+    final matches = KanjiDbHelper.ideographPattern.allMatches(textSegment);
     int cursor = 0;
 
     for (final m in matches) {

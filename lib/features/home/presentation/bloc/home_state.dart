@@ -11,6 +11,8 @@ class HomeState with _$HomeState {
 
     @Default(<DateTime>{}) Set<DateTime> writtenDates,
     DiaryListItem? selectedDateDiary,
+    List<SharedDiary>? sharedDiaries,
+    @Default(false) bool sharedDiariesLoadFailed,
     DiaryListItem? failedDiaryToRetry,
     @Default(false) bool isLoadingDiary,
     @Default(false) bool isLoadingFeedback, // 피드백 진입 시 로딩

@@ -34,6 +34,13 @@
       }
     }
   },
+  "@diary_online_points_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
   "@diary_write_appbar_date": {
     "placeholders": {
       "month": {
@@ -47,23 +54,32 @@
       }
     }
   },
-  "diary_ai_local_available": "端末上で日記の下書きを添削します。",
+  "diary_ai_local_busy": "端末内AIが応答できません。しばらくしてから再試行してください。",
   "diary_ai_local_check": "利用可否を確認",
+  "diary_ai_local_device_limit": "端末のAI利用上限に達しました。しばらくしてから再試行してください。",
   "diary_ai_local_disabled": "設定でApple Intelligenceをオンにしてください。",
   "diary_ai_local_download": "端末内AIモデルをダウンロード",
   "diary_ai_local_download_error": "モデルをダウンロードできませんでした。接続を確認して再試行してください。",
   "diary_ai_local_downloading": "端末内AIモデルを準備中…",
   "diary_ai_local_error": "端末内の添削を完了できませんでした。",
+  "diary_ai_local_input_too_long": "端末内AIで処理できる長さを超えています。日記を短くして再試行してください。",
+  "diary_ai_local_invalid_response": "端末内AIが読み取れない形式で結果を返しました。再試行してください。",
   "diary_ai_local_reason": "修正理由",
+  "diary_ai_local_rejected": "この日記の添削結果を端末内AIで生成できません。",
   "diary_ai_local_review": "端末上で添削",
   "diary_ai_local_unavailable": "この端末ではローカルモデルを利用できません。",
-  "diary_ai_offline": "オフラインAI",
-  "diary_ai_online": "オンラインAI",
+  "diary_ai_local_unsupported_language": "日記や説明の言語を端末内AIで処理できません。",
+  "diary_ai_offline": "オフラインAIを使う",
+  "diary_ai_offline_tooltip": "対応端末の内蔵モデルで添削します。保存に失敗したら、接続後に再試行できます。オンラインAIは選択した場合にだけ実行されます。",
   "diary_ai_online_review": "オンラインで詳しく分析する",
   "diary_card_default_title": "書いた日記",
   "diary_card_status_analyzing": "AIがフィードバックを分析しています...",
   "diary_card_status_failed": "分析に失敗",
   "diary_card_view_feedback": "フィードバックを見る",
+  "diary_draft_load_failed": "保存した下書きを読み込めませんでした。",
+  "diary_draft_save": "下書き保存",
+  "diary_draft_save_failed": "下書きを保存できませんでした。",
+  "diary_draft_saved": "この端末に下書きを保存しました。",
   "diary_feedback_analysis_failed": "AIフィードバック分析に失敗しました。\n右上の編集(✏️)ボタンで原文を修正して再度お試しください。",
   "diary_feedback_chip_grammar": "文型",
   "diary_feedback_chip_vocabulary": "語彙",
@@ -84,27 +100,40 @@
   "diary_feedback_no_feedback": "分析に失敗したためフィードバックがありません。",
   "diary_feedback_no_recommendation": "おすすめ表現はまだありません。",
   "diary_feedback_no_recommendation_failed": "分析に失敗したためおすすめ表現がありません。",
+  "diary_feedback_no_recommendation_offline": "この日記のおすすめ表現として辞書に一致する項目が見つかりませんでした。",
+  "diary_feedback_offline_generated": "※ このフィードバックはオフラインAIで生成されました。",
   "diary_feedback_realtime_completed": "✨ AIフィードバックの分析が完了しました！",
   "diary_feedback_realtime_failed": "🚨 フィードバック分析に失敗しました。もう一度お試しください。",
+  "diary_feedback_recommendations_unavailable": "おすすめ表現を読み込めませんでした。",
   "diary_feedback_tab_recommendation": "おすすめ表現",
   "diary_length_limit": "フィードバックを依頼するには、日記を{limit}文字以内にしてください。",
   "diary_list_date_format": "{year}年{month}月{day}日",
   "diary_list_empty": "まだ日記がありません。",
   "diary_list_title": "書いた日記",
+  "diary_online_points_cost": "オンライン添削には{cost}ポイントを使います。",
+  "diary_points_insufficient_title": "オンライン添削に必要なポイントが足りません",
+  "diary_points_offline_available": "オフラインAI添削と下書き保存はポイントなしで利用できます。",
   "diary_processing_analyzing_subtitle": "おすすめ表現を探しています...",
   "diary_processing_analyzing_title": "日記を分析中...",
+  "diary_processing_back_to_write": "日記の作成に戻る",
   "diary_processing_done_subtitle": "今日もいい一日が記録できました！",
   "diary_processing_done_title": "フィードバック分析完了！",
+  "diary_processing_failed_title": "フィードバックを完了できませんでした",
   "diary_processing_go_feedback": "フィードバックを見る",
   "diary_processing_go_home": "ホームに戻る",
+  "diary_processing_local_analyzing_subtitle": "この端末で日記を添削中…",
+  "diary_processing_local_save_failed": "端末での添削が完了しました。接続を確認して、もう一度保存してください。",
+  "diary_processing_local_save_failed_title": "日記を保存できませんでした",
   "diary_processing_other_screen": "他の画面にいてもフィードバックは進みます 🤓",
   "diary_toast_deleted": "日記が削除されました。",
-  "diary_usage_helper_message": "無料会員は分析失敗した日記の再試行を除き、\n一日に二回までしか日記を書く/分析することができません。",
   "diary_write_appbar_date": "{month}月{day}日 {weekday}",
   "diary_write_feedback_min_length": "10文字以上書くとフィードバックをリクエストできます。",
   "diary_write_feedback_request": "フィードバックをリクエスト",
   "diary_write_hint": "今日はどうでしたか？",
   "diary_write_no_words": "保存した単語はまだありません。",
+  "diary_write_share": "自分の日記を共有する",
+  "diary_write_share_enabled": "添削が完了すると、ログイン中の他のメンバーがこの日記の添削結果を閲覧できます。",
+  "diary_write_share_load_failed": "日記の共有設定を読み込めませんでした。",
   "diary_write_tap_to_insert": "単語をタップすると日記に入力されます！",
   "diary_write_vocabulary_peek": "単語帳をのぞく"
 }

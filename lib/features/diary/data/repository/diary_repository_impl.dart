@@ -2,7 +2,10 @@ import 'package:injectable/injectable.dart';
 import 'package:kakikaki/core/network/base_repository.dart';
 import 'package:kakikaki/features/diary/data/source/diary_remote_data_source.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
+import 'package:kakikaki/features/diary/domain/model/shared_diary.dart';
+import 'package:kakikaki/features/diary/domain/model/local_diary_feedback.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 
 @Injectable(as: DiaryRepository)
@@ -37,6 +40,19 @@ class DiaryRepositoryImpl extends BaseRepository implements DiaryRepository {
       _dataSource.getDiaries(userId: userId);
 
   @override
+  Future<DiaryListItem?> getLatestDiary({required String userId}) =>
+      _dataSource.getLatestDiary(userId: userId);
+
+  @override
+  Future<List<SharedDiary>> getSharedDiaries(
+          {SharedDiary? before, int? limit}) =>
+      _dataSource.getSharedDiaries(before: before, limit: limit);
+
+  @override
+  Future<DiaryFeedbackResult?> getSharedDiaryFeedback(String diaryId) =>
+      _dataSource.getSharedDiaryFeedback(diaryId);
+
+  @override
   Future<DiaryListItem> getDiary(String diaryId) =>
       _dataSource.getDiary(diaryId);
 
@@ -44,8 +60,27 @@ class DiaryRepositoryImpl extends BaseRepository implements DiaryRepository {
   Future<String> submitForFeedback(
     DiaryWritePayload payload, {
     required String languageCode,
+    required String requestId,
   }) =>
-      _dataSource.submitForFeedback(payload, languageCode: languageCode);
+      _dataSource.submitForFeedback(
+        payload,
+        languageCode: languageCode,
+        requestId: requestId,
+      );
+
+  @override
+  Future<String> saveLocalFeedback(
+    DiaryWritePayload payload,
+    LocalDiaryFeedback feedback, {
+    required String languageCode,
+    required String requestId,
+  }) =>
+      _dataSource.saveLocalFeedback(
+        payload,
+        feedback,
+        languageCode: languageCode,
+        requestId: requestId,
+      );
 
   @override
   Stream<DiaryListItem?> watchUpdates({String? diaryId}) =>

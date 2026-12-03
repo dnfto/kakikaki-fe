@@ -24,8 +24,10 @@ class GetDiaryFeedbackUseCase {
   static FeedbackProcessStatus statusFor(DiaryListItem diary) =>
       switch (diary.feedbackStatus) {
         'pending' || 'processing' => FeedbackProcessStatus.processing,
-        'failed' => FeedbackProcessStatus.failed,
-        _ => FeedbackProcessStatus.completed,
+        'completed' ||
+        null when diary.correctedContent?.trim().isNotEmpty == true =>
+          FeedbackProcessStatus.completed,
+        _ => FeedbackProcessStatus.failed,
       };
 
   Future<FeedbackProcessResponse> call(String diaryId) async {
@@ -44,6 +46,7 @@ class GetDiaryFeedbackUseCase {
       correctedContentFurigana: diary.correctedContentFurigana ?? '',
       correctionNotes: diary.correctionNotes,
       analysisFailed: status == FeedbackProcessStatus.failed,
+      generatedOffline: diary.feedbackSource == 'offline',
     );
     return FeedbackProcessResponse(status: status, result: result);
   }

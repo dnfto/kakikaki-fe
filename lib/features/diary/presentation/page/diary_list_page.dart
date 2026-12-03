@@ -1,15 +1,18 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/app/constants/constants.dart';
+import 'package:kakikaki/app/router/router.dart';
 import 'package:kakikaki/app/widget/card/diary_card.dart';
-import 'package:kakikaki/app/widget/dialogue/common_dialogue.dart';
-import 'package:kakikaki/app/widget/dialogue/diary_usage_helper.dart';
 import 'package:kakikaki/app/widget/view/empty_state_widget.dart';
 import 'package:kakikaki/core/base/base_page_state.dart';
+import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
+import 'package:kakikaki/features/points/presentation/feedback_points_dialog.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/list/diary_list_bloc.dart';
 
 class DiaryListPage extends StatefulWidget {
@@ -125,22 +128,24 @@ class _DiaryListPageState
         date: dateText,
         onTap: () async {
           if (diary.feedbackStatus == 'failed') {
-            // 1. 중앙화된 헬퍼에게 작성 가능 여부를 물어봅니다
-            final canWrite = await DiaryUsageHelper.checkCanWriteToday(context,
-                isRetryFailed: true);
-            if (!canWrite) return;
-
-            // 2. 통과했을 때만 팝업 띄우고 진행
-            if (!context.mounted) return;
-            final confirmed = await CommonDialogue.showTwoChoiceConfirmDialogue(
-              context: context,
-              title: context.l10n.dialog_analysis_retry_title,
-              content: context.l10n.dialog_analysis_retry_content,
-              elevatedButtonText: context.l10n.action_retry,
-              outlineButtonText: context.l10n.action_cancel,
+            final maximumLength = DiaryLengthLimit.maximum(
+              hasPremiumAccess: getIt<GlobalBloc>().state.isPremium,
             );
+            if (DiaryLengthLimit.count(diary.content) > maximumLength) {
+              final saved = await DiaryWriteRoute(
+                dateMillis: diary.createdAt.millisecondsSinceEpoch,
+                initialContent: diary.content,
+                diaryId: diary.id,
+              ).push<bool>(context);
+              if (saved == true && context.mounted) {
+                bloc.add(const DiaryListEvent.loadRequested());
+              }
+              return;
+            }
 
-            if (confirmed == true && context.mounted) {
+            final confirmed = await confirmOnlineFeedbackRetry(context);
+
+            if (confirmed && context.mounted) {
               final payload = DiaryWritePayload(
                 date: localDate,
                 topic: '',

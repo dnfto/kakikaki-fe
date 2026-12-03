@@ -12,6 +12,7 @@ import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:kakikaki/features/home/presentation/page/home_page.dart';
+import 'package:kakikaki/features/dictionary/presentation/offline_dictionary_page.dart';
 import 'package:kakikaki/features/my/presentation/page/my_page.dart';
 import 'package:kakikaki/features/my/presentation/page/language_settings_page.dart';
 import 'package:kakikaki/features/my/presentation/page/calendar_settings_page.dart';
@@ -20,7 +21,9 @@ import 'package:kakikaki/features/my/presentation/page/inquiry_page.dart';
 import 'package:kakikaki/features/my/presentation/page/inquiry_list_page.dart';
 import 'package:kakikaki/features/my/presentation/page/open_source_license_page.dart';
 import 'package:kakikaki/features/my/presentation/page/withdrawal_reason_page.dart';
+import 'package:kakikaki/features/points/presentation/page/points_page.dart';
 import 'package:kakikaki/features/diary/presentation/page/diary_list_page.dart';
+import 'package:kakikaki/features/diary/presentation/page/shared_diary_page.dart';
 
 import 'package:kakikaki/features/diary/presentation/page/diary_feedback_page.dart';
 import 'package:kakikaki/features/diary/presentation/page/diary_processing_page.dart';
@@ -158,6 +161,16 @@ class VocabularyDetailRoute extends GoRouteData with FadeTransitionRouteMixin {
   }
 }
 
+@TypedGoRoute<DictionaryRoute>(path: '/dictionary')
+class DictionaryRoute extends GoRouteData with FadeTransitionRouteMixin {
+  const DictionaryRoute();
+
+  @override
+  Page<void> buildPage(BuildContext context, GoRouterState state) {
+    return buildWithFadeTransition(context, const OfflineDictionaryPage());
+  }
+}
+
 /// 피드 페이지 라우트
 @TypedGoRoute<StudyRoute>(path: '/study')
 class StudyRoute extends GoRouteData with FadeTransitionRouteMixin {
@@ -184,6 +197,21 @@ class MyPageRoute extends GoRouteData with FadeTransitionRouteMixin {
     );
     return buildWithFadeTransition(context, child);
   }
+}
+
+@TypedGoRoute<PointsRoute>(path: '/my/points')
+class PointsRoute extends GoRouteData with FadeTransitionRouteMixin {
+  const PointsRoute();
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      getIt<GlobalBloc>().state.isLoggedIn
+          ? null
+          : const SignInRoute().location;
+
+  @override
+  Page<void> buildPage(BuildContext context, GoRouterState state) =>
+      buildWithFadeTransition(context, const PointsPage());
 }
 
 /// 언어 설정 페이지 라우트
@@ -249,7 +277,7 @@ class InquiryListRoute extends GoRouteData with FadeTransitionRouteMixin {
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    return buildWithFadeTransition(context, const InquiryPageForMember());
+    return buildWithFadeTransition(context, const InquiryListPage());
   }
 }
 
@@ -293,6 +321,19 @@ class WithdrawalReasonRoute extends GoRouteData with FadeTransitionRouteMixin {
   }
 }
 
+@TypedGoRoute<SharedDiaryRoute>(path: '/diary/shared')
+class SharedDiaryRoute extends GoRouteData with FadeTransitionRouteMixin {
+  const SharedDiaryRoute();
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      getIt<GlobalBloc>().state.isLoggedIn ? null : '/sign-in';
+
+  @override
+  Page<void> buildPage(BuildContext context, GoRouterState state) =>
+      buildWithFadeTransition(context, const SharedDiaryPage());
+}
+
 @TypedGoRoute<DiaryWriteRoute>(path: '/diary/write')
 class DiaryWriteRoute extends GoRouteData with FadeTransitionRouteMixin {
   const DiaryWriteRoute({
@@ -301,6 +342,7 @@ class DiaryWriteRoute extends GoRouteData with FadeTransitionRouteMixin {
     this.topicKo = '',
     this.initialContent = '',
     this.diaryId,
+    this.draftId,
   });
 
   final int dateMillis;
@@ -308,6 +350,7 @@ class DiaryWriteRoute extends GoRouteData with FadeTransitionRouteMixin {
   final String topicKo; // 한국어 주제
   final String initialContent;
   final String? diaryId; // 수정 시에만 값이 있음
+  final String? draftId;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
@@ -320,6 +363,7 @@ class DiaryWriteRoute extends GoRouteData with FadeTransitionRouteMixin {
         initialTopicKo: topicKo,
         initialContent: initialContent,
         diaryId: diaryId,
+        draftId: draftId,
       ),
     );
   }

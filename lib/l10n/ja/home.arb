@@ -7,6 +7,20 @@
       }
     }
   },
+  "@admin_points_granted": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "@admin_points_recipient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@home_greeting": {
     "placeholders": {
       "userName": {
@@ -56,11 +70,31 @@
   "admin_failed": "失敗",
   "admin_grammar": "文法",
   "admin_inquiries": "お問い合わせ",
+  "admin_inquiry_all": "すべて",
+  "admin_inquiry_check": "お問い合わせを確認",
+  "admin_inquiry_reply_conflict": "別の管理者がすでに返信しています。",
+  "admin_inquiry_reply_failed": "返信を登録できませんでした。",
+  "admin_inquiry_reply_hint": "お問い合わせへの返信を入力",
+  "admin_inquiry_reply_saved": "返信を登録しました。",
+  "admin_inquiry_reply_start": "返信する",
+  "admin_inquiry_reply_submit": "返信を登録",
+  "admin_inquiry_reply_too_long": "返信は2,000文字まで入力できます。",
+  "admin_inquiry_unanswered": "未回答",
+  "admin_inquiry_view_member": "会員情報を見る",
   "admin_learning": "学習中",
   "admin_list_api_unavailable": "管理者一覧APIが利用できません。サーバーのデプロイ状況を確認してください。",
   "admin_list_auth_failed": "管理者権限と本人確認の状態を確認してください。",
   "admin_list_load_failed": "一覧を読み込めませんでした。",
+  "admin_member_account_status": "アカウントの状態",
+  "admin_member_activate": "アカウントを有効化",
+  "admin_member_activate_confirm": "この会員のアカウントを有効にしますか？",
+  "admin_member_active": "有効",
+  "admin_member_deactivate": "アカウントを無効化",
+  "admin_member_deactivate_confirm": "この会員のアカウントを無効にしますか？",
+  "admin_member_inactive": "無効",
   "admin_member_select": "会員を選択",
+  "admin_member_status_load_failed": "アカウントの状態を読み込めませんでした。",
+  "admin_member_status_update_failed": "アカウントの状態を変更できませんでした。",
   "admin_member_viewing": "{name}さんの記録を閲覧中",
   "admin_mfa": "管理者本人確認",
   "admin_mfa_code": "6桁の認証コード",
@@ -72,6 +106,14 @@
   "admin_notifications": "通知の許可状態",
   "admin_original": "原文",
   "admin_pending": "待機中",
+  "admin_points_amount": "付与するポイント",
+  "admin_points_balance": "現在の残高",
+  "admin_points_grant": "ポイント付与",
+  "admin_points_grant_failed": "付与結果を確認できませんでした。同じ内容でもう一度お試しください。",
+  "admin_points_granted": "ポイントを付与しました。残高 {balance}ポイント",
+  "admin_points_load_failed": "会員のポイント残高を読み込めませんでした。",
+  "admin_points_reason": "付与理由",
+  "admin_points_recipient": "付与先: {name}",
   "admin_previous": "前のページ",
   "admin_processing": "処理中",
   "admin_provisional": "暫定許可",
@@ -94,10 +136,13 @@
   "home_ai_feedback_empty": "韓国語の単語・表現が含まれた日記を入力すると、自然な日本語表現を提案します。",
   "home_deadline_passed": "締め切り済み",
   "home_deadline_soon": "もうすぐ締め切り！",
+  "home_delete_draft": "下書きを削除",
+  "home_delete_draft_confirm": "この日記の下書きを削除しますか？",
   "home_diary_body": "日記本文",
   "home_diary_hint": "韓国語で書いても構いません。AIが日本語表現を提案します。",
   "home_diary_week_window_notice": "今日を基準に前後7日以内の日付にのみ日記を書けます。",
   "home_diary_write_button": "日記を書く",
+  "home_drafts": "下書き",
   "home_first_diary_prompt": "最初の日記を書いてみませんか？",
   "home_greeting": "{userName}さん、こんにちは！",
   "home_hours_remaining": "{hours}時間以内",
@@ -107,13 +152,19 @@
   "home_nav_my": "マイ",
   "home_nav_study": "学習",
   "home_nav_vocabulary": "単語帳",
-  "home_not_written": "未作成",
   "home_not_written_with_dot": "· 未作成",
   "home_recommended_grammar": "辞書ベースのおすすめ表現",
   "home_recommended_grammar_empty": "日記の内容を分析すると、Grammar-Dictionariesの文型をおすすめします。",
+  "home_resume_draft": "続きを書く",
   "home_selected_date_format": "{month}月{day}日 {weekday}",
   "home_topic": "おすすめトピック",
   "home_total_entries_consecutive": "合計{count}件・{days}日連続 🔥",
   "home_total_entries_count": "合計{count}件書きました🔥 すごい！",
-  "home_total_entries_streak": "合計{count}件・🔥 {days}日連続作成中"
+  "home_total_entries_streak": "合計{count}件・🔥 {days}日連続作成中",
+  "home_written_diaries": "自分の日記をまとめて見る",
+  "shared_diary_empty": "共有された日記はまだありません。",
+  "shared_diary_latest": "最近の共有日記",
+  "shared_diary_load_failed": "共有日記を読み込めませんでした。",
+  "shared_diary_more": "もっと見る",
+  "shared_diary_title": "みんなの日記をのぞく"
 }

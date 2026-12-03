@@ -7,6 +7,20 @@
       }
     }
   },
+  "@admin_points_granted": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "@admin_points_recipient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@home_greeting": {
     "placeholders": {
       "userName": {
@@ -86,11 +100,31 @@
   "admin_failed": "Failed",
   "admin_grammar": "Grammar",
   "admin_inquiries": "Inquiries",
+  "admin_inquiry_all": "All",
+  "admin_inquiry_check": "Review inquiries",
+  "admin_inquiry_reply_conflict": "Another administrator already replied.",
+  "admin_inquiry_reply_failed": "Could not save the reply.",
+  "admin_inquiry_reply_hint": "Write a reply to this inquiry",
+  "admin_inquiry_reply_saved": "Reply saved.",
+  "admin_inquiry_reply_start": "Reply",
+  "admin_inquiry_reply_submit": "Save reply",
+  "admin_inquiry_reply_too_long": "Replies can be up to 2,000 characters.",
+  "admin_inquiry_unanswered": "Unanswered",
+  "admin_inquiry_view_member": "View member details",
   "admin_learning": "Learning",
   "admin_list_api_unavailable": "The administrator list API is unavailable. Check the server deployment.",
   "admin_list_auth_failed": "Check your administrator permissions and identity verification.",
   "admin_list_load_failed": "Could not load the list.",
+  "admin_member_account_status": "Account status",
+  "admin_member_activate": "Activate account",
+  "admin_member_activate_confirm": "Activate this member’s account?",
+  "admin_member_active": "Active",
+  "admin_member_deactivate": "Deactivate account",
+  "admin_member_deactivate_confirm": "Deactivate this member’s account?",
+  "admin_member_inactive": "Inactive",
   "admin_member_select": "Select member",
+  "admin_member_status_load_failed": "Could not load the account status.",
+  "admin_member_status_update_failed": "Could not change the account status.",
   "admin_member_viewing": "Viewing {name}’s records",
   "admin_mfa": "Verify administrator identity",
   "admin_mfa_code": "6-digit verification code",
@@ -102,6 +136,14 @@
   "admin_notifications": "Notification permission",
   "admin_original": "Original text",
   "admin_pending": "Pending",
+  "admin_points_amount": "Points to grant",
+  "admin_points_balance": "Current balance",
+  "admin_points_grant": "Grant points",
+  "admin_points_grant_failed": "We couldn’t verify the grant. Try again with the same details.",
+  "admin_points_granted": "Points granted. New balance: {balance} points",
+  "admin_points_load_failed": "Couldn’t load the member’s point balance.",
+  "admin_points_reason": "Grant reason",
+  "admin_points_recipient": "Recipient: {name}",
   "admin_previous": "Previous page",
   "admin_processing": "In progress",
   "admin_provisional": "Provisionally allowed",
@@ -124,10 +166,13 @@
   "home_ai_feedback_empty": "Enter a diary containing Korean words and expressions, and we will suggest natural Japanese expressions.",
   "home_deadline_passed": "Deadline passed",
   "home_deadline_soon": "Deadline soon!",
+  "home_delete_draft": "Delete draft",
+  "home_delete_draft_confirm": "Delete this diary draft?",
   "home_diary_body": "Diary Body",
   "home_diary_hint": "You can write in Korean. AI will suggest Japanese expressions.",
   "home_diary_week_window_notice": "You can write a diary only for dates within 7 days before or after today.",
   "home_diary_write_button": "Write Diary",
+  "home_drafts": "Drafts",
   "home_first_diary_prompt": "Ready to write your first diary?",
   "home_greeting": "Hello, {userName}!",
   "home_hours_remaining": "Within {hours} hours",
@@ -137,13 +182,19 @@
   "home_nav_my": "My",
   "home_nav_study": "Study",
   "home_nav_vocabulary": "Vocabulary",
-  "home_not_written": "Not Written",
   "home_not_written_with_dot": "· Not Written",
   "home_recommended_grammar": "Dictionary-based Recommended Expressions",
   "home_recommended_grammar_empty": "We will recommend grammar patterns from Grammar-Dictionaries by analyzing your diary content.",
+  "home_resume_draft": "Continue writing",
   "home_selected_date_format": "{month}/{day} {weekday}",
   "home_topic": "Recommended Topic",
   "home_total_entries_consecutive": "Total {count} entries · {days} days in a row 🔥",
   "home_total_entries_count": "You've written {count} entries 🔥 Great!",
-  "home_total_entries_streak": "Total {count} entries · 🔥 Writing for {days} consecutive days"
+  "home_total_entries_streak": "Total {count} entries · 🔥 Writing for {days} consecutive days",
+  "home_written_diaries": "View all my diaries",
+  "shared_diary_empty": "No diaries have been shared yet.",
+  "shared_diary_latest": "Recently shared diaries",
+  "shared_diary_load_failed": "Could not load shared diaries.",
+  "shared_diary_more": "See more",
+  "shared_diary_title": "Read other people’s diaries"
 }

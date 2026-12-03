@@ -7,20 +7,29 @@ class DiaryCard extends StatelessWidget {
   const DiaryCard({
     super.key,
     required this.diary,
-    required this.onTap,
-    required this.isProcessing,
-    required this.isFailed,
+    this.onTap,
+    this.isProcessing = false,
+    this.isFailed = false,
     this.date,
+    this.author,
+    this.maxContentLines,
+    this.action,
+    this.trailingAction,
   });
 
   final DiaryListItem diary;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool isProcessing;
   final bool isFailed;
   final String? date;
+  final String? author;
+  final int? maxContentLines;
+  final Widget? action;
+  final Widget? trailingAction;
 
   @override
   Widget build(BuildContext context) {
+    final contentLines = maxContentLines ?? (onTap != null ? 3 : null);
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -41,11 +50,14 @@ class DiaryCard extends StatelessWidget {
                   color: context.palette.primary,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  date ?? context.l10n.diary_card_default_title,
-                  style: context.h6_700Style,
+                Expanded(
+                  child: Text(
+                    author ?? date ?? context.l10n.diary_card_default_title,
+                    style: context.h6_700Style,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                const Spacer(),
                 // UI 분기
                 if (isProcessing) ...[
                   SizedBox(
@@ -76,7 +88,9 @@ class DiaryCard extends StatelessWidget {
                       color: context.palette.error,
                     ),
                   ),
-                ] else ...[
+                ] else if (action != null)
+                  action!
+                else if (onTap != null) ...[
                   Text(
                     context.l10n.diary_card_view_feedback,
                     style: context.h8_600Style.copyWith(
@@ -84,24 +98,28 @@ class DiaryCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.arrow_forward_ios,
-                  size: 16,
-                  color: Palette.gray40,
-                ),
+                if (onTap != null && action == null) ...[
+                  const SizedBox(width: 8),
+                  const Icon(Icons.arrow_forward_ios,
+                      size: 16, color: Palette.gray40),
+                ],
+                if (trailingAction != null) trailingAction!,
               ],
             ),
+            if (author != null && date != null) ...[
+              const SizedBox(height: 4),
+              Text(date!, style: context.h8_400Style),
+            ],
             const SizedBox(height: 12),
             Text(
-              diary.content.length > 100
-                  ? diary.content.substring(0, 100)
-                  : diary.content,
+              onTap == null
+                  ? diary.content
+                  : diary.content.characters.take(100).toString(),
               style: context.h7_400Style.copyWith(
                 color: Palette.gray70,
               ),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+              maxLines: contentLines,
+              overflow: contentLines == null ? null : TextOverflow.ellipsis,
             ),
           ],
         ),

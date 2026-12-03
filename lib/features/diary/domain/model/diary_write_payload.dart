@@ -10,6 +10,8 @@ class DiaryWritePayload with _$DiaryWritePayload {
     required String topic,
     required String content,
     String? diaryId, // 수정 시에만 값이 있음
+    bool? isShared,
+    @Default(false) bool useLocalAi,
   }) = _DiaryWritePayload;
 
   factory DiaryWritePayload.fromJson(Map<String, dynamic> json) =>

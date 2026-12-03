@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/app/constants/constants.dart';
 import 'package:kakikaki/app/router/router.dart';
-import 'package:kakikaki/app/widget/dialogue/diary_usage_helper.dart';
 import 'package:kakikaki/app/widget/dialogue/premium_dialog_hleper.dart';
 import 'package:kakikaki/app/widget/text/ruby_text.dart';
 import 'package:kakikaki/app/widget/view/empty_state_widget.dart';
@@ -18,10 +17,14 @@ import 'package:kakikaki/features/diary/presentation/widgets/ruby_text_with_high
 
 class DiaryFeedbackPage extends StatefulWidget {
   const DiaryFeedbackPage(
-      {super.key, required this.result, this.fromHome = false});
+      {super.key,
+      required this.result,
+      this.fromHome = false,
+      this.readOnly = false});
 
   final DiaryFeedbackResult result;
   final bool fromHome;
+  final bool readOnly;
 
   @override
   State<DiaryFeedbackPage> createState() => _DiaryFeedbackPageState();
@@ -47,18 +50,23 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
   late final TabController _tabController;
 
   bool get _isFailed => widget.result.analysisFailed;
+  bool get _hasCorrection =>
+      !_isFailed &&
+      widget.result.correctedText.isNotEmpty &&
+      widget.result.correctedText != widget.result.originalText;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
 
-    _showCorrected = widget.result.spellingFeedback.isNotEmpty &&
-        widget.result.correctedText != widget.result.originalText;
+    _showCorrected = _hasCorrection;
 
-    bloc.add(DiaryFeedbackEvent.loadBookmarksRequested(
-        diaryId: widget.result.diaryId,
-        recommendations: widget.result.recommendations));
+    if (!widget.readOnly) {
+      bloc.add(DiaryFeedbackEvent.loadBookmarksRequested(
+          diaryId: widget.result.diaryId,
+          recommendations: widget.result.recommendations));
+    }
   }
 
   @override
@@ -69,10 +77,11 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
   }
 
   @override
-  VoidCallback? get appBarLeadingActionGetter => () => _handleBackPressed();
+  VoidCallback? get appBarLeadingActionGetter =>
+      widget.readOnly ? null : () => _handleBackPressed();
 
   @override
-  bool get enablePullToRefresh => true;
+  bool get enablePullToRefresh => !widget.readOnly;
 
   @override
   Future<void> onRefresh() async {
@@ -95,6 +104,7 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
 
   @override
   Widget buildPage(BuildContext context, DiaryFeedbackState state) {
+    if (widget.readOnly) return _buildGrammarTab(state);
     return PopScope(
       canPop: _canPop,
       onPopInvokedWithResult: (didPop, result) async {
@@ -157,21 +167,26 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
   }
 
   @override
-  List<Widget>? get rightAppBarActions => [
-        IconButton(
-          icon: const Icon(Icons.edit, color: Colors.white),
-          onPressed: () => _onEditPressed(context),
-        ),
-        IconButton(
-          icon: const Icon(Icons.delete, color: Colors.white),
-          onPressed: () => _onDeletePressed(context),
-        ),
-      ];
+  List<Widget>? get rightAppBarActions => widget.readOnly
+      ? null
+      : [
+          IconButton(
+            icon: const Icon(Icons.edit, color: Colors.white),
+            onPressed: () => _onEditPressed(context),
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete, color: Colors.white),
+            onPressed: () => _onDeletePressed(context),
+          ),
+        ];
 
   Widget _buildGrammarTab(DiaryFeedbackState state) {
     final spellings = widget.result.spellingFeedback;
     final originalDisplayText = _resolveOriginalDisplayText();
     final correctedDisplayText = _resolveCorrectedDisplayText();
+    final hasFurigana = widget.result.contentFurigana.isNotEmpty ||
+        widget.result.correctedContentFurigana.isNotEmpty;
+    final generatedOffline = widget.result.generatedOffline;
 
     // 💡 변경: SingleChildScrollView 대신 CustomScrollView를 사용합니다.
     return CustomScrollView(
@@ -205,36 +220,70 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
                       ],
                     ),
                   ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 16,
                   children: [
-                    Text(context.l10n.diary_feedback_furigana,
-                        style: context.h6_600Style),
-                    const SizedBox(width: 4),
-                    Switch(
-                      value: _showFurigana,
-                      onChanged: (widget.result.contentFurigana.isNotEmpty ||
-                              widget.result.correctedContentFurigana.isNotEmpty)
-                          ? (value) => safeSetState(() => _showFurigana = value)
-                          : null,
-                      activeThumbColor: context.palette.primary,
-                    ),
-                    const SizedBox(width: 16),
-                    Text(context.l10n.diary_feedback_corrected,
-                        style: context.h6_600Style),
-                    Switch(
-                      value: _showCorrected,
-                      onChanged: !_isFailed &&
-                              widget.result.spellingFeedback.isNotEmpty &&
-                              widget.result.correctedText !=
-                                  widget.result.originalText
-                          ? (value) =>
-                              safeSetState(() => _showCorrected = value)
-                          : null,
-                      activeThumbColor: context.palette.primary,
-                    ),
+                    if (hasFurigana)
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(context.l10n.diary_feedback_furigana,
+                            style: context.h6_600Style),
+                        const SizedBox(width: 4),
+                        Switch(
+                          value: _showFurigana,
+                          onChanged: (value) =>
+                              safeSetState(() => _showFurigana = value),
+                          activeThumbColor: context.palette.primary,
+                        ),
+                      ]),
+                    if (_hasCorrection && !generatedOffline)
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(context.l10n.diary_feedback_corrected,
+                            style: context.h6_600Style),
+                        Switch(
+                          value: _showCorrected,
+                          onChanged: (value) =>
+                              safeSetState(() => _showCorrected = value),
+                          activeThumbColor: context.palette.primary,
+                        ),
+                      ]),
                   ],
                 ),
+                if (generatedOffline)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(context.l10n.diary_feedback_corrected,
+                                  style: context.h6_600Style),
+                            ),
+                            Switch(
+                              value: _showCorrected,
+                              onChanged: _hasCorrection
+                                  ? (value) =>
+                                      safeSetState(() => _showCorrected = value)
+                                  : null,
+                              activeThumbColor: context.palette.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          context.l10n.diary_feedback_offline_generated,
+                          style: context.h8_400Style.copyWith(
+                              color: context.palette.onSurfaceVariant),
+                          textAlign: TextAlign.end,
+                        ),
+                      ),
+                    ],
+                  ),
                 const SizedBox(height: 10),
                 Container(
                   width: double.infinity,
@@ -270,7 +319,7 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             RubyText(
-                                text: '${spelling.original}',
+                                text: spelling.original,
                                 baseStyle: context.h5_500Style),
                             const SizedBox(height: 6),
                             RubyText(
@@ -404,9 +453,15 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
           EmptyStateWidget(
             shrinkWrap: true,
             icon: Icons.lightbulb_outline,
-            text: _isFailed
-                ? context.l10n.diary_feedback_no_recommendation_failed
-                : context.l10n.diary_feedback_no_recommendation,
+            text: switch (widget.result) {
+              DiaryFeedbackResult(analysisFailed: true) =>
+                context.l10n.diary_feedback_no_recommendation_failed,
+              DiaryFeedbackResult(recommendationsUnavailable: true) =>
+                context.l10n.diary_feedback_recommendations_unavailable,
+              DiaryFeedbackResult(generatedOffline: true) =>
+                context.l10n.diary_feedback_no_recommendation_offline,
+              _ => context.l10n.diary_feedback_no_recommendation,
+            },
             topPadding: 160,
           ),
       ],
@@ -414,12 +469,6 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
   }
 
   Future<void> _onEditPressed(BuildContext context) async {
-    final canWrite = await DiaryUsageHelper.checkCanWriteToday(
-      context,
-      isRetryFailed: _isFailed,
-    );
-    if (!canWrite || !context.mounted) return;
-
     final originalText = widget.result.originalText;
     final correctedText = widget.result.correctedText;
     final hasCorrected = !_isFailed &&

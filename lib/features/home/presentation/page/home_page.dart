@@ -5,12 +5,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/app/constants/constants.dart';
 import 'package:kakikaki/app/router/router.dart';
+import 'package:kakikaki/app/widget/button/common_outlined_button.dart';
 import 'package:kakikaki/app/widget/calendar/home_calendar_widget.dart';
 import 'package:kakikaki/app/widget/card/diary_card.dart';
-import 'package:kakikaki/app/widget/dialogue/common_dialogue.dart';
 import 'package:kakikaki/core/base/base_page_state.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
@@ -18,7 +19,12 @@ import 'package:kakikaki/core/utils/permission_request_handler.dart';
 import 'package:kakikaki/core/utils/weekday_utils.dart';
 import 'package:kakikaki/features/admin/presentation/admin_member_entry.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
+import 'package:kakikaki/features/diary/presentation/widgets/shared_diary_card.dart';
+import 'package:kakikaki/features/home/presentation/widgets/home_drafts.dart';
+import 'package:kakikaki/features/points/data/points_repository.dart';
+import 'package:kakikaki/features/points/presentation/feedback_points_dialog.dart';
 import 'package:kakikaki/l10n/app_localizations.dart';
 
 import '../../../../app/widget/button/common_elevated_button.dart';
@@ -41,6 +47,89 @@ class _HomePageState
             verticalMargin: 0,
             automaticallyImplyLeading: false);
 
+  final _points = const PointsRepository();
+  StreamSubscription<int>? _walletChanges;
+  String? _pointsAccount;
+  int? _pointBalance;
+  int _pointsRead = 0;
+
+  @override
+  Widget build(BuildContext context) => BlocListener<GlobalBloc, GlobalState>(
+        bloc: getIt<GlobalBloc>(),
+        listenWhen: (previous, current) =>
+            _signedInAccount(previous) != _signedInAccount(current),
+        listener: (_, state) => _watchPoints(_signedInAccount(state)),
+        child: BlocSelector<GlobalBloc, GlobalState, String?>(
+          bloc: getIt<GlobalBloc>(),
+          selector: (state) => state.user?.name,
+          builder: (context, _) => super.build(context),
+        ),
+      );
+
+  String? _signedInAccount(GlobalState state) =>
+      state.isLoggedIn ? state.user?.id : null;
+
+  void _watchPoints(String? userId) {
+    if (userId == _pointsAccount) return;
+    unawaited(_walletChanges?.cancel());
+    _pointsRead++;
+    setState(() {
+      _pointsAccount = userId;
+      _pointBalance = null;
+    });
+    if (userId == null) return;
+    _walletChanges = _points.watchBalance(userId).listen((balance) {
+      if (!mounted || _pointsAccount != userId) return;
+      _pointsRead++;
+      setState(() => _pointBalance = balance);
+    }, onError: (Object _) {
+      // Pull-to-refresh and navigation can still check the current balance.
+    });
+    unawaited(_refreshPoints());
+  }
+
+  Future<void> _refreshPoints() async {
+    final userId = _pointsAccount;
+    if (userId == null) return;
+    final read = ++_pointsRead;
+    try {
+      final points = await _points.getBalance(expectedUserId: userId);
+      if (!mounted || read != _pointsRead) return;
+      setState(() => _pointBalance = points.balance);
+    } catch (_) {
+      // Preserve the last confirmed balance while reconnecting.
+    }
+  }
+
+  @override
+  List<Widget> get rightAppBarActions {
+    if (_pointsAccount == null) return const [];
+    final balance = _pointBalance;
+    final l10n = context.l10n;
+    final displayBalance = balance == null
+        ? '–'
+        : NumberFormat.decimalPattern(l10n.localeName).format(balance);
+    return [
+      Padding(
+        padding: EdgeInsetsDirectional.only(end: context.screenWidth * 0.05),
+        child: TextButton(
+          style: TextButton.styleFrom(foregroundColor: Palette.white),
+          onPressed: () async {
+            await const PointsRoute().push<void>(context);
+            if (mounted) await _refreshPoints();
+          },
+          child: Text(
+            '🪙 $displayBalance',
+            style: context.h6_700Style.copyWith(color: Palette.white),
+            semanticsLabel: balance == null
+                ? l10n.points_balance
+                : l10n.points_balance_value(balance),
+          ),
+        ),
+      ),
+    ];
+  }
+
   @override
   String get appBarTitle {
     final globalState = getIt<GlobalBloc>().state;
@@ -57,8 +146,14 @@ class _HomePageState
     super.handleBlocStateListener(context, state);
     if (state.selectedDiaryFeedback != null) {
       bloc.add(const HomeEvent.resetSelectedDiaryFeedback());
-      context.push<bool>('/diary/feedback?fromHome=false',
-          extra: state.selectedDiaryFeedback);
+      context
+          .push<bool>('/diary/feedback?fromHome=false',
+              extra: state.selectedDiaryFeedback)
+          .then((changed) {
+        if (changed == true && context.mounted) {
+          bloc.add(const HomeEvent.refreshDiary());
+        }
+      });
     }
 
     if (state.failedDiaryToRetry != null) {
@@ -77,15 +172,9 @@ class _HomePageState
           ).push<bool>(context);
           return;
         }
-        final confirmed = await CommonDialogue.showTwoChoiceConfirmDialogue(
-          context: context,
-          title: context.l10n.dialog_analysis_retry_title,
-          content: context.l10n.dialog_analysis_retry_content,
-          elevatedButtonText: context.l10n.action_retry,
-          outlineButtonText: context.l10n.action_cancel,
-        );
+        final confirmed = await confirmOnlineFeedbackRetry(context);
 
-        if (confirmed == true && context.mounted) {
+        if (confirmed && context.mounted) {
           final payload = DiaryWritePayload(
             date: targetDiary.createdAt.toLocal(),
             topic: '',
@@ -140,7 +229,11 @@ class _HomePageState
   bool get enablePullToRefresh => true;
 
   @override
-  Future<void> onRefresh() async => bloc.add(const HomeEvent.refreshDiary());
+  Future<void> onRefresh() async {
+    bloc.add(const HomeEvent.refreshDiary());
+    bloc.add(const HomeEvent.refreshSharedDiaries());
+    await _refreshPoints();
+  }
 
   @override
   void initState() {
@@ -148,8 +241,10 @@ class _HomePageState
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _watchPoints(_signedInAccount(getIt<GlobalBloc>().state));
       bloc.add(const HomeEvent.started());
       bloc.add(HomeEvent.loadDiaryForDate(bloc.state.selectedDay, false));
+      bloc.add(const HomeEvent.refreshSharedDiaries());
       unawaited(
           PermissionRequestHandler.requestNotificationPermission().whenComplete(
         PermissionRequestHandler.syncNotificationPermission,
@@ -160,6 +255,7 @@ class _HomePageState
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_walletChanges?.cancel());
     super.dispose();
   }
 
@@ -169,16 +265,16 @@ class _HomePageState
     if (state == AppLifecycleState.resumed) {
       getIt<GlobalBloc>().add(const GlobalEvent.checkPremiumStatus());
       bloc.add(const HomeEvent.refreshDiary());
+      bloc.add(const HomeEvent.refreshSharedDiaries());
+      unawaited(_refreshPoints());
     }
   }
 
   @override
   Widget buildPage(BuildContext context, HomeState state) {
-    final isFutureDay = _isFutureDate(state.selectedDay);
     final isWithinWritableWeekWindow =
         _isDateWithinWritableWeekWindow(state.selectedDay);
-    final remainingHours =
-        isFutureDay ? 0 : _remainingHoursForSelectedDate(state.selectedDay);
+    final selectedDiary = state.selectedDateDiary;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -203,78 +299,15 @@ class _HomePageState
               },
             ),
           ),
-          if (state.isDateSelected) ...[
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Builder(
-                builder: (context) {
-                  final weekdayName = WeekdayUtils.getFullWeekdayNameSync(
-                      state.selectedDay.weekday, context.l10n);
-                  final hasDiary = state.selectedDateDiary != null;
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Row(
-                          children: [
-                            Flexible(
-                                child: Text(
-                                    context.l10n.home_selected_date_format(
-                                        state.selectedDay.month,
-                                        state.selectedDay.day,
-                                        weekdayName),
-                                    style: context.h6_700Style,
-                                    overflow: TextOverflow.ellipsis)),
-                            if (!hasDiary && !isFutureDay) ...[
-                              const SizedBox(width: 8),
-                              Text('· ${context.l10n.home_not_written}',
-                                  style: context.h8_600Style
-                                      .copyWith(color: Palette.gray50)),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (!hasDiary && !isFutureDay)
-                        Flexible(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (!getIt<GlobalBloc>().state.isPremium) ...[
-                                Icon(Icons.access_time,
-                                    size: 16, color: context.palette.error),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                    child: Text(
-                                        remainingHours > 1
-                                            ? context.l10n
-                                                .home_hours_remaining_about(
-                                                    remainingHours)
-                                            : remainingHours > 0
-                                                ? context
-                                                    .l10n.home_deadline_soon
-                                                : context
-                                                    .l10n.home_deadline_passed,
-                                        style: context.h8_400Style.copyWith(
-                                            color: context.palette.error),
-                                        overflow: TextOverflow.ellipsis)),
-                              ]
-                            ],
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
+          if (state.isDateSelected) _buildSelectedDateRow(context, state),
           const SizedBox(height: 12),
-          if (state.selectedDateDiary != null)
-            _buildDiaryCard(context, state)
-          else if (!isWithinWritableWeekWindow)
-            _buildDateRangeNotice(context)
-          else
-            _buildDiaryWriteButton(context),
+          if (state.selectedDateDiary == null) ...[
+            if (!isWithinWritableWeekWindow)
+              _buildDateRangeNotice(context)
+            else
+              _buildDiaryWriteButton(context),
+            const SizedBox(height: 8),
+          ],
           BlocSelector<GlobalBloc, GlobalState, String?>(
             bloc: getIt<GlobalBloc>(),
             selector: (state) => state.isLoggedIn ? state.user?.id : null,
@@ -286,6 +319,136 @@ class _HomePageState
                         _buildHomeButton(context, label, onPressed),
                   ),
           ),
+          if (selectedDiary != null) ...[
+            const SizedBox(height: 12),
+            _buildDiaryCard(context, selectedDiary),
+          ],
+          BlocSelector<GlobalBloc, GlobalState, String?>(
+            bloc: getIt<GlobalBloc>(),
+            selector: (state) => state.isLoggedIn ? state.user?.id : null,
+            builder: (context, userId) => userId == null
+                ? const SizedBox.shrink()
+                : HomeDrafts(
+                    key: ValueKey(userId),
+                    userId: userId,
+                    onDiarySaved: () =>
+                        bloc.add(const HomeEvent.refreshDiary()),
+                  ),
+          ),
+          BlocSelector<GlobalBloc, GlobalState, bool>(
+            bloc: getIt<GlobalBloc>(),
+            selector: (state) => state.isLoggedIn,
+            builder: (context, isLoggedIn) => isLoggedIn
+                ? _buildSharedDiaries(context, state)
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectedDateRow(BuildContext context, HomeState state) {
+    final date = state.selectedDay;
+    final l10n = context.l10n;
+    final weekday = WeekdayUtils.getFullWeekdayNameSync(date.weekday, l10n);
+    final showDeadline = state.selectedDateDiary == null &&
+        !_isFutureDate(date) &&
+        !getIt<GlobalBloc>().state.isPremium;
+    final hours = _remainingHoursForSelectedDate(date);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    l10n.home_selected_date_format(
+                        date.month, date.day, weekday),
+                    style: context.h6_700Style),
+                if (showDeadline)
+                  Row(
+                    children: [
+                      Icon(Icons.access_time,
+                          size: 16, color: context.palette.error),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          hours > 1
+                              ? l10n.home_hours_remaining_about(hours)
+                              : hours > 0
+                                  ? l10n.home_deadline_soon
+                                  : l10n.home_deadline_passed,
+                          style: context.h8_400Style
+                              .copyWith(color: context.palette.error),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: () async {
+              await const DiaryListRoute().push<void>(context);
+              if (context.mounted) {
+                bloc.add(const HomeEvent.refreshDiary());
+              }
+            },
+            child: Text(l10n.home_written_diaries),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSharedDiaries(BuildContext context, HomeState state) {
+    final l10n = context.l10n;
+    final entries = state.sharedDiaries;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.shared_diary_latest, style: context.h5_700Style),
+          const SizedBox(height: 12),
+          if (state.sharedDiariesLoadFailed)
+            Row(
+              children: [
+                Expanded(child: Text(l10n.shared_diary_load_failed)),
+                TextButton(
+                  onPressed: () =>
+                      bloc.add(const HomeEvent.refreshSharedDiaries()),
+                  child: Text(l10n.action_retry),
+                ),
+              ],
+            )
+          else if (entries == null)
+            const Center(child: CircularProgressIndicator())
+          else if (entries.isEmpty)
+            Text(l10n.shared_diary_empty, style: context.h7_400Style)
+          else
+            for (final diary in entries.take(5))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: SharedDiaryCard(entry: diary, maxContentLines: 3),
+              ),
+          if ((entries?.length ?? 0) > 5) ...[
+            const SizedBox(height: 8),
+            CommonOutlinedButton(
+              label: l10n.shared_diary_more,
+              onPressed: () async {
+                await const SharedDiaryRoute().push<void>(context);
+                if (context.mounted) {
+                  bloc.add(const HomeEvent.refreshSharedDiaries());
+                }
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -294,11 +457,14 @@ class _HomePageState
   Widget _buildDiaryWriteButton(BuildContext context) => _buildHomeButton(
         context,
         context.l10n.home_diary_write_button,
-        () => DiaryWriteRoute(
-          dateMillis: bloc.state.selectedDay.millisecondsSinceEpoch,
-          topic: '',
-          topicKo: '',
-        ).push<bool>(context),
+        () async {
+          final saved = await DiaryWriteRoute(
+            dateMillis: bloc.state.selectedDay.millisecondsSinceEpoch,
+          ).push<bool>(context);
+          if (saved == true && context.mounted) {
+            bloc.add(const HomeEvent.refreshDiary());
+          }
+        },
       );
 
   Widget _buildHomeButton(
@@ -356,10 +522,8 @@ class _HomePageState
     return diff.isNegative ? 0 : (diff.inMinutes / 60).round();
   }
 
-  Widget _buildDiaryCard(BuildContext context, HomeState state) {
-    if (state.selectedDateDiary == null) return const SizedBox.shrink();
-
-    final diary = state.selectedDateDiary!;
+  Widget _buildDiaryCard(BuildContext context, DiaryListItem diary) {
+    final date = diary.createdAt.toLocal();
     final isProcessing = diary.feedbackStatus == 'pending' ||
         diary.feedbackStatus == 'processing' ||
         (diary.feedbackStatus == null &&
@@ -368,10 +532,12 @@ class _HomePageState
     final isFailed = diary.feedbackStatus == 'failed';
 
     return Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.screenWidth * 0.05),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: DiaryCard(
           diary: diary,
-          onTap: () => bloc.add(const HomeEvent.diaryClicked()),
+          date: context.l10n
+              .diary_list_date_format(date.year, date.month, date.day),
+          onTap: () => bloc.add(HomeEvent.diaryClicked(diary: diary)),
           isProcessing: isProcessing,
           isFailed: isFailed,
         ));

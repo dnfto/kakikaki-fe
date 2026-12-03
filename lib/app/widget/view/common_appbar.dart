@@ -141,15 +141,20 @@ class DefaultCommonAppbar extends StatelessWidget
       // forceMaterialTransparency: true,
       titleSpacing: titleSpacing ?? context.screenWidth * 0.05,
       backgroundColor: bgColor,
+      centerTitle: false,
       toolbarHeight: preferredSize.height,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start, // 왼쪽 정렬
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(title, style: style),
+          Text(title,
+              style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
           if (subtitle != null) ...[
             const SizedBox(height: 2), // 간격 조절
-            Text(subtitle!, style: subtitleStyle),
+            Text(subtitle!,
+                style: subtitleStyle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
           ],
         ],
       ),

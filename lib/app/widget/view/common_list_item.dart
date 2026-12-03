@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 class CommonListItem extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final VoidCallback? onTap;
   final bool isDanger;
   final bool disabled;
@@ -17,6 +18,7 @@ class CommonListItem extends StatelessWidget {
   const CommonListItem({
     super.key,
     required this.title,
+    this.subtitle,
     this.onTap,
     this.isDanger = false,
     this.disabled = false,
@@ -55,6 +57,11 @@ class CommonListItem extends StatelessWidget {
         title,
         style: textStyle ?? context.h6_600Style,
       ),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!,
+              style: context.h7_400Style
+                  .copyWith(color: context.palette.onSurfaceVariant)),
       leading: resolvedLeading,
       trailing: trailing, // 기본값 제거됨 → 명시한 경우에만 표시
     );
