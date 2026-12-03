@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:go_router/go_router.dart';
-import 'package:kakikaki/features/dictionary/presentation/offline_dictionary_page.dart';
+import 'package:kakikaki/app/router/router.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/app/constants/constants.dart';
 import 'package:kakikaki/app/widget/dialogue/common_dialogue.dart';
@@ -21,6 +22,8 @@ class MyPage extends StatefulWidget {
 
 class _MyPageState extends BaseScaffoldPageState<MyPage, MyBloc, MyState>
     with WidgetsBindingObserver {
+  static const _nicknameMaxLength = 10;
+
   _MyPageState()
       : super(
             horizontalMargin: 0,
@@ -74,23 +77,38 @@ class _MyPageState extends BaseScaffoldPageState<MyPage, MyBloc, MyState>
     final l10n = context.l10n;
     return Column(
       children: [
+        BlocBuilder<GlobalBloc, GlobalState>(
+          bloc: bloc.globalBloc,
+          buildWhen: (previous, current) => previous.user != current.user,
+          builder: (context, globalState) {
+            final user = globalState.user;
+            if (user == null) return const SizedBox.shrink();
+            return _buildSettingItem(
+              context,
+              icon: Icons.person_outline,
+              title: l10n.my_page_change_nickname,
+              trailing: SizedBox(
+                width: 120,
+                child: Text(
+                  user.name ?? l10n.custom_default_nickname,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: context.h7_400Style.copyWith(color: Palette.gray50),
+                ),
+              ),
+              onTap: () => _showNicknameDialog(context),
+            );
+          },
+        ),
         _buildSettingItem(context,
-            icon: Icons.book_outlined,
-            title: l10n.my_page_diary_feed,
-            onTap: () => context.push('/my/diaries')),
+            icon: Icons.monetization_on_outlined,
+            title: l10n.points_title,
+            onTap: () => const PointsRoute().push<void>(context)),
         _buildSettingItem(context,
             icon: Icons.chat_outlined,
             title: l10n.my_page_inquiry,
             onTap: () => context.push('/my/inquiry')),
-        _buildSettingItem(
-          context,
-          icon: Icons.menu_book_outlined,
-          title: l10n.dictionary_title,
-          onTap: () => Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute<void>(
-                builder: (_) => const OfflineDictionaryPage()),
-          ),
-        ),
         _buildSettingItem(context,
             icon: Icons.language,
             title: l10n.my_page_language_settings,
@@ -164,6 +182,33 @@ class _MyPageState extends BaseScaffoldPageState<MyPage, MyBloc, MyState>
         ),
       ),
     );
+  }
+
+  Future<void> _showNicknameDialog(BuildContext context) async {
+    final user = bloc.globalBloc.state.user;
+    if (user == null) return;
+    final l10n = context.l10n;
+    final nickname = await CommonDialogue.showInputDialogue(
+      context: context,
+      title: l10n.my_page_change_nickname,
+      hintText: l10n.my_nickname_required,
+      initialValue: user.name,
+      maxLength: _nicknameMaxLength,
+      validator: (value) {
+        if (value == null || value.isEmpty) return l10n.my_nickname_required;
+        if (value.characters.length > _nicknameMaxLength) {
+          return l10n.user_nickname_correct_format(_nicknameMaxLength);
+        }
+        return null;
+      },
+    );
+    if (!mounted ||
+        nickname == null ||
+        nickname == user.name ||
+        bloc.globalBloc.state.user?.id != user.id) {
+      return;
+    }
+    bloc.add(MyEvent.nicknameChangeRequested(nickname));
   }
 
   void _showLogoutDialog(BuildContext context) {

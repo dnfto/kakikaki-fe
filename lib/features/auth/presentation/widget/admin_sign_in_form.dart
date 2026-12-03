@@ -58,9 +58,11 @@ class _AdminSignInDialogState extends State<AdminSignInDialog> {
     final l10n = context.l10n;
     return PopScope(
       canPop: !_submitting,
-      child: AlertDialog(
-        title: Text(l10n.auth_admin_sign_in),
-        scrollable: true,
+      child: CommonFormDialogue(
+        title: l10n.auth_admin_sign_in,
+        submitLabel: l10n.auth_admin_sign_in,
+        onSubmit: _submit,
+        isSubmitting: _submitting,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,27 +100,6 @@ class _AdminSignInDialogState extends State<AdminSignInDialog> {
             ],
           ],
         ),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: CommonOutlinedButton(
-                  label: l10n.action_cancel,
-                  onPressed:
-                      _submitting ? null : () => Navigator.of(context).pop(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: CommonElevatedButton(
-                  text: l10n.auth_admin_sign_in,
-                  isLoading: _submitting,
-                  onPressed: _submit,
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

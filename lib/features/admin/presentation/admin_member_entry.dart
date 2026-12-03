@@ -15,24 +15,51 @@ class AdminMemberEntry extends StatefulWidget {
 
 class _AdminMemberEntryState extends State<AdminMemberEntry> {
   late final _client = SupabaseUtils.getClientOrNull();
-  late final Future<bool>? _isAdmin =
-      _client == null ? null : AdminMemberRepository(_client).isAdmin();
+  late final _accountId = _client?.auth.currentUser?.id;
+  late final _isAdmin = _checkRole();
+
+  Future<bool> _checkRole() async {
+    final client = _client;
+    if (client == null || _accountId == null) return false;
+    return AdminMemberRepository(client).isAdmin();
+  }
+
+  void _open({required bool inquiries}) {
+    final client = _client;
+    if (client == null || client.auth.currentUser?.id != _accountId) return;
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => inquiries
+            ? AdminMemberPage.inquiries(client: client)
+            : AdminMemberPage(client: client),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
+    return FutureBuilder<bool>(
       future: _isAdmin,
       builder: (context, snapshot) {
-        if (snapshot.data != true) return const SizedBox.shrink();
+        if (snapshot.data != true ||
+            _client?.auth.currentUser?.id != _accountId) {
+          return const SizedBox.shrink();
+        }
         return Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: widget.buildButton(
-            context.l10n.admin_member_select,
-            () => Navigator.of(context, rootNavigator: true).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AdminMemberPage(client: _client!),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              widget.buildButton(
+                context.l10n.admin_member_select,
+                () => _open(inquiries: false),
               ),
-            ),
+              const SizedBox(height: 8),
+              widget.buildButton(
+                context.l10n.admin_inquiry_check,
+                () => _open(inquiries: true),
+              ),
+            ],
           ),
         );
       },

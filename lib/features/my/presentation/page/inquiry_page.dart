@@ -142,6 +142,8 @@ class _InquiryPageState
         return context.l10n.inquiry_category_error;
       case InquiryCategory.featureRequest:
         return context.l10n.inquiry_category_suggestion;
+      case InquiryCategory.points:
+        return context.l10n.inquiry_category_points;
       case InquiryCategory.etc:
         return context.l10n.category_other;
     }

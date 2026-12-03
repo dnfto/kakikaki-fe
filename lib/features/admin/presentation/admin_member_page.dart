@@ -4,12 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+import 'package:intl/intl.dart';
+import 'package:kakikaki/app/constants/palette.dart';
 import 'package:kakikaki/app/widget/input/inline_search_field.dart';
+import 'package:kakikaki/app/widget/view/empty_state_widget.dart';
 import 'package:kakikaki/app/widget/widget.dart';
 import 'package:kakikaki/core/base/pagination/app_paging_controller.dart';
 import 'package:kakikaki/core/extension/context_extension.dart';
+import 'package:kakikaki/core/utils/request_id.dart';
 import 'package:kakikaki/features/admin/data/admin_member_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+part 'admin_inquiry_detail_page.dart';
+part 'admin_member_points.dart';
+part 'admin_member_status.dart';
 
 class AdminMemberPage extends StatefulWidget {
   const AdminMemberPage({super.key, required this.client})
@@ -29,6 +37,8 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
   Timer? _searchDelay;
   Future<bool>? _authentication;
   String _searchTerm = '';
+  _InquiryFilter _inquiryFilter = _InquiryFilter.all;
+  int _inboxVersion = 0;
 
   @override
   void initState() {
@@ -62,7 +72,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
   }
 
   Future<bool> _verifyMfa() async {
-    if (!await _repository.isAdmin() || !mounted) return false;
+    if (!await _repository.isAdmin() || !_isCurrentAdmin) return false;
     final mfa = widget.client.auth.mfa;
     if (mfa.getAuthenticatorAssuranceLevel().currentLevel ==
         AuthenticatorAssuranceLevels.aal2) {
@@ -95,33 +105,61 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
     }
     try {
       await mfa.challengeAndVerify(factorId: factorId, code: code);
-      return true;
+      return _isCurrentAdmin;
     } catch (_) {
       if (enrollment != null) await mfa.unenroll(factorId);
       rethrow;
     }
   }
 
-  Future<void> _openMember(Map<String, dynamic> member) async {
-    final l10n = context.l10n;
-    final purpose = await _requestText(context,
-        title: l10n.admin_read_purpose, label: l10n.admin_read_purpose);
-    if (!mounted ||
-        purpose == null ||
-        widget.client.auth.currentUser?.id != _adminId) {
+  bool get _isCurrentAdmin =>
+      mounted &&
+      _adminId != null &&
+      widget.client.auth.currentUser?.id == _adminId;
+
+  Future<void> _openMember(
+    BuildContext source, {
+    required String memberId,
+    required String displayName,
+    String? inquiryPurpose,
+  }) async {
+    final l10n = source.l10n;
+    final sourceRoute = ModalRoute.of(source);
+    final purpose = inquiryPurpose ??
+        await _requestText(source,
+            title: l10n.admin_read_purpose, label: l10n.admin_read_purpose);
+    if (!mounted || !source.mounted || purpose == null || !_isCurrentAdmin) {
       return;
     }
-    final name = (member['nickname'] as String?)?.trim();
-    final displayName = name == null || name.isEmpty
-        ? (member['email'] as String? ?? l10n.custom_default_nickname)
-        : name;
-    final title = l10n.admin_member_viewing(displayName);
-    final memberId = member['id'] as String;
+    final navigator = Navigator.of(source);
+    final member = _MemberView(
+      id: memberId,
+      displayName: displayName,
+      title: l10n.admin_member_viewing(displayName),
+      purpose: purpose,
+      close: () {
+        if (!navigator.mounted || sourceRoute?.isActive != true) return;
+        navigator.popUntil((route) => route == sourceRoute);
+        if (inquiryPurpose == null) navigator.maybePop();
+      },
+    );
 
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (context) => Scaffold(
-        appBar: _memberAppBar(context, title),
-        body: ListView(children: [
+    await navigator.push(MaterialPageRoute<void>(
+      builder: (context) => CommonScaffold(
+        backgroundColor: Palette.gray10,
+        appBar: _memberAppBar(context, member),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          _MemberStatusCard(
+            repository: _repository,
+            member: member,
+            canUpdate: member.id != _adminId,
+            isCurrentAdmin: () => _isCurrentAdmin,
+          ),
+          _AdminListCard(
+            icon: Icons.toll_outlined,
+            title: l10n.admin_points_grant,
+            onTap: () => _openPointGrant(context, member),
+          ),
           for (final (section, label, icon) in [
             ('diaries', l10n.admin_diaries, Icons.edit_note),
             ('inquiries', l10n.admin_inquiries, Icons.chat_bubble_outline),
@@ -132,32 +170,50 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
               Icons.notifications_outlined
             ),
           ])
-            ListTile(
-              leading: Icon(icon),
-              title: Text(label),
-              trailing: const Icon(Icons.chevron_right),
+            _AdminListCard(
+              icon: icon,
+              title: label,
               onTap: () => section == 'notifications'
-                  ? _showEntry(context, title, memberId, section, purpose)
-                  : _showEntries(context, title, memberId, section, purpose),
+                  ? _showEntry(context, member, section)
+                  : _showEntries(context, member, section),
             ),
         ]),
       ),
     ));
   }
 
-  AppBar _memberAppBar(BuildContext context, String title) {
-    return AppBar(
-      title: Text(title),
+  Future<void> _openPointGrant(BuildContext context, _MemberView member) async {
+    if (!_isCurrentAdmin) return;
+    final balance = await showDialog<int>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => _AdminPointGrantDialogue(
+        repository: _repository,
+        member: member,
+        isCurrentAdmin: () => _isCurrentAdmin,
+      ),
+    );
+    if (balance == null || !context.mounted || !_isCurrentAdmin) return;
+    final l10n = context.l10n;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(l10n.admin_points_granted(
+        NumberFormat.decimalPattern(l10n.localeName).format(balance),
+      )),
+    ));
+  }
+
+  DefaultCommonAppbar _memberAppBar(BuildContext context, _MemberView member) {
+    return DefaultCommonAppbar(
+      title: member.title,
       actions: [
-        IconButton(
-          icon: const Icon(Icons.close),
-          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          onPressed: () {
-            final selectionRoute = ModalRoute.of(this.context);
-            final navigator = Navigator.of(context);
-            navigator.popUntil((route) => route == selectionRoute);
-            navigator.pop();
-          },
+        Tooltip(
+          message: MaterialLocalizations.of(context).closeButtonTooltip,
+          child: CommonIconButton(
+            size: 44,
+            primary: Colors.white,
+            icon: const Icon(Icons.close, size: 24),
+            onPressed: member.close,
+          ),
         ),
       ],
     );
@@ -165,83 +221,100 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
 
   void _showEntries(
     BuildContext context,
-    String title,
-    String memberId,
-    String section,
-    String purpose, {
+    _MemberView member,
+    String section, {
     String? folder,
   }) {
+    if (!_isCurrentAdmin) return;
+    var version = 0;
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (context) => Scaffold(
-        appBar: _memberAppBar(context, title),
-        body: Column(children: [
-          if (section == 'folders')
-            ListTile(
-              leading: const Icon(Icons.folder_off_outlined),
-              title: Text(context.l10n.admin_unfiled),
-              onTap: () => _showEntries(
-                  context, title, memberId, 'study_items', purpose),
+      builder: (context) => StatefulBuilder(
+        builder: (context, refresh) => CommonScaffold(
+          backgroundColor: Palette.gray10,
+          appBar: _memberAppBar(context, member),
+          body: Column(children: [
+            if (section == 'folders')
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: _AdminListCard(
+                  icon: Icons.folder_off_outlined,
+                  title: context.l10n.admin_unfiled,
+                  onTap: () => _showEntries(context, member, 'study_items'),
+                ),
+              ),
+            Expanded(
+              child: _PagedEntries(
+                key: ValueKey(version),
+                load: (offset) => _repository.entries(
+                    member.id, section, member.purpose, offset, folder),
+                tile: (context, row) {
+                  final label = row['label'] as String?;
+                  final date = _dateLabel(context, row['recorded_at']);
+                  return _AdminListCard(
+                    icon: section == 'folders'
+                        ? Icons.folder_outlined
+                        : Icons.article_outlined,
+                    title: section == 'inquiries'
+                        ? _statusLabel(context, label)
+                        : label ?? date ?? context.l10n.admin_unknown,
+                    subtitle: [
+                      if (label != null && date != null) date,
+                      if (row['status'] != null)
+                        _statusLabel(context, row['status']),
+                    ].join(' · '),
+                    onTap: () {
+                      final id = row['id'] as String;
+                      if (section == 'folders') {
+                        _showEntries(context, member, 'study_items',
+                            folder: id);
+                      } else if (section == 'inquiries') {
+                        _openInquiryDetail(
+                          context,
+                          inquiryId: id,
+                          memberId: member.id,
+                          memberName: member.displayName,
+                          purpose: member.purpose,
+                          onReplyChanged: () {
+                            if (context.mounted) refresh(() => version++);
+                          },
+                        );
+                      } else {
+                        _showEntry(context, member, section, item: id);
+                      }
+                    },
+                  );
+                },
+              ),
             ),
-          Expanded(
-            child: _PagedEntries(
-              load: (offset) => _repository.entries(
-                  memberId, section, purpose, offset, folder),
-              tile: (context, row) {
-                final label = row['label'] as String?;
-                final date = _dateLabel(context, row['recorded_at']);
-                return ListTile(
-                  leading: Icon(section == 'folders'
-                      ? Icons.folder_outlined
-                      : Icons.article_outlined),
-                  title: Text(section == 'inquiries'
-                      ? _statusLabel(context, label)
-                      : label ?? date ?? context.l10n.admin_unknown),
-                  subtitle: Text([
-                    if (label != null && date != null) date,
-                    if (row['status'] != null)
-                      _statusLabel(context, row['status']),
-                  ].join(' · ')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    final id = row['id'] as String;
-                    if (section == 'folders') {
-                      _showEntries(
-                          context, title, memberId, 'study_items', purpose,
-                          folder: id);
-                    } else {
-                      _showEntry(context, title, memberId, section, purpose,
-                          item: id);
-                    }
-                  },
-                );
-              },
-            ),
-          ),
-        ]),
+          ]),
+        ),
       ),
     ));
   }
 
   void _showEntry(
     BuildContext context,
-    String title,
-    String memberId,
-    String section,
-    String purpose, {
+    _MemberView member,
+    String section, {
     String? item,
   }) {
-    final detail = _repository.detail(memberId, section, purpose, item);
+    if (!_isCurrentAdmin) return;
+    final detail = _repository.detail(member.id, section, member.purpose, item);
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (context) => Scaffold(
-        appBar: _memberAppBar(context, title),
+      builder: (context) => CommonScaffold(
+        backgroundColor: Palette.gray10,
+        appBar: _memberAppBar(context, member),
         body: FutureBuilder(
           future: detail,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return Center(child: Text(context.l10n.error_generic));
+              return EmptyStateWidget(
+                text: context.l10n.error_generic,
+                icon: Icons.error_outline,
+              );
             }
             if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: DefaultCircularProgressIndicator());
             }
             final row = snapshot.data!;
             final l10n = context.l10n;
@@ -250,25 +323,6 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
                   (l10n.admin_original, row['content']),
                   (l10n.admin_corrected, row['corrected_content']),
                   (l10n.feedback, _feedbackText(row['feedback'])),
-                ],
-              'inquiries' => [
-                  (l10n.admin_category, _statusLabel(context, row['category'])),
-                  (
-                    l10n.admin_status,
-                    _statusLabel(
-                      context,
-                      (row['reply'] as String?)?.trim().isNotEmpty == true
-                          ? 'resolved'
-                          : row['status'],
-                    )
-                  ),
-                  (
-                    l10n.admin_original,
-                    [row['title'], row['content']]
-                        .whereType<String>()
-                        .join('\n')
-                  ),
-                  (l10n.inquiry_admin_reply, row['reply']),
                 ],
               'study_items' => [
                   (l10n.admin_category, _statusLabel(context, row['type'])),
@@ -296,20 +350,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
               padding: const EdgeInsets.all(16),
               children: [
                 for (final (label, value) in fields)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label,
-                            style: Theme.of(context).textTheme.titleSmall),
-                        const SizedBox(height: 4),
-                        SelectableText(value == null || value == ''
-                            ? l10n.admin_unknown
-                            : value.toString()),
-                      ],
-                    ),
-                  ),
+                  _AdminDetailCard(label: label, value: value),
               ],
             );
           },
@@ -321,11 +362,13 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.showInquiries
-            ? l10n.my_page_inquiry
-            : l10n.admin_member_select),
+    return CommonScaffold(
+      backgroundColor: Palette.gray10,
+      resizeToAvoidBottomInset: true,
+      appBar: DefaultCommonAppbar(
+        title: widget.showInquiries
+            ? l10n.admin_inquiry_check
+            : l10n.admin_member_select,
       ),
       floatingActionButton: widget.showInquiries
           ? null
@@ -338,9 +381,9 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
         future: _authentication,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: DefaultCircularProgressIndicator());
           }
-          if (snapshot.data != true) {
+          if (snapshot.data != true || !_isCurrentAdmin) {
             return Center(
               child: CommonElevatedButton(
                 isExpandedWidth: false,
@@ -350,8 +393,7 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
             );
           }
           if (widget.showInquiries) {
-            return _PagedEntries(
-                load: _repository.inquiries, tile: _inquiryTile);
+            return _buildInquiryInbox(context);
           }
           final searchTerm = _searchTerm;
           return Column(children: [
@@ -366,14 +408,15 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
               child: _PagedEntries(
                 key: ValueKey(searchTerm),
                 load: (offset) => _repository.search(searchTerm, offset),
-                tile: (context, row) => ListTile(
-                  title: Text((row['nickname'] ??
-                          row['email'] ??
-                          l10n.custom_default_nickname)
-                      .toString()),
-                  subtitle: Text((row['email'] ?? row['id']).toString()),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _openMember(row),
+                tile: (context, row) => _AdminListCard(
+                  icon: Icons.person_outline,
+                  title: _memberName(context, row),
+                  subtitle: (row['email'] ?? row['id']).toString(),
+                  onTap: () => _openMember(
+                    context,
+                    memberId: row['id'] as String,
+                    displayName: _memberName(context, row),
+                  ),
                 ),
               ),
             ),
@@ -383,30 +426,206 @@ class _AdminMemberPageState extends State<AdminMemberPage> {
     );
   }
 
+  Widget _buildInquiryInbox(BuildContext context) {
+    final l10n = context.l10n;
+    final filter = _inquiryFilter;
+    final labels = [
+      l10n.admin_inquiry_all,
+      l10n.admin_inquiry_unanswered,
+      l10n.inquiry_status_answered,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: CommonSlidingSegmented(
+            initalValue: filter.index,
+            onChanged: (index) {
+              setState(() => _inquiryFilter = _InquiryFilter.values[index]);
+            },
+            children: [
+              for (final (index, label) in labels.indexed)
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                  child: Text(
+                    label,
+                    style: context.h7_600Style.copyWith(
+                      color: index == filter.index
+                          ? context.palette.onPrimary
+                          : context.palette.onSurface,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _PagedEntries(
+            key: ValueKey((filter, _inboxVersion)),
+            load: (offset) =>
+                _repository.inquiries(offset, filter: filter.name),
+            tile: _inquiryTile,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _inquiryTile(BuildContext context, Map<String, dynamic> row) {
     final l10n = context.l10n;
-    final member = row['nickname'] as String? ?? l10n.custom_default_nickname;
-    return ListTile(
-      title: Text('$member · ${_statusLabel(context, row['category'])}'),
-      subtitle: Text([
-        _statusLabel(context, row['status']),
+    final memberName = _memberName(context, row);
+    return _AdminListCard(
+      icon: Icons.chat_bubble_outline,
+      title: '$memberName · ${_statusLabel(context, row['category'])}',
+      subtitle: [
+        row['has_reply'] == true
+            ? l10n.inquiry_status_answered
+            : l10n.admin_inquiry_unanswered,
         _dateLabel(context, row['recorded_at']),
-      ].whereType<String>().join(' · ')),
-      trailing: const Icon(Icons.chevron_right),
+      ].whereType<String>().join(' · '),
       onTap: () async {
         final purpose = await _requestText(context,
             title: l10n.admin_read_purpose, label: l10n.admin_read_purpose);
-        if (!context.mounted ||
-            purpose == null ||
-            widget.client.auth.currentUser?.id != _adminId) {
+        if (!context.mounted || purpose == null || !_isCurrentAdmin) {
           return;
         }
-        _showEntry(context, l10n.admin_member_viewing(member),
-            row['member_id'] as String, 'inquiries', purpose,
-            item: row['id'] as String);
+        final memberId = row['member_id'] as String;
+        await _openInquiryDetail(
+          context,
+          inquiryId: row['id'] as String,
+          memberId: memberId,
+          memberName: memberName,
+          purpose: purpose,
+          onViewMember: (source) => _openMember(
+            source,
+            memberId: memberId,
+            displayName: memberName,
+            inquiryPurpose: purpose,
+          ),
+        );
       },
     );
   }
+
+  Future<void> _openInquiryDetail(
+    BuildContext context, {
+    required String inquiryId,
+    required String memberId,
+    required String memberName,
+    required String purpose,
+    Future<void> Function(BuildContext)? onViewMember,
+    VoidCallback? onReplyChanged,
+  }) async {
+    if (!_isCurrentAdmin) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => _AdminInquiryDetailPage(
+        repository: _repository,
+        inquiryId: inquiryId,
+        memberId: memberId,
+        memberName: memberName,
+        purpose: purpose,
+        isCurrentAdmin: () => _isCurrentAdmin,
+        onViewMember: onViewMember,
+        onReplyChanged: () {
+          if (!_isCurrentAdmin) return;
+          setState(() => _inboxVersion++);
+          onReplyChanged?.call();
+        },
+      ),
+    ));
+  }
+}
+
+enum _InquiryFilter { all, unanswered, answered }
+
+class _MemberView {
+  const _MemberView({
+    required this.id,
+    required this.displayName,
+    required this.title,
+    required this.purpose,
+    required this.close,
+  });
+
+  final String id;
+  final String displayName;
+  final String title;
+  final String purpose;
+  final VoidCallback close;
+}
+
+class _AdminListCard extends StatelessWidget {
+  const _AdminListCard({
+    required this.title,
+    required this.icon,
+    required this.onTap,
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => _AdminCard(
+        child: CommonListItem(
+          title: title,
+          subtitle: subtitle?.isNotEmpty == true ? subtitle : null,
+          icon: icon,
+          trailing: const Icon(Icons.chevron_right),
+          showDivider: false,
+          onTap: onTap,
+        ),
+      );
+}
+
+class _AdminDetailCard extends StatelessWidget {
+  const _AdminDetailCard({required this.label, required this.value});
+
+  final String label;
+  final Object? value;
+
+  @override
+  Widget build(BuildContext context) => _AdminCard(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: context.h6_700Style),
+              const SizedBox(height: 8),
+              SelectableText(
+                value == null || value == ''
+                    ? context.l10n.admin_unknown
+                    : value.toString(),
+                style: context.h7_400Style,
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _AdminCard extends StatelessWidget {
+  const _AdminCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        elevation: 0,
+        color: context.palette.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: context.palette.outlineVariant),
+        ),
+        child: SizedBox(width: double.infinity, child: child),
+      );
 }
 
 class _PagedEntries extends StatefulWidget {
@@ -451,12 +670,20 @@ class _PagedEntriesState extends State<_PagedEntries> {
   @override
   Widget build(BuildContext context) {
     return PagedListView<int, Map<String, dynamic>>(
-      padding: const EdgeInsets.only(bottom: 80),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
       pagingController: _paging,
       builderDelegate: PagedChildBuilderDelegate(
         itemBuilder: (context, row, index) => widget.tile(context, row),
-        noItemsFoundIndicatorBuilder: (context) =>
-            Center(child: Text(context.l10n.admin_empty)),
+        noItemsFoundIndicatorBuilder: (context) => EmptyStateWidget(
+          text: context.l10n.admin_empty,
+          icon: Icons.inbox_outlined,
+          shrinkWrap: true,
+          topPadding: 64,
+        ),
+        firstPageProgressIndicatorBuilder: (_) =>
+            const Center(child: DefaultCircularProgressIndicator()),
+        newPageProgressIndicatorBuilder: (_) =>
+            const Center(child: DefaultCircularProgressIndicator()),
         firstPageErrorIndicatorBuilder: _retry,
         newPageErrorIndicatorBuilder: _retry,
       ),
@@ -464,14 +691,25 @@ class _PagedEntriesState extends State<_PagedEntries> {
   }
 
   Widget _retry(BuildContext context) {
-    final l10n = context.l10n;
-    final error = _paging.error;
-    final code = error is PostgrestException ? error.code : null;
-    final message = switch (code) {
-      'PGRST202' || '42883' => l10n.admin_list_api_unavailable,
-      '42501' || 'PGRST301' || 'PGRST303' => l10n.admin_list_auth_failed,
-      _ => l10n.admin_list_load_failed,
-    };
+    return _AdminRetry(
+      message: _adminErrorMessage(
+        context,
+        _paging.error,
+        context.l10n.admin_list_load_failed,
+      ),
+      onRetry: _paging.retryLastFailedRequest,
+    );
+  }
+}
+
+class _AdminRetry extends StatelessWidget {
+  const _AdminRetry({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -482,14 +720,25 @@ class _PagedEntriesState extends State<_PagedEntries> {
             const SizedBox(height: 12),
             CommonOutlinedButton(
               isExpandedWidth: false,
-              label: l10n.action_retry,
-              onPressed: _paging.retryLastFailedRequest,
+              label: context.l10n.action_retry,
+              onPressed: onRetry,
             ),
           ],
         ),
       ),
     );
   }
+}
+
+String _adminErrorMessage(
+    BuildContext context, Object? error, String fallback) {
+  final l10n = context.l10n;
+  final code = error is PostgrestException ? error.code : null;
+  return switch (code) {
+    'PGRST202' || '42883' => l10n.admin_list_api_unavailable,
+    '42501' || 'PGRST301' || 'PGRST303' => l10n.admin_list_auth_failed,
+    _ => fallback,
+  };
 }
 
 Future<String?> _requestText(
@@ -505,9 +754,12 @@ Future<String?> _requestText(
   return showDialog<String>(
     context: context,
     builder: (context) => StatefulBuilder(
-      builder: (context, refresh) => AlertDialog(
-        title: Text(title),
-        scrollable: true,
+      builder: (context, refresh) => CommonFormDialogue(
+        title: title,
+        submitLabel: context.l10n.action_confirm,
+        onSubmit: (numeric ? input.length == 6 : input.isNotEmpty)
+            ? () => Navigator.pop(context, input)
+            : null,
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           if (instructions != null) Text(instructions),
           if (setupQr != null)
@@ -529,27 +781,6 @@ Future<String?> _requestText(
             onChanged: (value) => refresh(() => input = value.trim()),
           ),
         ]),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: CommonOutlinedButton(
-                  onPressed: () => Navigator.pop(context),
-                  label: context.l10n.action_cancel,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: CommonElevatedButton(
-                  onPressed: (numeric ? input.length == 6 : input.isNotEmpty)
-                      ? () => Navigator.pop(context, input)
-                      : null,
-                  text: context.l10n.action_confirm,
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     ),
   );
@@ -560,6 +791,14 @@ String? _dateLabel(BuildContext context, Object? value) {
   if (time == null) return null;
   final material = MaterialLocalizations.of(context);
   return '${material.formatMediumDate(time)} ${material.formatTimeOfDay(TimeOfDay.fromDateTime(time))}';
+}
+
+String _memberName(BuildContext context, Map<String, dynamic> row) {
+  for (final field in ['nickname', 'email']) {
+    final value = (row[field] as String?)?.trim();
+    if (value != null && value.isNotEmpty) return value;
+  }
+  return context.l10n.custom_default_nickname;
 }
 
 String _statusLabel(BuildContext context, Object? value) => switch (value) {
@@ -577,6 +816,7 @@ String _statusLabel(BuildContext context, Object? value) => switch (value) {
       'grammar' => context.l10n.admin_grammar,
       'bug' => context.l10n.inquiry_category_error,
       'feature_request' => context.l10n.inquiry_category_suggestion,
+      'points' => context.l10n.inquiry_category_points,
       'etc' => context.l10n.category_other,
       _ => value.toString(),
     };

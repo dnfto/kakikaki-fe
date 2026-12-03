@@ -112,6 +112,9 @@ class MyBloc extends BaseBloc<MyEvent, MyState> {
       return;
     }
     final inquiries = await inquiryRepository.getInquiries(userId: userId);
+    if (!globalBloc.state.isLoggedIn || globalBloc.state.user?.id != userId) {
+      return;
+    }
     emit(state.copyWith(inquiries: inquiries));
   }
 
@@ -159,18 +162,27 @@ class MyBloc extends BaseBloc<MyEvent, MyState> {
 
   Future<void> _onNicknameChangeRequested(
       MyNicknameChangeRequested event, Emitter<MyState> emit) async {
-    final userId = globalBloc.state.user?.id;
-    if (userId == null) return;
+    final user = globalBloc.state.user;
+    final nickname = event.newNickname.trim();
+    if (user == null ||
+        !globalBloc.state.isLoggedIn ||
+        nickname.isEmpty ||
+        nickname == user.name) {
+      return;
+    }
+    final l10n = lookupAppLocalizations(globalBloc.state.locale);
 
     await runBlocCatching(
       handleLoading: true,
-      action: () async => await userRepository.updateNickname(
-          userId: userId, newNickname: event.newNickname),
+      handleError: false,
+      action: () =>
+          userRepository.updateNickname(userId: user.id, newNickname: nickname),
       doOnSuccess: (_) {
-        globalBloc.add(GlobalEvent.updateUserNickname(event.newNickname));
-        addToastMessage(lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
-            .my_toast_nickname_changed);
+        if (globalBloc.state.user?.id != user.id) return;
+        globalBloc.add(GlobalEvent.updateUserNickname(nickname));
+        addToastMessage(l10n.my_toast_nickname_changed);
       },
+      doOnError: (_) => addToastMessage(l10n.error_temporary_generic),
     );
   }
 }

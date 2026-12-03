@@ -54,6 +54,13 @@ class OpenSourceLicensePage extends StatelessWidget {
                     'CC BY 2.0 FR\nal_ex_an_der, atitarev, bunbuku, e4zh1nmcz, Eunhee, Jamlo555, kanameyu, Melvin05, qiwiwi, Queserasera, rainbow4us, Sim5634, small_snow, SN_H, Sudajaengi, tommy__san, tommy_san',
                 websiteUrl: 'https://tatoeba.org/en/downloads#sentence-pairs',
               ),
+              const SizedBox(height: 8),
+              _buildLicenseCard(
+                context,
+                title: 'OpenJLPT',
+                description: 'CC BY-SA 4.0\nJLPT levels: Jonathan Waller · CC BY',
+                websiteUrl: 'https://github.com/evanclan/OpenJLPT',
+              ),
               const SizedBox(height: 32),
               _buildSectionTitle(
                   context, context.l10n.open_source_license_info),

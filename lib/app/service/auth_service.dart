@@ -77,16 +77,31 @@ class AuthService {
       final supabaseUser = session.user;
       final email = supabaseUser.email;
 
-      final nickname = _resolvedNickname(
+      final initialNickname = _resolvedNickname(
         userMetadata: supabaseUser.userMetadata,
         customNickname: customNickname,
       );
       final provider =
           supabaseUser.appMetadata['provider'] as String? ?? 'unknown';
 
-      await client.from('users').update({
-        'nickname': nickname,
-      }).eq('id', supabaseUser.id);
+      final profile = await client
+          .from('users')
+          .select('nickname')
+          .eq('id', supabaseUser.id)
+          .maybeSingle();
+      final storedNickname = profile?['nickname'] as String?;
+      final hasNickname = storedNickname?.trim().isNotEmpty ?? false;
+      final nickname = hasNickname ? storedNickname : initialNickname;
+      if (profile != null && !hasNickname && initialNickname != null) {
+        final update = client
+            .from('users')
+            .update({'nickname': initialNickname}).eq('id', supabaseUser.id);
+        if (storedNickname == null) {
+          await update.isFilter('nickname', null);
+        } else {
+          await update.eq('nickname', storedNickname);
+        }
+      }
 
       final appUser = User(
         id: supabaseUser.id,

@@ -12,33 +12,26 @@ class UserRemoteDataSource {
     required String newNickname,
   }) async {
     final client = SupabaseUtils.getClientOrNull();
-    if (client == null) {
-      throw Exception('서버에 연결할 수 없습니다.');
+    if (client == null || client.auth.currentUser?.id != userId) {
+      throw AuthSessionMissingException();
     }
 
+    final nickname = newNickname.trim();
+    await client
+        .from('users')
+        .update({'nickname': nickname})
+        .eq('id', userId)
+        .select('id')
+        .single();
+
     try {
-      await client
-          .from('users')
-          .update({'nickname': newNickname.trim()}).eq('id', userId);
-
-      try {
+      if (client.auth.currentUser?.id == userId) {
         await client.auth.updateUser(
-          UserAttributes(
-            data: {'nickname': newNickname.trim()},
-          ),
+          UserAttributes(data: {'nickname': nickname}),
         );
-      } catch (e) {
-        Log.w('Auth 메타데이터 업데이트 실패 (무시됨): $e');
       }
-
-      Log.i('닉네임 업데이트 완료: $newNickname');
-    } catch (e, stackTrace) {
-      Log.e(
-        '닉네임 업데이트 실패',
-        errorObject: e,
-        stackTrace: stackTrace,
-      );
-      throw Exception('닉네임 변경 중 오류가 발생했습니다.');
+    } catch (_) {
+      Log.w('프로필 저장 후 인증 메타데이터를 동기화하지 못했습니다.');
     }
   }
 
