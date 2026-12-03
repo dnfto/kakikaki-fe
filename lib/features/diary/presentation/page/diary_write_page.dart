@@ -297,40 +297,36 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(
-                        height: context.screenHeight * 0.43,
-                        child: CommonTextFormField(
-                          inputFormatters: [
-                            const NoLeadingWhitespaceFormatter(),
-                            TextInputFormatter.withFunction(
-                                (oldValue, newValue) {
-                              final newLength =
-                                  DiaryLengthLimit.count(newValue.text);
-                              final oldLength =
-                                  DiaryLengthLimit.count(oldValue.text);
-                              if (!newValue.composing.isCollapsed ||
-                                  newLength <= maxLength ||
-                                  newLength <= oldLength) {
-                                return newValue;
-                              }
-                              return oldValue;
-                            }),
-                          ],
-                          controller: _controller,
-                          readOnly: _isRequestingFeedback || _restoringDraft,
-                          keyboardType: TextInputType.multiline,
-                          textInputAction: TextInputAction.newline,
-                          maxLength: maxLength,
-                          maxLengthEnforcement: MaxLengthEnforcement.none,
-                          expands: true,
-                          maxLines: null,
-                          textAlignVertical: TextAlignVertical.top,
-                          hintText: context.l10n.diary_write_hint,
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide.none),
-                          fillColor: context.palette.surface,
-                        ),
+                      CommonTextFormField(
+                        inputFormatters: [
+                          const NoLeadingWhitespaceFormatter(),
+                          TextInputFormatter.withFunction((oldValue, newValue) {
+                            final newLength =
+                                DiaryLengthLimit.count(newValue.text);
+                            final oldLength =
+                                DiaryLengthLimit.count(oldValue.text);
+                            if (!newValue.composing.isCollapsed ||
+                                newLength <= maxLength ||
+                                newLength <= oldLength) {
+                              return newValue;
+                            }
+                            return oldValue;
+                          }),
+                        ],
+                        controller: _controller,
+                        readOnly: _isRequestingFeedback || _restoringDraft,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        maxLength: maxLength,
+                        maxLengthEnforcement: MaxLengthEnforcement.none,
+                        minLines: 5,
+                        maxLines: null,
+                        textAlignVertical: TextAlignVertical.top,
+                        hintText: context.l10n.diary_write_hint,
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none),
+                        fillColor: context.palette.surface,
                       ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
