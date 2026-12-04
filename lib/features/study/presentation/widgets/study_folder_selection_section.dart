@@ -33,9 +33,6 @@ class StudyFolderSelectionSection extends StatelessWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        Text(context.l10n.study_folder_selection_title,
-            style: context.h3_700Style),
-        const SizedBox(height: 6),
         Text(
           context.l10n.study_folder_selection_subtitle,
           style: context.h6_400Style.copyWith(color: Palette.gray60),

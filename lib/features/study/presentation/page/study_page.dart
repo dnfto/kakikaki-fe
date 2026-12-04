@@ -134,7 +134,9 @@ class _StudyPageState
   }
 
   @override
-  String get appBarTitle => context.l10n.home_nav_study;
+  String get appBarTitle => bloc.state.isFolderSelected
+      ? context.l10n.home_nav_study
+      : context.l10n.study_folder_selection_title;
 
   @override
   Color? get backgroundColor => Palette.gray10;
