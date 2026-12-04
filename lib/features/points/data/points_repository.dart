@@ -19,6 +19,7 @@ class PointsRepository {
     return PointBalance(
       balance: (row['balance'] as num).toInt(),
       onlineFeedbackCost: (row['online_feedback_cost'] as num).toInt(),
+      isUnlimited: row['has_unlimited_points'] == true,
     );
   }
 
@@ -30,6 +31,7 @@ class PointsRepository {
     return PointsSummary(
       balance: points.balance,
       onlineFeedbackCost: points.onlineFeedbackCost,
+      isUnlimited: points.isUnlimited,
       entries: entries,
       userId: userId,
     );

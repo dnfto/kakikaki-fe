@@ -333,9 +333,14 @@ void main() {
     var balanceChecks = 0;
     var pointBalance = 0;
     var feedbackCost = 1;
+    var unlimited = false;
     await _mockPointBalance(userId, () {
       balanceChecks++;
-      return {'balance': pointBalance, 'online_feedback_cost': feedbackCost};
+      return {
+        'balance': pointBalance,
+        'online_feedback_cost': unlimited ? 0 : feedbackCost,
+        if (unlimited) 'has_unlimited_points': true,
+      };
     });
 
     const channel = MethodChannel('com.lingorithm.kakikaki/local-diary-ai');
@@ -445,16 +450,32 @@ void main() {
     await tester.tap(find.text('피드백 요청하기 🪙1,200'));
     await tester.pumpAndSettle();
     expect(processingArgs, containsPair('expectedOnlineFeedbackCost', 1200));
+
+    pointBalance = 0;
+    unlimited = true;
+    processingArgs = null;
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(CommonDialogue), findsNothing);
+    expect(find.textContaining('🪙'), findsNothing);
+    await tester.tap(find.text('피드백 요청하기'));
+    await tester.pumpAndSettle();
+    expect(processingArgs, containsPair('expectedOnlineFeedbackCost', 0));
   });
 
   testWidgets('retry confirms the online cost or blocks when it is unavailable',
       (tester) async {
     const userId = '00000000-0000-0000-0000-000000000001';
     var quoteAvailable = true;
+    var unlimited = false;
     await _mockPointBalance(
         userId,
         () => quoteAvailable
-            ? {'balance': 5000, 'online_feedback_cost': 1500}
+            ? {
+                'balance': unlimited ? 0 : 5000,
+                'online_feedback_cost': unlimited ? 0 : 1500,
+                if (unlimited) 'has_unlimited_points': true,
+              }
             : null);
     int? confirmedCost;
     await tester.pumpWidget(MaterialApp(
@@ -488,11 +509,20 @@ void main() {
     await tester.tap(find.text('확인'));
     await tester.pumpAndSettle();
     expect(confirmedCost, isNull);
+
+    quoteAvailable = true;
+    unlimited = true;
+    await tester.tap(find.text('일기 선택'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('🪙'), findsNothing);
+    await tester.tap(find.text('재시도'));
+    await tester.pumpAndSettle();
+    expect(confirmedCost, 0);
   });
 }
 
 Future<void> _mockPointBalance(
-    String userId, Map<String, int>? Function() getQuote) async {
+    String userId, Map<String, Object>? Function() getQuote) async {
   FlutterSecureStorage.setMockInitialValues({});
   SharedPreferences.setMockInitialValues({});
   final supabase = await Supabase.initialize(

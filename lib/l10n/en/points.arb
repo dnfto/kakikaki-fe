@@ -30,5 +30,6 @@
   "points_history_empty": "You have no point activity yet.",
   "points_history_more": "Show more",
   "points_load_failed": "Couldn’t load your points.",
-  "points_title": "Manage points"
+  "points_title": "Manage points",
+  "points_unlimited_balance": "Unlimited points"
 }

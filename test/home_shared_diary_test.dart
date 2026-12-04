@@ -21,6 +21,8 @@ import 'package:kakikaki/features/diary/presentation/bloc/feedback/diary_feedbac
 import 'package:kakikaki/features/diary/presentation/widgets/shared_diary_card.dart';
 import 'package:kakikaki/features/home/presentation/bloc/home_bloc.dart';
 import 'package:kakikaki/features/home/presentation/page/home_page.dart';
+import 'package:kakikaki/features/points/data/points_repository.dart';
+import 'package:kakikaki/features/points/domain/points_summary.dart';
 import 'package:kakikaki/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -90,13 +92,15 @@ void main() {
             .readOnly,
         isTrue);
     final reading = find.text('にっき');
-    expect(tester.widget<Text>(reading).style?.color, isNot(Colors.transparent));
+    expect(
+        tester.widget<Text>(reading).style?.color, isNot(Colors.transparent));
     await tester.tap(find.text('후리가나'));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(reading).style?.color, Colors.transparent);
     await tester.tap(find.text('후리가나'));
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(reading).style?.color, isNot(Colors.transparent));
+    expect(
+        tester.widget<Text>(reading).style?.color, isNot(Colors.transparent));
     expect(find.text('※ 이 피드백은 오프라인 AI를 통해 생성되었습니다.'), findsOneWidget);
     expect(find.byIcon(Icons.edit), findsNothing);
     expect(find.byIcon(Icons.delete), findsNothing);
@@ -145,13 +149,17 @@ void main() {
     getIt.registerSingleton<HomeBloc>(homeBloc);
     getIt.registerSingleton<GlobalBloc>(
         _GlobalBloc(user: const User(id: account)));
+    final points = _HomePointsRepository();
+    addTearDown(points.wallet.close);
     addTearDown(() async {
       await getIt.unregister<GlobalBloc>();
       await getIt.unregister<HomeBloc>();
       await homeBloc.close();
     });
     final router = GoRouter(initialLocation: '/home', routes: [
-      GoRoute(path: '/home', builder: (_, __) => const HomePage()),
+      GoRoute(
+          path: '/home',
+          builder: (_, __) => HomePage(pointsRepository: points)),
       GoRoute(
         path: '/diary/write',
         builder: (_, state) => Scaffold(
@@ -189,7 +197,16 @@ void main() {
     expect(find.textContaining('미작성'), findsNothing);
     expect(repository.latestReads, 0);
 
-    final pointBalance = find.textContaining('🪙');
+    points.wallet.add(0);
+    await tester.pumpAndSettle();
+    expect(find.text('🪙 0'), findsOneWidget);
+    points.balance.complete(const PointBalance(
+      balance: 25,
+      onlineFeedbackCost: 0,
+      isUnlimited: true,
+    ));
+    await tester.pumpAndSettle();
+    final pointBalance = find.text('🪙 ∞');
     expect(pointBalance, findsOneWidget);
     final appBar = tester.widget<AppBar>(find.byType(AppBar));
     expect(appBar.centerTitle, isFalse);
@@ -317,6 +334,17 @@ class _GlobalBloc extends Fake implements GlobalBloc {
 }
 
 class _FeedbackUseCase extends Fake implements GetDiaryFeedbackUseCase {}
+
+class _HomePointsRepository extends PointsRepository {
+  final balance = Completer<PointBalance>();
+  final wallet = StreamController<int>.broadcast(sync: true);
+
+  @override
+  Future<PointBalance> getBalance({String? expectedUserId}) => balance.future;
+
+  @override
+  Stream<int> watchBalance(String userId) => wallet.stream;
+}
 
 class _PendingFeedbackUseCase extends Fake implements GetDiaryFeedbackUseCase {
   _PendingFeedbackUseCase(this.response);

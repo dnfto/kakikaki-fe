@@ -1,10 +1,16 @@
 class PointBalance {
-  const PointBalance({required this.balance, required this.onlineFeedbackCost});
+  const PointBalance({
+    required this.balance,
+    required int onlineFeedbackCost,
+    this.isUnlimited = false,
+  }) : onlineFeedbackCost = isUnlimited ? 0 : onlineFeedbackCost;
 
   final int balance;
   final int onlineFeedbackCost;
+  final bool isUnlimited;
 
-  bool get canRequestOnlineFeedback => balance >= onlineFeedbackCost;
+  bool get canRequestOnlineFeedback =>
+      isUnlimited || balance >= onlineFeedbackCost;
 }
 
 class InsufficientDiaryPoints implements Exception {
@@ -20,6 +26,7 @@ class PointsSummary extends PointBalance {
     required super.balance,
     required this.entries,
     super.onlineFeedbackCost = 1,
+    super.isUnlimited,
     this.userId,
   });
 

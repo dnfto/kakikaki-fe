@@ -718,6 +718,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
     FocusScope.of(context).unfocus();
     safeSetState(() => _isRequestingFeedback = true);
     try {
+      var approvedCost = displayedCost;
       if (!_useLocalAi) {
         final points = await _refreshPoints();
         if (!mounted) return;
@@ -730,7 +731,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
           await _showPointsGuide();
           return;
         }
-        if (points.onlineFeedbackCost != displayedCost) {
+        if (!points.isUnlimited && points.onlineFeedbackCost != displayedCost) {
           await showFeedbackPointsNotice(
             context,
             displayedCost == null
@@ -739,6 +740,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
           );
           return;
         }
+        approvedCost = points.onlineFeedbackCost;
       }
       if (!mounted || _activeDraftOwner != _draftOwner) return;
       final payload = DiaryWritePayload(
@@ -750,7 +752,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
         diaryId: widget.diaryId,
         isShared: widget.diaryId == null || _sharingChanged ? _isShared : null,
         useLocalAi: _useLocalAi,
-        expectedOnlineFeedbackCost: _useLocalAi ? null : displayedCost,
+        expectedOnlineFeedbackCost: _useLocalAi ? null : approvedCost,
       );
       Object processing = jsonEncode(payload.toJson());
       if (payload.useLocalAi) {

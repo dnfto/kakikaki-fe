@@ -33,7 +33,9 @@ import '../../../../app/widget/button/common_elevated_button.dart';
 import '../bloc/home_bloc.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.pointsRepository = const PointsRepository()});
+
+  final PointsRepository pointsRepository;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -49,11 +51,13 @@ class _HomePageState
             verticalMargin: 0,
             automaticallyImplyLeading: false);
 
-  final _points = const PointsRepository();
+  PointsRepository get _points => widget.pointsRepository;
   StreamSubscription<int>? _walletChanges;
   String? _pointsAccount;
   int? _pointBalance;
+  bool _hasUnlimitedPoints = false;
   int _pointsRead = 0;
+  int _walletRevision = 0;
   HomeState? _handledProcessingNavigation;
 
   @override
@@ -79,11 +83,12 @@ class _HomePageState
     setState(() {
       _pointsAccount = userId;
       _pointBalance = null;
+      _hasUnlimitedPoints = false;
     });
     if (userId == null) return;
     _walletChanges = _points.watchBalance(userId).listen((balance) {
       if (!mounted || _pointsAccount != userId) return;
-      _pointsRead++;
+      _walletRevision++;
       setState(() => _pointBalance = balance);
     }, onError: (Object _) {
       // Pull-to-refresh and navigation can still check the current balance.
@@ -95,10 +100,14 @@ class _HomePageState
     final userId = _pointsAccount;
     if (userId == null) return;
     final read = ++_pointsRead;
+    final walletRevision = _walletRevision;
     try {
       final points = await _points.getBalance(expectedUserId: userId);
       if (!mounted || read != _pointsRead) return;
-      setState(() => _pointBalance = points.balance);
+      setState(() {
+        _hasUnlimitedPoints = points.isUnlimited;
+        if (_walletRevision == walletRevision) _pointBalance = points.balance;
+      });
     } catch (_) {
       // Preserve the last confirmed balance while reconnecting.
     }
@@ -109,9 +118,15 @@ class _HomePageState
     if (_pointsAccount == null) return const [];
     final balance = _pointBalance;
     final l10n = context.l10n;
-    final displayBalance = balance == null
-        ? '–'
-        : NumberFormat.decimalPattern(l10n.localeName).format(balance);
+    final (displayBalance, balanceLabel) =
+        switch ((_hasUnlimitedPoints, balance)) {
+      (true, _) => ('∞', l10n.points_unlimited_balance),
+      (false, null) => ('–', l10n.points_balance),
+      (false, final int value) => (
+          NumberFormat.decimalPattern(l10n.localeName).format(value),
+          l10n.points_balance_value(value),
+        ),
+    };
     return [
       Padding(
         padding: EdgeInsetsDirectional.only(end: context.screenWidth * 0.05),
@@ -124,9 +139,7 @@ class _HomePageState
           child: Text(
             '🪙 $displayBalance',
             style: context.h6_700Style.copyWith(color: Palette.white),
-            semanticsLabel: balance == null
-                ? l10n.points_balance
-                : l10n.points_balance_value(balance),
+            semanticsLabel: balanceLabel,
           ),
         ),
       ),

@@ -14,5 +14,6 @@
   "points_history_empty": "포인트 내역이 없습니다.",
   "points_history_more": "더보기",
   "points_load_failed": "포인트 정보를 불러오지 못했습니다.",
-  "points_title": "포인트 관리"
+  "points_title": "포인트 관리",
+  "points_unlimited_balance": "포인트 무제한"
 }

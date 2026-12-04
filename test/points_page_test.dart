@@ -7,6 +7,23 @@ import 'package:kakikaki/features/points/presentation/widget/points_history_rece
 import 'package:kakikaki/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('shows unlimited points without a top-up action', (tester) async {
+    await _open(
+      tester,
+      PointsPage(
+        loadSummary: () async => const PointsSummary(
+          balance: 0,
+          isUnlimited: true,
+          entries: [],
+        ),
+      ),
+    );
+
+    expect(find.text('∞'), findsOneWidget);
+    expect(find.text('충전하기'), findsNothing);
+    expect(find.text('포인트 내역'), findsOneWidget);
+  });
+
   testWidgets('shows points and signed receipts with a fixed top-up action',
       (tester) async {
     await _open(

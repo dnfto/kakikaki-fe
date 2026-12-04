@@ -87,60 +87,64 @@ class _PointsPageState extends State<PointsPage> {
       appBar: DefaultCommonAppbar(title: l10n.points_title),
       backgroundColor: context.palette.surfaceContainer,
       body: SafeArea(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            FutureBuilder<PointsSummary>(
-              future: _summary,
-              builder: (context, snapshot) {
-                final summary = snapshot.data;
-                if (summary != null) {
-                  return _buildHistory(
-                    summary,
-                    refreshing:
-                        snapshot.connectionState == ConnectionState.waiting,
-                  );
-                }
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(l10n.points_load_failed),
-                          const SizedBox(height: 12),
-                          CommonOutlinedButton(
-                            label: l10n.action_retry,
-                            onPressed: _refresh,
-                          ),
-                        ],
-                      ),
+        child: FutureBuilder<PointsSummary>(
+          future: _summary,
+          builder: (context, snapshot) => Stack(
+            fit: StackFit.expand,
+            children: [
+              _buildSummary(snapshot),
+              if (snapshot.data?.isUnlimited != true)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 16,
+                  child: CommonElevatedButton(
+                    text: l10n.points_charge,
+                    height: 48,
+                    enabledTextColor: context.palette.surface,
+                    onPressed: () => CommonDialogue.showOneChoiceDialogue(
+                      context: context,
+                      title: l10n.points_charge,
+                      content: l10n.points_charge_pending,
+                      onElevatedButtonPressed: () {},
                     ),
-                  );
-                }
-                return const Center(child: CircularProgressIndicator());
-              },
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: CommonElevatedButton(
-                text: l10n.points_charge,
-                height: 48,
-                enabledTextColor: context.palette.surface,
-                onPressed: () => CommonDialogue.showOneChoiceDialogue(
-                  context: context,
-                  title: l10n.points_charge,
-                  content: l10n.points_charge_pending,
-                  onElevatedButtonPressed: () {},
+                  ),
                 ),
-              ),
+              const Positioned(
+                  top: 0, left: 0, right: 0, child: CommonDivider()),
+              const Positioned(
+                  bottom: 0, left: 0, right: 0, child: CommonDivider()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummary(AsyncSnapshot<PointsSummary> snapshot) {
+    final summary = snapshot.data;
+    if (summary != null) {
+      return _buildHistory(
+        summary,
+        refreshing: snapshot.connectionState == ConnectionState.waiting,
+      );
+    }
+    if (!snapshot.hasError) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final l10n = context.l10n;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l10n.points_load_failed),
+            const SizedBox(height: 12),
+            CommonOutlinedButton(
+              label: l10n.action_retry,
+              onPressed: _refresh,
             ),
-            const Positioned(top: 0, left: 0, right: 0, child: CommonDivider()),
-            const Positioned(
-                bottom: 0, left: 0, right: 0, child: CommonDivider()),
           ],
         ),
       ),
@@ -164,7 +168,7 @@ class _PointsPageState extends State<PointsPage> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             sliver: SliverToBoxAdapter(
-              child: _BalanceCard(balance: summary.balance),
+              child: _BalanceCard(points: summary),
             ),
           ),
           SliverPadding(
@@ -193,7 +197,9 @@ class _PointsPageState extends State<PointsPage> {
                 ),
               ),
             ),
-          const SliverToBoxAdapter(child: SizedBox(height: 96)),
+          SliverToBoxAdapter(
+            child: SizedBox(height: summary.isUnlimited ? 24 : 96),
+          ),
         ],
       ),
     );
@@ -201,9 +207,9 @@ class _PointsPageState extends State<PointsPage> {
 }
 
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.balance});
+  const _BalanceCard({required this.points});
 
-  final int balance;
+  final PointBalance points;
 
   @override
   Widget build(BuildContext context) {
@@ -226,7 +232,12 @@ class _BalanceCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    l10n.points_balance_value(balance),
+                    points.isUnlimited
+                        ? '∞'
+                        : l10n.points_balance_value(points.balance),
+                    semanticsLabel: points.isUnlimited
+                        ? l10n.points_unlimited_balance
+                        : null,
                     style: context.h3_700Style,
                   ),
                 ),
