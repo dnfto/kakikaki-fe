@@ -28,7 +28,7 @@ mixin ToastMixin on Object {
       timeInSecForIosWeb: 1,
       textColor: textColor ?? Palette.white,
       backgroundColor: backgroundColor ?? Palette.gray90,
-      fontSize: fontSize ?? 12,
+      fontSize: fontSize ?? 16,
     );
   }
 
@@ -53,7 +53,7 @@ mixin ToastMixin on Object {
         toastLength: toastLength = Toast.LENGTH_SHORT,
         textColor: textColor = Palette.white,
         backgroundColor: backgroundColor = Palette.gray90,
-        fontSize: fontSize ?? 12,
+        fontSize: fontSize,
       );
     }
 

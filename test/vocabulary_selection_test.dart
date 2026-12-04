@@ -35,6 +35,7 @@ void main() {
     final toasts = <String>[];
     messenger.setMockMethodCallHandler(toastChannel, (call) async {
       if (call.method == 'showToast') {
+        expect(call.arguments['fontSize'], 16.0);
         toasts.add(call.arguments['msg'] as String);
       }
       return true;
@@ -57,14 +58,24 @@ void main() {
     final initialRect = tester.getRect(card);
     expect(find.widgetWithIcon(FloatingActionButton, Icons.checklist_rounded),
         findsOneWidget);
-    await tester.tap(
-        find.widgetWithIcon(FloatingActionButton, Icons.checklist_rounded));
+    final selectionButton =
+        find.widgetWithIcon(FloatingActionButton, Icons.checklist_rounded);
+    final originalPosition = tester.getCenter(selectionButton);
+    await tester.tap(selectionButton);
     await tester.pumpAndSettle();
     expect(tester.getRect(card), initialRect);
     expect(vocabulary.state.isSelectionMode, isTrue);
 
     final folder =
         find.widgetWithIcon(FloatingActionButton, Icons.folder_rounded);
+    final delete =
+        find.widgetWithIcon(FloatingActionButton, Icons.delete_outline);
+    final close = find.widgetWithIcon(FloatingActionButton, Icons.close);
+    expect(tester.getCenter(close), originalPosition);
+    expect(tester.getCenter(folder).dx, originalPosition.dx);
+    expect(tester.getCenter(delete).dx, originalPosition.dx);
+    expect(tester.getCenter(folder).dy, lessThan(originalPosition.dy));
+    expect(tester.getCenter(delete).dy, lessThan(tester.getCenter(folder).dy));
     await tester.tap(folder);
     await tester.pumpAndSettle();
     expect(toasts, ['1개 이상의 카드를 선택해 주세요']);
@@ -78,7 +89,7 @@ void main() {
     expect(vocabulary.state.selectedItemIds, {'study-1'});
     expect(tester.getRect(card), initialRect);
 
-    await tester.tap(find.widgetWithIcon(FloatingActionButton, Icons.close));
+    await tester.tap(close);
     await tester.pumpAndSettle();
     expect(vocabulary.state.isSelectionMode, isFalse);
     expect(vocabulary.state.selectedItemIds, isEmpty);

@@ -115,7 +115,7 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
         onPressed: _startSelection,
       );
     }
-    return Row(
+    return Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
       children: [
