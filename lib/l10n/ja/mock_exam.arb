@@ -1,0 +1,88 @@
+{
+  "@@locale": "ja",
+  "@mock_exam_correct_answer": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "@mock_exam_level": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "@mock_exam_question_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@mock_exam_question_number": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@mock_exam_result_item": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "@mock_exam_score": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@mock_exam_source": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "@mock_exam_your_answer": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "mock_exam_choose_another": "レベルを選び直す",
+  "mock_exam_correct": "正解",
+  "mock_exam_correct_answer": "正解 · {answer}",
+  "mock_exam_grammar": "文法",
+  "mock_exam_intro": "レベルを選び、語彙・文法・読解を練習しましょう。",
+  "mock_exam_level": "{level} 模擬試験",
+  "mock_exam_next": "次の問題",
+  "mock_exam_previous": "前の問題",
+  "mock_exam_question_count": "全{count}問",
+  "mock_exam_question_number": "問題 {current}/{total}",
+  "mock_exam_reading": "読解",
+  "mock_exam_result_item": "問題 {number} · {result}",
+  "mock_exam_score": "全{total}問中{score}問正解",
+  "mock_exam_source": "出典 · {source}",
+  "mock_exam_source_open_failed": "出典のリンクを開けませんでした。",
+  "mock_exam_submit": "提出して採点",
+  "mock_exam_title": "模擬試験",
+  "mock_exam_vocabulary": "語彙",
+  "mock_exam_wrong": "不正解",
+  "mock_exam_your_answer": "あなたの解答 · {answer}"
+}

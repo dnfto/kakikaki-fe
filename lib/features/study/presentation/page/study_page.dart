@@ -16,6 +16,7 @@ import 'package:kakikaki/core/base/base_page_state.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/core/onboarding/tutorial_coach_mark_helper.dart';
+import 'package:kakikaki/features/mock_exam/presentation/page/mock_exam_page.dart';
 import 'package:kakikaki/features/study/domain/model/folder.dart';
 import 'package:kakikaki/features/study/domain/model/study_entry.dart';
 import 'package:kakikaki/features/study/presentation/bloc/study_bloc.dart';
@@ -290,6 +291,10 @@ class _StudyPageState
       folders: state.folders,
       isPremium: _globalState.isPremium,
       uncategorizedFolderKey: _uncategorizedFolderCoachKey,
+      onOpenMockExam: () =>
+          Navigator.of(context, rootNavigator: true).push<void>(
+        MaterialPageRoute(builder: (_) => const MockExamPage()),
+      ),
       onTapUncategorized: () => bloc
           .add(const StudyEvent.selectFolder(folderId: _uncategorizedFolderId)),
       onTapFolder: (folder) =>

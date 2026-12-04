@@ -11,6 +11,7 @@ class StudyFolderSelectionSection extends StatelessWidget {
     required this.isPremium,
     required this.onTapUncategorized,
     required this.onTapFolder,
+    required this.onOpenMockExam,
     this.onCreateFolder,
     this.onEditFolder,
     this.onDeleteFolder,
@@ -21,6 +22,7 @@ class StudyFolderSelectionSection extends StatelessWidget {
   final bool isPremium;
   final VoidCallback onTapUncategorized;
   final ValueChanged<Folder> onTapFolder;
+  final VoidCallback onOpenMockExam;
   final VoidCallback? onCreateFolder;
   final ValueChanged<Folder>? onEditFolder;
   final ValueChanged<Folder>? onDeleteFolder;
@@ -33,6 +35,12 @@ class StudyFolderSelectionSection extends StatelessWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
+        CommonOutlinedButton(
+          label: context.l10n.mock_exam_title,
+          isExpandedWidth: true,
+          onPressed: onOpenMockExam,
+        ),
+        const SizedBox(height: 16),
         Text(
           context.l10n.study_folder_selection_subtitle,
           style: context.h6_400Style.copyWith(color: Palette.gray60),
