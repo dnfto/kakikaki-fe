@@ -13,6 +13,7 @@
   "vocabulary_remove_title": "단어장에서 삭제",
   "vocabulary_search_empty": "검색 결과가 없어요.",
   "vocabulary_search_hint": "단어나 표현을 검색해주세요",
+  "vocabulary_select_at_least_one": "1개 이상의 카드를 선택해 주세요",
   "vocabulary_toast_deleted": "선택한 단어들이 삭제되었어요.",
   "vocabulary_toast_folder_created": "새 폴더가 생성되었어요.",
   "vocabulary_toast_load_error": "단어장을 불러올 수 없어요. 다시 로그인해주세요.",
@@ -22,5 +23,6 @@
   "vocabulary_toast_word_removed": "단어가 목록에서 제거되었어요. 단어장 목록에서 확인해 주세요.",
   "vocabulary_tooltip_change_folder": "폴더 변경",
   "vocabulary_tooltip_delete": "삭제",
+  "vocabulary_tooltip_select_cards": "카드 선택",
   "vocabulary_view_diary": "그날의 일기 보기"
 }

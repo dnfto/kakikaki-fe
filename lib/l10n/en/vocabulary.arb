@@ -13,6 +13,7 @@
   "vocabulary_remove_title": "Remove from vocabulary",
   "vocabulary_search_empty": "No results found.",
   "vocabulary_search_hint": "Search words or expressions",
+  "vocabulary_select_at_least_one": "Select at least one card",
   "vocabulary_toast_deleted": "Selected words have been deleted.",
   "vocabulary_toast_folder_created": "New folder has been created.",
   "vocabulary_toast_load_error": "Could not load vocabulary. Please sign in again.",
@@ -22,5 +23,6 @@
   "vocabulary_toast_word_removed": "Word was removed from the list. Check your vocabulary list.",
   "vocabulary_tooltip_change_folder": "Change folder",
   "vocabulary_tooltip_delete": "Delete",
+  "vocabulary_tooltip_select_cards": "Select cards",
   "vocabulary_view_diary": "View the diary entry"
 }

@@ -7,6 +7,7 @@ import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/app/constants/constants.dart';
 import 'package:kakikaki/app/widget/dialogue/common_dialogue.dart';
 import 'package:kakikaki/app/widget/dialogue/folder_selection_dialogue.dart';
+import 'package:kakikaki/app/widget/view/common_floating_action_button.dart';
 import 'package:kakikaki/core/base/base_page_state.dart';
 import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 import 'package:kakikaki/core/domain/model/part_of_speech.dart';
@@ -30,6 +31,7 @@ class VocabularyListPage extends StatefulWidget {
 class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
     VocabularyListBloc, VocabularyListState> with WidgetsBindingObserver {
   static const int _kOnboardingDummyVocabularyId = -1;
+  static const _listPadding = EdgeInsets.fromLTRB(16, 8, 16, 80);
 
   _VocabularyListPageState()
       : super(
@@ -41,7 +43,7 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
 
   final TextEditingController _searchController = TextEditingController();
 
-  final GlobalKey _vocabAppBarCoachKey = GlobalKey();
+  final GlobalKey _vocabSelectionCoachKey = GlobalKey();
   StreamSubscription<GlobalState>? _globalBlocSubscription;
 
   // ✨ 매니저 도입
@@ -102,39 +104,46 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
   String? get appBarTitle => context.l10n.vocabulary_list_title;
 
   @override
-  List<Widget>? get rightAppBarActions {
+  Widget buildFloatingActionButton(BuildContext context) {
     final state = bloc.state;
-    if (state.isSelectionMode) {
-      return [
-        IconButton(
-          icon: const Icon(Icons.delete_outline, color: Colors.white),
+    final l10n = context.l10n;
+    if (!state.isSelectionMode) {
+      return CommonFloatingActionButton(
+        key: _vocabSelectionCoachKey,
+        icon: Icons.checklist_rounded,
+        tooltip: l10n.vocabulary_tooltip_select_cards,
+        onPressed: _startSelection,
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        CommonFloatingActionButton(
+          icon: Icons.delete_outline,
+          tooltip: l10n.vocabulary_tooltip_delete,
           onPressed: state.selectedItemIds.isEmpty
               ? null
-              : () => _handleUnbookmarkSelected(),
+              : _handleUnbookmarkSelected,
         ),
-        IconButton(
-          icon: const Icon(Icons.folder_rounded, color: Colors.white),
-          onPressed: state.selectedItemIds.isEmpty
-              ? null
-              : () => _handleFolderChange(),
+        CommonFloatingActionButton(
+          icon: Icons.folder_rounded,
+          tooltip: l10n.vocabulary_tooltip_change_folder,
+          onPressed: _handleFolderChange,
         ),
-        IconButton(
-          icon: const Icon(Icons.close, color: Colors.white),
+        CommonFloatingActionButton(
+          icon: Icons.close,
+          tooltip: l10n.action_cancel,
           onPressed: () =>
               bloc.add(const VocabularyListEvent.toggleSelectionMode()),
         ),
-      ];
-    }
-    return [
-      IconButton(
-        key: _vocabAppBarCoachKey,
-        icon: const Icon(Icons.checklist_rounded, color: Colors.white),
-        onPressed: () {
-          bloc.add(const VocabularyListEvent.loadFolders());
-          bloc.add(const VocabularyListEvent.toggleSelectionMode());
-        },
-      ),
-    ];
+      ],
+    );
+  }
+
+  void _startSelection() {
+    bloc.add(const VocabularyListEvent.loadFolders());
+    bloc.add(const VocabularyListEvent.toggleSelectionMode());
   }
 
   Future<void> _handleUnbookmarkSelected() async {
@@ -150,6 +159,10 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
   }
 
   Future<void> _handleFolderChange() async {
+    if (bloc.state.selectedItemIds.isEmpty) {
+      await bloc.addToastMessage(context.l10n.vocabulary_select_at_least_one);
+      return;
+    }
     bloc.add(const VocabularyListEvent.loadFolders(forceRefresh: true));
 
     while (mounted) {
@@ -191,9 +204,6 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
   }
 
   @override
-  Widget? buildFloatingActionButton(BuildContext context) => null;
-
-  @override
   Widget buildPage(BuildContext context, VocabularyListState state) {
     // ✨ 코치마크 매니저 적용 (300ms 딜레이 포함!)
     _coachManager.showIfNeeded(
@@ -202,12 +212,12 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
       canShowNow: () =>
           mounted &&
           !state.isSelectionMode &&
-          _vocabAppBarCoachKey.currentContext != null &&
+          _vocabSelectionCoachKey.currentContext != null &&
           (ModalRoute.of(context)?.isCurrent ?? true),
       showAction: () {
         TutorialCoachMarkHelper.showSingleTarget(
           context: context,
-          keyTarget: _vocabAppBarCoachKey,
+          keyTarget: _vocabSelectionCoachKey,
           description: context.l10n.onboarding_vocabulary_select_mode_body,
           skipLabel: context.l10n.onboarding_skip,
           onComplete: () => unawaited(_onVocabCoachFinished()),
@@ -269,7 +279,7 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
       final dummy = _onboardingDummyEntry(context);
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: _listPadding,
         children: [
           VocabularyListItemCard(
             item: dummy,
@@ -296,7 +306,7 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
 
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: _listPadding,
       itemCount: state.filteredItems.length,
       itemBuilder: (context, index) {
         final item = state.filteredItems[index];
@@ -327,8 +337,7 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
               ? null
               : () {
                   if (item.studyItemId != null) {
-                    bloc.add(const VocabularyListEvent.loadFolders());
-                    bloc.add(const VocabularyListEvent.toggleSelectionMode());
+                    _startSelection();
                     bloc.add(VocabularyListEvent.toggleItemSelection(
                         item.studyItemId!));
                   }

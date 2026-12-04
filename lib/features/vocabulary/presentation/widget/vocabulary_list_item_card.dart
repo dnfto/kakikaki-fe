@@ -55,10 +55,13 @@ class VocabularyListItemCard extends StatelessWidget {
                 ? context.palette.primary.withExactOpacity(0.1)
                 : Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: isSelected
-                ? Border.all(color: context.palette.primary, width: 2)
-                : null,
           ),
+          foregroundDecoration: isSelected
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: context.palette.primary, width: 2),
+                )
+              : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -85,33 +88,22 @@ class VocabularyListItemCard extends StatelessWidget {
                         semanticLabel: context.l10n.dictionary_bookmarked,
                       ),
                   ] else if (isSelectionMode)
-                    GestureDetector(
-                      onTap: onCheckTapped,
-                      child: Icon(
-                        Icons.check_rounded,
-                        color: isSelected
-                            ? context.palette.primary
-                            : Colors.grey.shade400,
-                        size: 20,
-                      ),
+                    _cardAction(
+                      icon: Icons.check_rounded,
+                      color: isSelected
+                          ? context.palette.primary
+                          : Colors.grey.shade400,
+                      onPressed: onCheckTapped,
                     )
                   else if (showBookmarkAction)
-                    Tooltip(
-                      message: isBookmarked
+                    _cardAction(
+                      tooltip: isBookmarked
                           ? context.l10n.vocabulary_delete_title
                           : context.l10n.dictionary_bookmark_add,
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints:
-                            const BoxConstraints(minWidth: 40, minHeight: 32),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: onBookmarkTapped,
-                        icon: Icon(isBookmarked
-                            ? Icons.bookmark
-                            : Icons.bookmark_border),
-                        color: context.palette.primary,
-                        iconSize: 20,
-                      ),
+                      onPressed: onBookmarkTapped,
+                      icon:
+                          isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                      color: context.palette.primary,
                     ),
                 ],
               ),
@@ -134,6 +126,24 @@ class VocabularyListItemCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _cardAction({
+    required IconData icon,
+    required Color color,
+    required VoidCallback? onPressed,
+    String? tooltip,
+  }) {
+    return IconButton(
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 40, minHeight: 32),
+      visualDensity: VisualDensity.compact,
+      iconSize: 20,
+      onPressed: onPressed,
+      tooltip: tooltip,
+      icon: Icon(icon),
+      color: color,
     );
   }
 }
