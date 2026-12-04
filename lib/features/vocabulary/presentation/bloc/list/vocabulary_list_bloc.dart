@@ -144,7 +144,8 @@ class VocabularyListBloc
             isWord ? [event.item.id] : [], isWord ? [] : [event.item.id]);
       },
       doOnSuccess: (_) async {
-        addToastMessage('단어장에서 삭제되었어요.');
+        addToastMessage(lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
+            .vocabulary_toast_removed);
         await _fetchItems(emit);
       },
     );
@@ -276,7 +277,9 @@ class VocabularyListBloc
             .updateStudyItemFolder(itemId: id, folderId: event.folderId));
         await Future.wait(futures);
       },
-      doOnSuccess: (_) => addToastMessage('선택한 항목들의 폴더가 변경되었어요.'),
+      doOnSuccess: (_) => addToastMessage(
+          lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
+              .study_toast_folder_changed),
     );
   }
 

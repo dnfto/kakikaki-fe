@@ -50,7 +50,7 @@ class CommonDateRangePicker extends StatelessWidget {
                 vertical: 40 * 0.2,
                 horizontal: 8,
               ),
-              hintText: hintText ?? "기간을 선택해주세요",
+              hintText: hintText ?? context.l10n.date_range_select,
               hintStyle: context.h6_400Style.copyWith(
                 color: Palette.gray50,
               ),
@@ -407,7 +407,7 @@ class _CalendarContentState extends State<CalendarContent> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '기간 선택',
+                  context.l10n.date_range_select,
                   style: context.h6_700Style,
                 ),
                 IconButton(
@@ -441,7 +441,7 @@ class _CalendarContentState extends State<CalendarContent> {
                   ),
                 ),
                 child: Text(
-                  '확인',
+                  context.l10n.action_confirm,
                   style: context.h7_700Style.copyWith(color: Palette.white),
                 ),
               ),

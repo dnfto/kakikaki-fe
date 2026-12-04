@@ -161,8 +161,7 @@ class _StudyPageState
       if (commonState.isLoading || commonState.isError) {
         return const SizedBox.shrink();
       }
-      return const EmptyStateWidget(
-          text: '오늘은 복습할 카드가 없어요.\n일기를 쓰고 단어를 북마크해 보세요!');
+      return EmptyStateWidget(text: context.l10n.study_no_cards_to_review);
     }
 
     final current = state.items[state.currentIndex];
@@ -483,7 +482,7 @@ class _StudyCardEditSheetState extends State<_StudyCardEditSheet> {
               ],
             ),
             const SizedBox(height: 16),
-            Text('뜻', style: context.h7_600Style),
+            Text(context.l10n.study_label_meaning, style: context.h7_600Style),
             const SizedBox(height: 6),
             TextField(
                 controller: _meaningController,
@@ -498,7 +497,7 @@ class _StudyCardEditSheetState extends State<_StudyCardEditSheet> {
                 maxLines: 2),
             const SizedBox(height: 16),
             Row(children: [
-              Text('예문', style: context.h7_600Style),
+              Text(context.l10n.study_label_example, style: context.h7_600Style),
               const SizedBox(width: 4),
               CommonTooltip(message: context.l10n.study_furigana_hint)
             ]),

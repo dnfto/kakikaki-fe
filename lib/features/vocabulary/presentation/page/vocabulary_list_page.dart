@@ -99,7 +99,7 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
       bloc.add(VocabularyListEvent.searchChanged(_searchController.text));
 
   @override
-  String? get appBarTitle => '나의 단어장';
+  String? get appBarTitle => context.l10n.vocabulary_list_title;
 
   @override
   List<Widget>? get rightAppBarActions {
@@ -142,7 +142,7 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
       context: context,
       title: context.l10n.vocabulary_delete_title,
       content: context.l10n.vocabulary_delete_content,
-      elevatedButtonText: '삭제',
+      elevatedButtonText: context.l10n.action_delete,
     );
     if (confirmed == true && mounted) {
       bloc.add(const VocabularyListEvent.unbookmarkSelected());
@@ -348,8 +348,8 @@ class _VocabularyListPageState extends BaseScaffoldPageState<VocabularyListPage,
   Future<void> _onUnbookmarkTapped(VocabularyEntry item) async {
     final confirmed = await CommonDialogue.showTwoChoiceConfirmDialogue(
       context: context,
-      title: '단어장에서 삭제',
-      content: '이 단어를 단어장에서 삭제하시겠어요?\n학습 기록이 모두 초기화됩니다.',
+      title: context.l10n.vocabulary_remove_title,
+      content: context.l10n.dictionary_bookmark_remove_confirm,
     );
     if (confirmed == true && mounted) {
       bloc.add(VocabularyListEvent.unbookmark(item));

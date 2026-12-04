@@ -75,6 +75,7 @@
   "diary_ai_offline": "オフラインAIを使う",
   "diary_ai_offline_tooltip": "対応端末の内蔵モデルで添削します。保存に失敗したら、接続後に再試行できます。オンラインAIは選択した場合にだけ実行されます。",
   "diary_ai_online_review": "オンラインで詳しく分析する",
+  "diary_bookmark_sign_in_required": "ブックマークを使うにはログインしてください。",
   "diary_card_default_title": "書いた日記",
   "diary_card_status_analyzing": "AIがフィードバックを分析しています...",
   "diary_card_status_failed": "分析に失敗",

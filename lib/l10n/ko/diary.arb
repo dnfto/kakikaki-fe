@@ -75,6 +75,7 @@
   "diary_ai_offline": "오프라인 AI 사용하기",
   "diary_ai_offline_tooltip": "지원 기기의 내장 모델이 교정합니다. 저장에 실패하면 연결 후 재시도할 수 있어요. 온라인 AI는 따로 선택할 때만 실행됩니다.",
   "diary_ai_online_review": "온라인 정밀 분석 요청",
+  "diary_bookmark_sign_in_required": "로그인 후에 북마크를 사용할 수 있어요.",
   "diary_card_default_title": "작성한 일기",
   "diary_card_status_analyzing": "AI가 피드백을 분석하고 있어요...",
   "diary_card_status_failed": "분석 실패",

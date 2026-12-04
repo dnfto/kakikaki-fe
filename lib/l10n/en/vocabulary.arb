@@ -2,10 +2,15 @@
   "@@locale": "en",
   "vocabulary_delete_content": "Remove selected words from your vocabulary? All learning progress will be reset.",
   "vocabulary_delete_title": "Delete from vocabulary",
+  "vocabulary_detail_title": "Word details",
   "vocabulary_detail_vocabulary_label": "Vocabulary",
+  "vocabulary_excluded_content": "This expression was removed from the edited diary’s recommendations.\nIt is still in your vocabulary.",
+  "vocabulary_excluded_title": "Removed from recommendations",
   "vocabulary_folder_name_hint": "Enter folder name",
   "vocabulary_folder_premium": "Changing folder is a premium feature.",
+  "vocabulary_list_title": "My vocabulary",
   "vocabulary_new_folder_title": "Create new folder",
+  "vocabulary_remove_title": "Remove from vocabulary",
   "vocabulary_search_empty": "No results found.",
   "vocabulary_search_hint": "Search words or expressions",
   "vocabulary_toast_deleted": "Selected words have been deleted.",
@@ -16,5 +21,6 @@
   "vocabulary_toast_server_init": "Server is still initializing.",
   "vocabulary_toast_word_removed": "Word was removed from the list. Check your vocabulary list.",
   "vocabulary_tooltip_change_folder": "Change folder",
-  "vocabulary_tooltip_delete": "Delete"
+  "vocabulary_tooltip_delete": "Delete",
+  "vocabulary_view_diary": "View the diary entry"
 }

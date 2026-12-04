@@ -66,6 +66,7 @@ class App extends StatelessWidget {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, widget) {
+            final l10n = AppLocalizations.of(context);
             if (Config.enableErrorPage) {
               ErrorWidget.builder = (FlutterErrorDetails errorDetails) {
                 try {
@@ -84,7 +85,7 @@ class App extends StatelessWidget {
                   return MaterialApp(
                     home: Scaffold(
                       body: Center(
-                        child: Text('오류가 발생했습니다: ${errorDetails.exception}'),
+                        child: Text(l10n.error_generic),
                       ),
                     ),
                   );
@@ -96,7 +97,7 @@ class App extends StatelessWidget {
               return MaterialApp(
                 home: Scaffold(
                   body: Center(
-                    child: Text('앱을 초기화하는 중 오류가 발생했습니다.'),
+                    child: Text(l10n.error_app_initialization),
                   ),
                 ),
               );

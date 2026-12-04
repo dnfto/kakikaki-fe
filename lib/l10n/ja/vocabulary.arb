@@ -2,10 +2,15 @@
   "@@locale": "ja",
   "vocabulary_delete_content": "選択した単語を単語帳から削除しますか？\n学習記録はすべてリセットされます。",
   "vocabulary_delete_title": "単語帳から削除",
+  "vocabulary_detail_title": "単語の詳細",
   "vocabulary_detail_vocabulary_label": "語彙",
+  "vocabulary_excluded_content": "この表現は編集した日記のおすすめから外れました。\n単語帳には引き続き保存されています。",
+  "vocabulary_excluded_title": "おすすめから除外",
   "vocabulary_folder_name_hint": "フォルダ名を入力",
   "vocabulary_folder_premium": "フォルダ変更はプレミアム機能です。",
+  "vocabulary_list_title": "自分の単語帳",
   "vocabulary_new_folder_title": "新規フォルダを作成",
+  "vocabulary_remove_title": "単語帳から削除",
   "vocabulary_search_empty": "検索結果がありません。",
   "vocabulary_search_hint": "単語や表現を検索",
   "vocabulary_toast_deleted": "選択した単語が削除されました。",
@@ -16,5 +21,6 @@
   "vocabulary_toast_server_init": "サーバー初期化がまだ完了していません。",
   "vocabulary_toast_word_removed": "単語がリストから削除されました。単語帳リストでご確認ください。",
   "vocabulary_tooltip_change_folder": "フォルダを変更",
-  "vocabulary_tooltip_delete": "削除"
+  "vocabulary_tooltip_delete": "削除",
+  "vocabulary_view_diary": "その日の日記を見る"
 }

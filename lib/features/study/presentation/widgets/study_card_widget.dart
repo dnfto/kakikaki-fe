@@ -296,7 +296,7 @@ class _StudyCardBackState extends State<_StudyCardBack> {
                           const SizedBox(height: 16),
                           if (entry.type == 'grammar' &&
                               entry.connection.isNotEmpty) ...[
-                            Text('접속법', style: context.h5_600Style),
+                            Text(context.l10n.study_label_connection, style: context.h5_600Style),
                             const SizedBox(height: 8),
                             Text(entry.connection,
                                 style: context.h6_400Style
@@ -364,14 +364,14 @@ class _StudyCardBackState extends State<_StudyCardBack> {
                       setState(() => _isPracticeMode = false);
                       widget.onPracticeModeChanged(false);
                     },
-                    child: Text('카드 뒷면으로 돌아가기',
+                    child: Text(context.l10n.study_return_to_card_back,
                         style: context.h8_600Style
                             .copyWith(color: context.palette.primary))))
           else if (_canScroll && !_isAtBottom)
             Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Center(
-                    child: Text('아래로 스크롤하기',
+                    child: Text(context.l10n.study_scroll_down,
                         style: context.h8_400Style.copyWith(
                             color: Palette.gray40,
                             fontStyle: FontStyle.italic)))),

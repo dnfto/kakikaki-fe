@@ -274,10 +274,12 @@ class StudyBloc extends BaseBloc<StudyEvent, StudyState> {
       handleToast: true,
       action: () async => await _studyRepository.updateStudyItemFolder(
           itemId: event.entry.id, folderId: event.folderId),
-      doOnSuccess: (_) => addToastMessage(shouldRemove
-          ? '폴더가 변경되어 현재 목록에서 제외됐어요.'
-          : lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
-              .study_toast_folder_changed),
+      doOnSuccess: (_) {
+        final l10n = lookupAppLocalizations(_globalBloc.state.locale);
+        addToastMessage(shouldRemove
+            ? l10n.study_toast_folder_changed_removed
+            : l10n.study_toast_folder_changed);
+      },
     );
   }
 
@@ -363,7 +365,8 @@ class StudyBloc extends BaseBloc<StudyEvent, StudyState> {
       action: () async => await _studyRepository.updateFolderName(
           folderId: event.folderId, name: event.name.trim()),
       doOnSuccess: (_) {
-        addToastMessage('폴더 이름이 수정되었어요.');
+        addToastMessage(lookupAppLocalizations(_globalBloc.state.locale)
+            .study_toast_folder_renamed);
         if (state.selectedFolderId == event.folderId)
           emit(state.copyWith(selectedFolderId: event.folderId));
       },

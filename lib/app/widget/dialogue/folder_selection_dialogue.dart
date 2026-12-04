@@ -32,7 +32,7 @@ class FolderSelectionDialog {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '폴더 선택',
+                  dialogContext.l10n.folder_select,
                   style: dialogContext.h5_700Style,
                   textAlign: TextAlign.center,
                 ),

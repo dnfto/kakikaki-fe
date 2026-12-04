@@ -75,6 +75,7 @@
   "diary_ai_offline": "Use offline AI",
   "diary_ai_offline_tooltip": "A built-in model reviews your diary on supported devices. If saving fails, reconnect and retry. Online AI runs only when selected.",
   "diary_ai_online_review": "Request detailed online analysis",
+  "diary_bookmark_sign_in_required": "Sign in to use bookmarks.",
   "diary_card_default_title": "Written diary",
   "diary_card_status_analyzing": "AI is analyzing your feedback...",
   "diary_card_status_failed": "Analysis failed",

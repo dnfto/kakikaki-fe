@@ -72,7 +72,8 @@ class DiaryFeedbackBloc
       Emitter<DiaryFeedbackState> emit) async {
     final userId = _userId;
     if (userId == null) {
-      addToastMessage('로그인 후에 북마크를 사용할 수 있어요.');
+      addToastMessage(lookupAppLocalizations(getIt<GlobalBloc>().state.locale)
+          .diary_bookmark_sign_in_required);
       return;
     }
 

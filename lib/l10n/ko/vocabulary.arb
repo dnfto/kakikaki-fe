@@ -2,10 +2,15 @@
   "@@locale": "ko",
   "vocabulary_delete_content": "선택한 단어들을 단어장에서 삭제하시겠어요?\n학습 기록이 모두 초기화됩니다.",
   "vocabulary_delete_title": "단어장 삭제",
+  "vocabulary_detail_title": "단어 상세",
   "vocabulary_detail_vocabulary_label": "어휘",
+  "vocabulary_excluded_content": "이 표현은 수정된 일기의 추천 목록에서 제외되었어요.\n단어장에는 계속 보관됩니다.",
+  "vocabulary_excluded_title": "추천 제외",
   "vocabulary_folder_name_hint": "폴더 이름을 입력하세요",
   "vocabulary_folder_premium": "폴더 분류 변경은 프리미엄 전용 기능이에요.",
+  "vocabulary_list_title": "나의 단어장",
   "vocabulary_new_folder_title": "새 폴더 만들기",
+  "vocabulary_remove_title": "단어장에서 삭제",
   "vocabulary_search_empty": "검색 결과가 없어요.",
   "vocabulary_search_hint": "단어나 표현을 검색해주세요",
   "vocabulary_toast_deleted": "선택한 단어들이 삭제되었어요.",
@@ -16,5 +21,6 @@
   "vocabulary_toast_server_init": "서버 초기화가 아직 완료되지 않았어요.",
   "vocabulary_toast_word_removed": "단어가 목록에서 제거되었어요. 단어장 목록에서 확인해 주세요.",
   "vocabulary_tooltip_change_folder": "폴더 변경",
-  "vocabulary_tooltip_delete": "삭제"
+  "vocabulary_tooltip_delete": "삭제",
+  "vocabulary_view_diary": "그날의 일기 보기"
 }

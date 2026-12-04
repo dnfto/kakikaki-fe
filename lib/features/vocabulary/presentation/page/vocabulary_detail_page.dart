@@ -70,9 +70,9 @@ class _VocabularyDetailPageState extends BaseScaffoldPageState<
       bloc.add(const VocabularyDetailEvent.excludedPopupShown());
       CommonDialogue.showOneChoiceDialogue(
         context: context,
-        title: '추천 제외',
-        content: '수정된 일기에서는 이 표현이\n추천 목록에서 제외되었어요.\n단어장에는 계속 보관되니 안심하세요!',
-        elevatedButtonText: '확인',
+        title: context.l10n.vocabulary_excluded_title,
+        content: context.l10n.vocabulary_excluded_content,
+        elevatedButtonText: context.l10n.action_confirm,
         onElevatedButtonPressed: () {},
       );
     }
@@ -108,7 +108,7 @@ class _VocabularyDetailPageState extends BaseScaffoldPageState<
   }
 
   @override
-  String get appBarTitle => '단어 상세';
+  String get appBarTitle => context.l10n.vocabulary_detail_title;
 
   @override
   List<Widget>? get rightAppBarActions {
@@ -328,8 +328,8 @@ class _VocabularyDetailPageState extends BaseScaffoldPageState<
                       const SizedBox(height: 32),
                       CommonElevatedButton(
                         text: state.isDiaryProcessing
-                            ? 'AI가 수정된 일기를 교정중...'
-                            : '그날의 일기 보기',
+                            ? context.l10n.diary_card_status_analyzing
+                            : context.l10n.vocabulary_view_diary,
                         isLoading:
                             state.isDiaryFetching || state.isDiaryProcessing,
                         backgroundColor: Palette.black,
