@@ -22,6 +22,11 @@ class Palette {
     return ColorScheme.light(
       primary: primary,
       onPrimary: Palette.white,
+      secondary: primary,
+      onSecondary: Palette.white,
+      secondaryContainer:
+          Color.alphaBlend(primary.withValues(alpha: 0.16), Palette.white),
+      onSecondaryContainer: Palette.black,
       error: Palette.red50,
       onError: Palette.white,
       errorContainer: Palette.red10,
@@ -46,6 +51,11 @@ class Palette {
     return ColorScheme.dark(
       primary: primary,
       onPrimary: Palette.white,
+      secondary: primary,
+      onSecondary: Palette.white,
+      secondaryContainer:
+          Color.alphaBlend(primary.withValues(alpha: 0.24), Palette.gray80),
+      onSecondaryContainer: Palette.gray10,
       error: Palette.red50,
       onError: Palette.white,
       errorContainer: Palette.red90,

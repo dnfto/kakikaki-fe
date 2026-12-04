@@ -71,7 +71,12 @@ class CommonScaffold extends StatelessWidget {
       appBar: appBar,
       drawer: drawer,
       drawerScrimColor: Colors.transparent,
-      floatingActionButton: floatingActionButton,
+      floatingActionButton: floatingActionButton == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: floatingActionButton,
+            ),
       floatingActionButtonLocation: floatingActionButtonLocation,
       bottomNavigationBar: bottomNavigationBar,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset ?? false,

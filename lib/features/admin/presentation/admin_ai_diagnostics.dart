@@ -214,8 +214,8 @@ class _AdminAiDiagnosticDetailPageState
                   ? l10n.admin_ai_diagnostics_analyzing
                   : l10n.admin_ai_diagnostics_analyze),
               onPressed: _analyze,
-              height: 48,
-              borderRadius: BorderRadius.circular(24),
+              height: 54,
+              borderRadius: BorderRadius.circular(27),
             )
           : null,
       body: !_canView

@@ -15,9 +15,8 @@ class CommonFloatingActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 48,
-      height: 48,
+    return SizedBox.square(
+      dimension: 54,
       child: FloatingActionButton(
         heroTag: null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),

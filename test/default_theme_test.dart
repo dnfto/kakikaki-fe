@@ -30,6 +30,10 @@ void main() {
         Palette.blue50);
     expect(palette.theme().colorScheme.primary, Palette.blue50);
     expect(palette.darkTheme().colorScheme.primary, Palette.blue50);
+    expect(palette.theme().colorScheme.secondary, Palette.blue50);
+    expect(palette.darkTheme().colorScheme.secondary, Palette.blue50);
+    expect(palette.theme(PrimaryColorType.pink).colorScheme.secondary,
+        palette.theme(PrimaryColorType.pink).colorScheme.primary);
     expect('unknown'.toPrimaryColorType(), PrimaryColorType.blue);
 
     await repository.saveState(initial.copyWith(primaryColorType: 'skyBlue'));
