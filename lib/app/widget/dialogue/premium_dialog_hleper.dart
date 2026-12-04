@@ -8,6 +8,37 @@ import 'package:kakikaki/core/utils/supabase_utils.dart';
 class PremiumDialogHelper {
   PremiumDialogHelper._();
 
+  static Future<bool> showPaymentGuide(
+    BuildContext context, {
+    required String message,
+    String? dismissLabel,
+  }) async {
+    final l10n = context.l10n;
+    final goToPay = await CommonDialogue.showTwoChoiceConfirmDialogue(
+      context: context,
+      title: l10n.premium_guide_title,
+      content: message,
+      elevatedButtonText: l10n.premium_guide_go_to_pay,
+      outlineButtonText: dismissLabel ?? l10n.action_cancel,
+    );
+    if (goToPay != true) return false;
+    if (context.mounted) {
+      await _showPaymentUnavailable(context);
+    }
+    return true;
+  }
+
+  static Future<void> _showPaymentUnavailable(BuildContext context) {
+    final l10n = context.l10n;
+    return CommonDialogue.showOneChoiceDialogue(
+      context: context,
+      title: l10n.premium_payment_coming_soon_title,
+      content: l10n.premium_payment_coming_soon_content,
+      elevatedButtonText: l10n.action_confirm,
+      onElevatedButtonPressed: () {},
+    );
+  }
+
   static Future<void> showPremiumGuide(BuildContext context,
       {required String message}) async {
     final globalState = getIt<GlobalBloc>().state;
@@ -33,24 +64,10 @@ class PremiumDialogHelper {
 
     if (trialUsed) {
       // 2. 이미 체험을 쓴 유저: [결제하러 가기] 버튼이 있는 프리미엄 안내 팝업
-      final goToPay = await CommonDialogue.showTwoChoiceConfirmDialogue(
-        context: context,
-        title: context.l10n.premium_guide_title,
-        content: context.l10n.premium_guide_subscribe_content(message),
-        elevatedButtonText: context.l10n.premium_guide_go_to_pay,
-        outlineButtonText: context.l10n.action_cancel,
+      await showPaymentGuide(
+        context,
+        message: context.l10n.premium_guide_subscribe_content(message),
       );
-
-      if (goToPay == true && context.mounted) {
-        // TODO: 결제 기능 구현 후 결제 화면으로 이동하게 바꾸기
-        await CommonDialogue.showOneChoiceDialogue(
-          context: context,
-          title: context.l10n.premium_payment_coming_soon_title,
-          content: context.l10n.premium_payment_coming_soon_content,
-          elevatedButtonText: context.l10n.action_confirm,
-          onElevatedButtonPressed: () {},
-        );
-      }
     } else {
       // 3. 아직 체험을 안 쓴 유저: [무료로 시작하기] 팝업
       final startTrial = await CommonDialogue.showTwoChoiceConfirmDialogue(
@@ -103,14 +120,7 @@ class PremiumDialogHelper {
                 );
 
                 if (goToPay == true && context.mounted) {
-                  // TODO: 결제 기능 구현 후 결제 화면으로 이동하게 바꾸기
-                  await CommonDialogue.showOneChoiceDialogue(
-                    context: context,
-                    title: context.l10n.premium_payment_coming_soon_title,
-                    content: context.l10n.premium_payment_coming_soon_content,
-                    elevatedButtonText: context.l10n.action_confirm,
-                    onElevatedButtonPressed: () {},
-                  );
+                  await _showPaymentUnavailable(context);
                 }
               }
             }

@@ -1,5 +1,15 @@
 {
   "@@locale": "ja",
+  "@mock_exam_attempt_title": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "round": {
+        "type": "int"
+      }
+    }
+  },
   "@mock_exam_correct_answer": {
     "placeholders": {
       "answer": {
@@ -41,6 +51,23 @@
       }
     }
   },
+  "@mock_exam_review_title": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "skill": {
+        "type": "String"
+      }
+    }
+  },
+  "@mock_exam_round": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
   "@mock_exam_score": {
     "placeholders": {
       "score": {
@@ -65,23 +92,29 @@
       }
     }
   },
-  "mock_exam_choose_another": "レベルを選び直す",
+  "mock_exam_attempt_title": "{category} · 第{round}回",
+  "mock_exam_choose_another": "模擬試験を選び直す",
   "mock_exam_correct": "正解",
   "mock_exam_correct_answer": "正解 · {answer}",
+  "mock_exam_csat_japanese": "韓国入試 日本語Ⅰ",
   "mock_exam_grammar": "文法",
-  "mock_exam_intro": "レベルを選び、語彙・文法・読解を練習しましょう。",
+  "mock_exam_intro": "レベルか試験の種類を選んでから、受けたい回を選んでください。",
   "mock_exam_level": "{level} 模擬試験",
   "mock_exam_next": "次の問題",
+  "mock_exam_paid_access_message": "最初の5問まで無料で解けます。6問目以降を解くには購読が必要です。",
   "mock_exam_previous": "前の問題",
   "mock_exam_question_count": "全{count}問",
   "mock_exam_question_number": "問題 {current}/{total}",
   "mock_exam_reading": "読解",
   "mock_exam_result_item": "問題 {number} · {result}",
+  "mock_exam_review_title": "問題{number} {skill}",
+  "mock_exam_round": "第{round}回",
   "mock_exam_score": "全{total}問中{score}問正解",
   "mock_exam_source": "出典 · {source}",
   "mock_exam_source_open_failed": "出典のリンクを開けませんでした。",
   "mock_exam_submit": "提出して採点",
   "mock_exam_title": "模擬試験",
+  "mock_exam_view_results": "結果を見る",
   "mock_exam_vocabulary": "語彙",
   "mock_exam_wrong": "不正解",
   "mock_exam_your_answer": "あなたの解答 · {answer}"

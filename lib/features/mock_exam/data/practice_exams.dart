@@ -1,4 +1,7 @@
 import 'package:kakikaki/core/domain/model/jlpt_level.dart';
+import 'package:kakikaki/features/mock_exam/data/additional_practice_exams.dart';
+import 'package:kakikaki/features/mock_exam/data/foundational_practice_exams.dart';
+import 'package:kakikaki/features/mock_exam/data/n3_practice_exam.dart';
 import 'package:kakikaki/features/mock_exam/data/open_jlpt_practice_questions.dart';
 import 'package:kakikaki/features/mock_exam/domain/mock_exam.dart';
 
@@ -194,4 +197,7 @@ const practiceExams = [
     ),
     openJlptN4Question,
   ]),
+  n3PracticeExam,
+  ...foundationalPracticeExams,
+  ...additionalPracticeExams,
 ];

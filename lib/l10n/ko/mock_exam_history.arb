@@ -1,0 +1,20 @@
+{
+  "@@locale": "ko",
+  "@mock_exam_history_change": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "mock_exam_history_all": "모든 풀이",
+  "mock_exam_history_attempts": "응시 기록",
+  "mock_exam_history_change": "직전 대비 {change}%p",
+  "mock_exam_history_empty": "응시 기록 없음",
+  "mock_exam_history_full": "전체 풀이",
+  "mock_exam_history_load_failed": "점수 이력을 불러오지 못했어요.",
+  "mock_exam_history_preview": "무료 풀이",
+  "mock_exam_history_save_failed": "점수 이력을 저장하지 못했어요.",
+  "mock_exam_history_title": "점수 이력",
+  "mock_exam_history_trend": "정답률 추이"
+}

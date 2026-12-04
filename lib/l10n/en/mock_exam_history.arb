@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "@mock_exam_history_change": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "mock_exam_history_all": "All attempts",
+  "mock_exam_history_attempts": "Attempts",
+  "mock_exam_history_change": "Compared with last attempt · {change} pp",
+  "mock_exam_history_empty": "No attempts yet.",
+  "mock_exam_history_full": "Full test",
+  "mock_exam_history_load_failed": "Could not load score history.",
+  "mock_exam_history_preview": "Preview",
+  "mock_exam_history_save_failed": "Could not save this score.",
+  "mock_exam_history_title": "Score history",
+  "mock_exam_history_trend": "Score trend"
+}

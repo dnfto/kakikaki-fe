@@ -3,9 +3,11 @@ import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 enum MockExamSkill { vocabulary, grammar, reading }
 
 class MockExam {
-  const MockExam({required this.level, required this.questions});
+  const MockExam(
+      {required this.level, required this.questions, this.round = 1});
 
   final JLPTLevel level;
+  final int round;
   final List<MockExamQuestion> questions;
 }
 

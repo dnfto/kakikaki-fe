@@ -35,12 +35,6 @@ class StudyFolderSelectionSection extends StatelessWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        CommonOutlinedButton(
-          label: context.l10n.mock_exam_title,
-          isExpandedWidth: true,
-          onPressed: onOpenMockExam,
-        ),
-        const SizedBox(height: 16),
         Text(
           context.l10n.study_folder_selection_subtitle,
           style: context.h6_400Style.copyWith(color: Palette.gray60),
@@ -83,6 +77,12 @@ class StudyFolderSelectionSection extends StatelessWidget {
             onPressed: onCreateFolder,
           ),
         ],
+        const SizedBox(height: 8),
+        CommonOutlinedButton(
+          label: context.l10n.study_mock_exam_start,
+          isExpandedWidth: true,
+          onPressed: onOpenMockExam,
+        ),
       ],
     );
   }

@@ -1,0 +1,20 @@
+{
+  "@@locale": "ja",
+  "@mock_exam_history_change": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "mock_exam_history_all": "すべての受験",
+  "mock_exam_history_attempts": "受験記録",
+  "mock_exam_history_change": "前回比 {change}ポイント",
+  "mock_exam_history_empty": "受験記録がありません。",
+  "mock_exam_history_full": "全問受験",
+  "mock_exam_history_load_failed": "スコア履歴を読み込めませんでした。",
+  "mock_exam_history_preview": "お試し受験",
+  "mock_exam_history_save_failed": "今回のスコアを保存できませんでした。",
+  "mock_exam_history_title": "スコア履歴",
+  "mock_exam_history_trend": "正答率の推移"
+}
