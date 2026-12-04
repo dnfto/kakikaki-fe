@@ -269,20 +269,27 @@ void _setNarrowViewport(WidgetTester tester) {
 }
 
 List<Finder> _expectToggleRow(WidgetTester tester, List<String> labels) {
+  final appBar = find.byType(AppBar);
+  expect(tester.widget<AppBar>(appBar).centerTitle, isFalse);
   final switches = find.byType(Switch);
   expect(switches, findsNWidgets(labels.length));
   expect(find.byType(SwitchListTile), findsNothing);
   final row = List.generate(labels.length, switches.at);
   final firstCenter = tester.getCenter(row.first);
+  var bounds = tester.getRect(row.first);
   for (var index = 0; index < labels.length; index++) {
-    final labelCenter = tester.getCenter(find.text(labels[index]));
+    final label = find.text(labels[index]);
+    final labelCenter = tester.getCenter(label);
     final switchCenter = tester.getCenter(row[index]);
+    bounds = bounds.expandToInclude(tester.getRect(label));
+    bounds = bounds.expandToInclude(tester.getRect(row[index]));
     expect(switchCenter.dx, closeTo(labelCenter.dx, 1));
     expect(switchCenter.dy, closeTo(firstCenter.dy, 1));
     if (index > 0) {
       expect(switchCenter.dx, greaterThan(tester.getCenter(row[index - 1]).dx));
     }
   }
+  expect(bounds.center.dx, closeTo(tester.getCenter(appBar).dx, 1));
   return row;
 }
 

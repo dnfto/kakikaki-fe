@@ -134,6 +134,9 @@ class _HomePageState
   }
 
   @override
+  bool get centerAppBarTitle => false;
+
+  @override
   String get appBarTitle {
     final globalState = getIt<GlobalBloc>().state;
     final l10n = lookupAppLocalizations(globalState.locale);

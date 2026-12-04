@@ -254,7 +254,7 @@ ThemeData createThemeData(ColorScheme colorScheme) {
 
   return ThemeData(
     colorScheme: colorScheme,
-    appBarTheme: const AppBarTheme(centerTitle: false),
+    appBarTheme: const AppBarTheme(centerTitle: true),
     useMaterial3: true, // Material 3 디자인 사용
     // TextTheme 커스터마이징
     textTheme: baseTextTheme.copyWith(

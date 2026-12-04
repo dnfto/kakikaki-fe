@@ -60,6 +60,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.limits, [6]);
+    expect(tester.widget<AppBar>(find.byType(AppBar)).centerTitle, isFalse);
     expect(find.byType(SharedDiaryCard), findsNWidgets(5));
     expect(find.text('2026년 12월 6일'), findsOneWidget);
     expect(find.text('작성자 6'), findsNothing);
@@ -79,6 +80,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SharedDiaryPage), findsOneWidget);
+    expect(tester.widget<AppBar>(find.byType(AppBar)).centerTitle, isTrue);
     expect(repository.limits, [6, null]);
     await tester.tap(find.byType(SharedDiaryCard).first);
     await tester.pumpAndSettle();

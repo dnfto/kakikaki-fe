@@ -14,6 +14,7 @@ class CommonAppbar extends StatelessWidget implements PreferredSizeWidget {
     this.leadingWidth,
     this.backgroundColor,
     this.titleSpacing,
+    this.centerTitle = true,
   });
 
   final String? title;
@@ -23,6 +24,7 @@ class CommonAppbar extends StatelessWidget implements PreferredSizeWidget {
   final double? leadingWidth;
   final Color? backgroundColor;
   final double? titleSpacing;
+  final bool centerTitle;
 
   @override
   Size get preferredSize =>
@@ -38,10 +40,11 @@ class CommonAppbar extends StatelessWidget implements PreferredSizeWidget {
         AppBar(
           backgroundColor: bgColor,
           leading: leading ?? _buildLeadingAppBar(context),
-          leadingWidth: leadingWidth ?? context.screenWidth * 0.5,
+          leadingWidth: leadingWidth ??
+              (title != null && centerTitle ? 56 : context.screenWidth * 0.5),
           toolbarHeight: preferredSize.height,
-          centerTitle: false,
-          titleSpacing: 0,
+          centerTitle: centerTitle,
+          titleSpacing: titleSpacing ?? 0,
           title: title != null
               ? Text(
                   title!,
@@ -106,6 +109,7 @@ class DefaultCommonAppbar extends StatelessWidget
     this.backgroundColor,
     this.leadingWidth,
     this.titleSpacing,
+    this.centerTitle = true,
   });
 
   final String title;
@@ -118,6 +122,7 @@ class DefaultCommonAppbar extends StatelessWidget
   final Color? backgroundColor;
   final double? leadingWidth;
   final double? titleSpacing;
+  final bool centerTitle;
 
   @override
   Size get preferredSize => Size.fromHeight(
@@ -141,10 +146,11 @@ class DefaultCommonAppbar extends StatelessWidget
       // forceMaterialTransparency: true,
       titleSpacing: titleSpacing ?? context.screenWidth * 0.05,
       backgroundColor: bgColor,
-      centerTitle: false,
+      centerTitle: centerTitle,
       toolbarHeight: preferredSize.height,
       title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, // 왼쪽 정렬
+        crossAxisAlignment:
+            centerTitle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(title,

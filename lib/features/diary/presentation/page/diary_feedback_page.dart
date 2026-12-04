@@ -233,6 +233,9 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
       );
 
   @override
+  bool get centerAppBarTitle => false;
+
+  @override
   String get appBarTitle {
     final localDate = widget.result.date.toLocal();
 
@@ -383,9 +386,11 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
                     ),
                   ),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 12,
                   children: [
-                    for (final control in controls) Expanded(child: control),
+                    for (final control in controls) Flexible(child: control),
                   ],
                 ),
                 if (canManageSharing && _shared == null && _sharingLoadFailed)

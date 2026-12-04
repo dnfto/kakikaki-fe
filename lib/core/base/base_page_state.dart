@@ -382,6 +382,7 @@ abstract class BaseScaffoldPageStateDelegate<T extends StatefulWidget,
     return DefaultCommonAppbar(
       title: appBarTitle ?? "",
       subtitle: appBarSubtitle,
+      centerTitle: centerAppBarTitle,
       actions: appBarActions,
       rightActions: rightAppBarActions,
       bottom: appBarBottom,
@@ -419,6 +420,9 @@ abstract class BaseScaffoldPageStateDelegate<T extends StatefulWidget,
 
   @protected
   double? get appBarTitleSpacing => null;
+
+  @protected
+  bool get centerAppBarTitle => true;
 
   @protected
   VoidCallback? get appBarLeadingActionGetter => appBarLeadingAction;
