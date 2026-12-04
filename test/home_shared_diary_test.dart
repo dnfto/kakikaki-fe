@@ -61,6 +61,8 @@ void main() {
 
     expect(repository.limits, [6]);
     expect(find.byType(SharedDiaryCard), findsNWidgets(5));
+    expect(find.text('2026년 12월 6일'), findsOneWidget);
+    expect(find.text('작성자 6'), findsNothing);
     expect(find.text('다른 사람의 일기 엿보기'), findsNothing);
     final entries = tester
         .widgetList<SharedDiaryCard>(find.byType(SharedDiaryCard))
@@ -85,7 +87,14 @@ void main() {
             .widget<DiaryFeedbackPage>(find.byType(DiaryFeedbackPage))
             .readOnly,
         isTrue);
-    expect(find.text('공개 교정문', findRichText: true), findsOneWidget);
+    final reading = find.text('にっき');
+    expect(tester.widget<Text>(reading).style?.color, isNot(Colors.transparent));
+    await tester.tap(find.text('후리가나'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(reading).style?.color, Colors.transparent);
+    await tester.tap(find.text('후리가나'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(reading).style?.color, isNot(Colors.transparent));
     expect(find.text('※ 이 피드백은 오프라인 AI를 통해 생성되었습니다.'), findsOneWidget);
     expect(find.byIcon(Icons.edit), findsNothing);
     expect(find.byIcon(Icons.delete), findsNothing);
@@ -334,7 +343,8 @@ class _DiaryRepository extends Fake implements DiaryRepository {
         diaryId: diaryId,
         date: DateTime.utc(2026, 12, 1),
         originalText: '공개 원문',
-        correctedText: '공개 교정문',
+        correctedText: '日記を書きました。\n明日も書きます。',
+        correctedContentFurigana: ' [日記](にっき)を書きました。\r\n明日も書きます。 ',
         generatedOffline: true,
         spellingFeedback: [],
         recommendations: [],

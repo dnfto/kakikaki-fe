@@ -25,7 +25,6 @@ class SharedDiaryCard extends StatelessWidget {
         content: entry.content,
         createdAt: entry.date,
       ),
-      author: entry.nickname ?? l10n.custom_default_nickname,
       date: l10n.diary_list_date_format(date.year, date.month, date.day),
       maxContentLines: maxContentLines,
       onTap: () => Navigator.of(context).push<void>(

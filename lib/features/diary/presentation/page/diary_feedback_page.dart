@@ -673,11 +673,15 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
 
   String _resolveDisplayText(String plain, String preferred, String alternate) {
     final rubyPattern = RegExp(r'\[([^\]]+)\]\(([^)]+)\)');
+    final whitespace = RegExp(r'[\s\u3000]+');
+    String normalize(String text) => text.replaceAll(whitespace, ' ').trim();
+    final normalizedPlain = normalize(plain);
     for (final candidate in [preferred, alternate]) {
       if (rubyPattern.hasMatch(candidate) &&
-          candidate.replaceAllMapped(rubyPattern, (match) => match.group(1)!) ==
-              plain) {
-        return candidate;
+          normalize(candidate.replaceAllMapped(
+                  rubyPattern, (match) => match.group(1)!)) ==
+              normalizedPlain) {
+        return candidate.trim();
       }
     }
     return plain;
