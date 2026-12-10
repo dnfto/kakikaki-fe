@@ -226,19 +226,21 @@ private final class DiaryBackgroundTasks {
 #endif
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    
-    GeneratedPluginRegistrant.register(with: self)
-    
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let messenger = engineBridge.applicationRegistrar.messenger()
     // MethodChannel을 통해 flavor 정보를 Flutter로 전달
-    let controller = window?.rootViewController as? FlutterViewController
     let flavorChannel = FlutterMethodChannel(
       name: "com.lingorithm.kakikaki/meta",
-      binaryMessenger: controller!.binaryMessenger
+      binaryMessenger: messenger
     )
     
     flavorChannel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) -> Void in
@@ -252,14 +254,11 @@ private final class DiaryBackgroundTasks {
       }
     }
     
-    if let controller {
-      let localDiaryChannel = FlutterMethodChannel(
-        name: "com.lingorithm.kakikaki/local-diary-ai",
-        binaryMessenger: controller.binaryMessenger
-      )
-      localDiaryChannel.setMethodCallHandler(handleLocalDiaryAI)
-    }
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let localDiaryChannel = FlutterMethodChannel(
+      name: "com.lingorithm.kakikaki/local-diary-ai",
+      binaryMessenger: messenger
+    )
+    localDiaryChannel.setMethodCallHandler(handleLocalDiaryAI)
   }
 
   @MainActor
