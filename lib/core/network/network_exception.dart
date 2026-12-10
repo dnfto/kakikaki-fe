@@ -66,6 +66,7 @@ class NetworkException with _$NetworkException implements Exception {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.sendTimeout:
         case DioExceptionType.receiveTimeout:
+        case DioExceptionType.transformTimeout:
           return const NetworkException.connectionException();
 
         /// 상태 코드 및 메시지 처리
