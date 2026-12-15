@@ -25,7 +25,7 @@ void main() {
     var memberActive = true;
     var points = 18;
     SharedPreferences.setMockInitialValues({});
-    final supabase = await Supabase.initialize(
+    final supabase = (await tester.runAsync(() => Supabase.initialize(
       url: 'https://example.test',
       anonKey: 'test-anon-key',
       authOptions: const FlutterAuthClientOptions(
@@ -133,7 +133,7 @@ void main() {
           request: request,
         );
       }),
-    );
+    )))!;
     addTearDown(supabase.dispose);
     final client = supabase.client;
     final jwtBody = base64Url.encode(utf8.encode(jsonEncode({

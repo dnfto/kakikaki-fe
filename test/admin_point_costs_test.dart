@@ -19,7 +19,7 @@ void main() {
     const reason = '운영 기준 반영';
     var readCount = 0;
     final writes = <Map<String, dynamic>>[];
-    final supabase = await Supabase.initialize(
+    final supabase = (await tester.runAsync(() => Supabase.initialize(
       url: 'https://example.test',
       anonKey: 'test-anon-key',
       debug: false,
@@ -60,7 +60,7 @@ void main() {
             fail('Unexpected request to ${request.url.path}');
         }
       }),
-    );
+    )))!;
     addTearDown(supabase.dispose);
 
     Future<void> useSession(String level) {

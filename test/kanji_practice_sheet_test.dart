@@ -15,7 +15,7 @@ void main() {
   testWidgets('kanji taps open a bottom sheet and strokes play once',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final supabase = await Supabase.initialize(
+    final supabase = (await tester.runAsync(() => Supabase.initialize(
       url: 'https://example.test',
       anonKey: 'test-anon-key',
       authOptions: const FlutterAuthClientOptions(
@@ -24,7 +24,7 @@ void main() {
         localStorage: EmptyLocalStorage(),
       ),
       debug: false,
-    );
+    )))!;
     addTearDown(supabase.dispose);
     final directory = Directory.systemTemp.createTempSync('kanji-sheet-test-');
     File('${directory.path}/kanji-strokes-v1.db').createSync();

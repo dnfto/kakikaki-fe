@@ -90,7 +90,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final signInResponse = Completer<http.Response>();
     var attempts = 0;
-    final supabase = await Supabase.initialize(
+    final supabase = (await tester.runAsync(() => Supabase.initialize(
       url: 'https://example.test',
       anonKey: 'test-anon-key',
       debug: false,
@@ -104,7 +104,7 @@ void main() {
         attempts++;
         return signInResponse.future;
       }),
-    );
+    )))!;
     addTearDown(supabase.dispose);
     tester.view
       ..devicePixelRatio = 1.0

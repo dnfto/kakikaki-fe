@@ -56,7 +56,7 @@ void main() {
     });
     addTearDown(() =>
         messenger.setMockMethodCallHandler(LocalAiDiagnostics.channel, null));
-    final supabase = await Supabase.initialize(
+    final supabase = (await tester.runAsync(() => Supabase.initialize(
       url: 'https://example.test',
       anonKey: 'test-anon-key',
       httpClient: MockClient((request) async {
@@ -138,7 +138,7 @@ void main() {
         localStorage: EmptyLocalStorage(),
       ),
       debug: false,
-    );
+    )))!;
     addTearDown(supabase.dispose);
     Future<void> signInAs(String id, {String aal = 'aal2'}) {
       final jwtPayload = base64Url.encode(utf8.encode(jsonEncode({
@@ -356,7 +356,7 @@ void main() {
     final verificationCodes = <String>[];
     var memberRequests = 0;
     SharedPreferences.setMockInitialValues({});
-    final supabase = await Supabase.initialize(
+    final supabase = (await tester.runAsync(() => Supabase.initialize(
       url: 'https://example.test',
       anonKey: 'test-anon-key',
       authOptions: const FlutterAuthClientOptions(
@@ -415,7 +415,7 @@ void main() {
         return http.Response(jsonEncode(body), status,
             headers: {'content-type': 'application/json'}, request: request);
       }),
-    );
+    )))!;
     addTearDown(supabase.dispose);
     final client = supabase.client;
     await client.auth.setInitialSession(jsonEncode(session));
