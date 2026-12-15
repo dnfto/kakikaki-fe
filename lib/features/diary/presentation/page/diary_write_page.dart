@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:speech_to_text/speech_to_text.dart';
+import 'package:kakikaki/app/service/analytics_service.dart';
+import 'package:kakikaki/features/diary/presentation/widgets/diary_dictation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +14,7 @@ import 'package:kakikaki/core/base/base_page_state.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/core/utils/formatter_utils.dart';
+import 'package:kakikaki/core/utils/request_id.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/core/utils/weekday_utils.dart';
 import 'package:kakikaki/features/diary/data/source/diary_draft_store.dart';
@@ -60,6 +64,15 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
         );
   late final TextEditingController _controller;
   late final String? _draftOwner;
+  final _speech = SpeechToText();
+  bool _dictating = false;
+  bool _speechStarting = false;
+  bool _receivedSpeech = false;
+  bool _submittedDiary = false;
+  bool _feedbackRequested = false;
+  bool _savedDiaryDraft = false;
+  final _editorCompact = AnalyticsService.compactEditor;
+  final _openedAt = Stopwatch()..start();
   bool _savingDraft = false;
   bool _restoringDraft = true;
   bool _isRequestingFeedback = false;
@@ -67,6 +80,10 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
   late StreamSubscription _globalBlocSubscription;
   final _localAi = LocalDiaryAi();
   bool _useLocalAi = true;
+  bool get _isEditing => widget.diaryId != null;
+  late bool _feedbackEnabled = !_isEditing;
+  DiaryWritePayload? _plainSavePayload;
+  String? _plainSaveRequestId;
   bool _isPreparingLocalAi = false;
   LocalDiaryAiAvailability? _localAvailability;
   late bool? _isShared = widget.diaryId == null ? false : null;
@@ -94,6 +111,10 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
   @override
   void initState() {
     super.initState();
+    unawaited(AnalyticsService.event('diary_write_started', {
+      'editor_variant': _editorCompact ? 'compact' : 'control',
+      'mode': widget.diaryId == null ? 'new' : 'edit',
+    }));
     _draftOwner = _activeDraftOwner;
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -135,6 +156,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
       }
       safeSetState(() {
         _useLocalAi = draft.useLocalAi;
+        _feedbackEnabled = draft.feedbackEnabled ?? (widget.diaryId == null);
         if (draft.shareChoice case final share?) {
           _isShared = share;
           _sharingChanged = true;
@@ -145,8 +167,9 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
     } finally {
       if (mounted) {
         safeSetState(() => _restoringDraft = false);
-        if (!hasTopic) bloc.changeTopic();
+        if (!_isEditing && !hasTopic) bloc.changeTopic();
         unawaited(_prepareLocalAi());
+        unawaited(_warnIfPointsAreInsufficient());
       }
     }
   }
@@ -174,6 +197,8 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
       safeSetState(() => _savingDraft = false);
     }
     if (!mounted || owner != _activeDraftOwner) return;
+    _savedDiaryDraft = true;
+    unawaited(AnalyticsService.event('diary_draft_saved'));
     _showDraftMessage(context.l10n.diary_draft_saved);
     const HomeRoute().go(context);
   }
@@ -190,6 +215,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
             ? bloc.state.topicKo
             : widget.initialTopicKo,
         useLocalAi: _useLocalAi,
+        feedbackEnabled: _feedbackEnabled,
         shareChoice: _sharingChanged ? _isShared : null,
         savedAt: DateTime.now(),
       );
@@ -201,13 +227,29 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _globalBlocSubscription.cancel();
+    _speech.errorListener = null;
+    _speech.statusListener = null;
+    unawaited(_speech.cancel().catchError((Object _) {}));
+    if (!_submittedDiary && !_savedDiaryDraft && !_feedbackRequested) {
+      unawaited(AnalyticsService.event('diary_write_exited', {
+        'has_content': _controller.text.trim().isNotEmpty ? 1 : 0,
+        'duration_seconds': _openedAt.elapsed.inSeconds,
+      }));
+    }
     _controller.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
+    if (state != AppLifecycleState.resumed) {
+      if ((state == AppLifecycleState.paused ||
+              state == AppLifecycleState.detached) &&
+          (_dictating || _speechStarting)) {
+        unawaited(_cancelDictation());
+      }
+      return;
+    }
     if (_useLocalAi) unawaited(_prepareLocalAi());
     unawaited(_warnIfPointsAreInsufficient());
   }
@@ -233,8 +275,10 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
   }
 
   Future<void> _warnIfPointsAreInsufficient() async {
+    if (!_feedbackEnabled || _restoringDraft) return;
     if ((await _refreshPoints())?.canRequestOnlineFeedback != false ||
         !mounted ||
+        !_feedbackEnabled ||
         !_hasInsufficientPoints ||
         _didShowPointsWarning ||
         _isRequestingFeedback ||
@@ -288,7 +332,10 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildTopicCard(context),
+                if (_isEditing)
+                  _buildDiaryOptions(context)
+                else
+                  _buildTopicCard(context),
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
@@ -307,21 +354,26 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                                 DiaryLengthLimit.count(newValue.text);
                             final oldLength =
                                 DiaryLengthLimit.count(oldValue.text);
-                            if (!newValue.composing.isCollapsed ||
-                                newLength <= maxLength ||
-                                newLength <= oldLength) {
+                            // Count composing input too. Keep older oversized
+                            // drafts intact while allowing the user to shorten them.
+                            if (newLength <= maxLength ||
+                                newLength < oldLength ||
+                                newValue.text == oldValue.text) {
                               return newValue;
                             }
                             return oldValue;
                           }),
                         ],
                         controller: _controller,
-                        readOnly: _isRequestingFeedback || _restoringDraft,
+                        readOnly: _isRequestingFeedback ||
+                            _restoringDraft ||
+                            _dictating ||
+                            _speechStarting,
                         keyboardType: TextInputType.multiline,
                         textInputAction: TextInputAction.newline,
                         maxLength: maxLength,
                         maxLengthEnforcement: MaxLengthEnforcement.none,
-                        minLines: 5,
+                        minLines: _editorCompact ? 3 : 5,
                         maxLines: null,
                         textAlignVertical: TextAlignVertical.top,
                         hintText: context.l10n.diary_write_hint,
@@ -353,6 +405,24 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                               ],
                             ),
                           ),
+                          IconButton(
+                            tooltip: _dictating
+                                ? context.l10n.diary_dictation_stop
+                                : context.l10n.diary_dictation_start,
+                            icon: Icon(
+                                _dictating
+                                    ? Icons.stop_circle
+                                    : Icons.mic_none_rounded,
+                                color: _dictating
+                                    ? Colors.redAccent
+                                    : context.palette.surface),
+                            onPressed: _restoringDraft ||
+                                    _isRequestingFeedback ||
+                                    _savingDraft ||
+                                    _speechStarting
+                                ? null
+                                : _toggleDictation,
+                          ),
                           ValueListenableBuilder<TextEditingValue>(
                             valueListenable: _controller,
                             builder: (context, value, _) => Text(
@@ -366,7 +436,7 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                     ],
                   ),
                 ),
-                _buildDiaryOptions(context),
+                if (!_isEditing) _buildDiaryOptions(context),
               ],
             ),
           ),
@@ -385,18 +455,25 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
       builder: (context, value, child) {
         final l10n = context.l10n;
         final length = DiaryLengthLimit.count(value.text.trim());
-        final busy = _isRequestingFeedback || _restoringDraft || _savingDraft;
-        final onlineLimited = !_useLocalAi && _hasInsufficientPoints;
+        final busy = _isRequestingFeedback ||
+            _restoringDraft ||
+            _savingDraft ||
+            _dictating ||
+            _speechStarting;
+        final onlineLimited =
+            _feedbackEnabled && !_useLocalAi && _hasInsufficientPoints;
         final displayedCost =
             _useLocalAi ? null : _onlinePoints?.onlineFeedbackCost;
         final canSubmit = !busy &&
             !onlineLimited &&
-            length >= 10 &&
+            length >= (_feedbackEnabled ? 10 : 1) &&
             length <= maxLength &&
             value.composing.isCollapsed &&
-            (_useLocalAi
-                ? _localAvailability == LocalDiaryAiAvailability.available
-                : _isShared != null);
+            (!_feedbackEnabled
+                ? _isShared != null
+                : _useLocalAi
+                    ? _localAvailability == LocalDiaryAiAvailability.available
+                    : _isShared != null);
         final canSave = !busy && length > 0 && _draftOwner != null;
         final overLimit = length > maxLength;
 
@@ -406,7 +483,9 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
             Text(
               overLimit
                   ? l10n.diary_length_limit(maxLength)
-                  : l10n.diary_write_feedback_min_length,
+                  : _feedbackEnabled
+                      ? l10n.diary_write_feedback_min_length
+                      : l10n.diary_feedback_off_hint,
               style: context.h8_400Style
                   .copyWith(color: overLimit ? Palette.red50 : Palette.gray50),
             ),
@@ -423,19 +502,24 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
                 const SizedBox(width: 8),
                 Expanded(
                   child: CommonElevatedButton(
-                    text: _useLocalAi
-                        ? l10n.diary_ai_local_review
-                        : feedbackButtonLabel(
-                            context,
-                            l10n.diary_write_feedback_request,
-                            displayedCost,
-                          ),
+                    text: !_feedbackEnabled
+                        ? l10n.diary_save_without_feedback
+                        : _useLocalAi
+                            ? l10n.diary_ai_local_review
+                            : feedbackButtonLabel(
+                                context,
+                                l10n.diary_write_feedback_request,
+                                displayedCost,
+                              ),
+                    isLoading: _isRequestingFeedback && !_feedbackEnabled,
                     backgroundColor: canSubmit ? Palette.black : Palette.gray20,
                     pressedBackgroundColor:
                         onlineLimited ? Palette.gray20 : null,
                     enabledTextColor: Palette.white,
                     isEnabled: canSubmit || onlineLimited && !busy,
-                    onPressed: () => _onRequestFeedback(displayedCost),
+                    onPressed: () => _feedbackEnabled
+                        ? _onRequestFeedback(displayedCost)
+                        : _saveWithoutFeedback(),
                   ),
                 ),
               ],
@@ -453,37 +537,66 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SwitchListTile(
-          title: Row(
-            children: [
-              Flexible(
-                child: Text(l10n.diary_ai_offline, style: context.h6_600Style),
-              ),
-              const SizedBox(width: 6),
-              CommonTooltip(message: l10n.diary_ai_offline_tooltip),
-            ],
+          title: Text(
+            _isEditing
+                ? l10n.diary_edit_without_feedback
+                : l10n.diary_feedback_enabled,
+            style: context.h6_600Style,
           ),
+          subtitle: Text(_feedbackEnabled
+              ? l10n.diary_feedback_on_hint
+              : l10n.diary_feedback_off_hint),
           contentPadding: EdgeInsets.zero,
           activeThumbColor: context.palette.primary,
-          value: _useLocalAi,
-          onChanged: _isRequestingFeedback || _restoringDraft
+          value: _isEditing ? !_feedbackEnabled : _feedbackEnabled,
+          onChanged: isSavingChanges || _restoringDraft
               ? null
               : (enabled) {
-                  setState(() => _useLocalAi = enabled);
-                  if (enabled) unawaited(_prepareLocalAi());
+                  setState(
+                      () => _feedbackEnabled = _isEditing ? !enabled : enabled);
+                  if (_feedbackEnabled) {
+                    unawaited(_prepareLocalAi());
+                    unawaited(_warnIfPointsAreInsufficient());
+                  }
                 },
         ),
+        if (_feedbackEnabled)
+          SwitchListTile(
+            title: Row(
+              children: [
+                Flexible(
+                  child:
+                      Text(l10n.diary_ai_offline, style: context.h6_600Style),
+                ),
+                const SizedBox(width: 6),
+                CommonTooltip(message: l10n.diary_ai_offline_tooltip),
+              ],
+            ),
+            contentPadding: EdgeInsets.zero,
+            activeThumbColor: context.palette.primary,
+            value: _useLocalAi,
+            onChanged: isSavingChanges || _restoringDraft
+                ? null
+                : (enabled) {
+                    setState(() => _useLocalAi = enabled);
+                    if (enabled) {
+                      unawaited(_prepareLocalAi());
+                    } else if (_onlinePoints == null) {
+                      unawaited(_warnIfPointsAreInsufficient());
+                    }
+                  },
+          ),
         SwitchListTile(
           title: Text(l10n.diary_write_share, style: context.h6_600Style),
           contentPadding: EdgeInsets.zero,
           activeThumbColor: context.palette.primary,
           value: _isShared ?? false,
-          onChanged:
-              _isShared == null || _isRequestingFeedback || _restoringDraft
-                  ? null
-                  : (enabled) => setState(() {
-                        _isShared = enabled;
-                        _sharingChanged = true;
-                      }),
+          onChanged: _isShared == null || isSavingChanges || _restoringDraft
+              ? null
+              : (enabled) => setState(() {
+                    _isShared = enabled;
+                    _sharingChanged = true;
+                  }),
         ),
         if (_isShared == null)
           if (_sharingLoadFailed)
@@ -498,7 +611,8 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
             )
           else
             const LinearProgressIndicator(),
-        if (_useLocalAi &&
+        if (_feedbackEnabled &&
+            _useLocalAi &&
             (_isPreparingLocalAi ||
                 status != LocalDiaryAiAvailability.available)) ...[
           const SizedBox(height: 8),
@@ -539,7 +653,12 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
   }
 
   Future<void> _prepareLocalAi({bool download = false}) async {
-    if (!_useLocalAi || _isPreparingLocalAi || _isRequestingFeedback) return;
+    if (!_feedbackEnabled ||
+        !_useLocalAi ||
+        _isPreparingLocalAi ||
+        _isRequestingFeedback) {
+      return;
+    }
     safeSetState(() => _isPreparingLocalAi = true);
     final language = getIt<GlobalBloc>().state.languageCode;
     try {
@@ -646,7 +765,8 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
     required DiaryPeekSource source,
   }) =>
       TextButton.icon(
-        onPressed: () => _showPeekSheet(source),
+        onPressed:
+            _dictating || _speechStarting ? null : () => _showPeekSheet(source),
         icon: Icon(icon, size: 16),
         label: Text(label,
             style:
@@ -670,31 +790,193 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
         child: DiaryVocabularyPeekSheet(source: source),
       ),
     );
-    if (mounted && word != null) _insertWordToDiary(word);
+    if (mounted && word != null && !_dictating && !_speechStarting) {
+      _insertWordToDiary(word);
+    }
   }
 
   void _insertWordToDiary(String wordToInsert) {
-    final text = _controller.text;
-    final selection = _controller.selection;
-
-    final newText = text.replaceRange(
-      selection.start > -1 ? selection.start : text.length,
-      selection.end > -1 ? selection.end : text.length,
-      wordToInsert,
-    );
-
-    _controller.text = newText;
-
-    _controller.selection = TextSelection.collapsed(
-      offset: (selection.start > -1 ? selection.start : text.length) +
-          wordToInsert.length,
+    final value = _controller.value;
+    final selection = value.selection;
+    final valid = selection.isValid && selection.end <= value.text.length;
+    final start = valid ? selection.start : value.text.length;
+    final end = valid ? selection.end : value.text.length;
+    final text = value.text.replaceRange(start, end, wordToInsert);
+    // Controller writes bypass input formatters. Never insert a partial word.
+    if (DiaryLengthLimit.count(text) > _maximumLength) return;
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: start + wordToInsert.length),
     );
 
     FocusScope.of(context).requestFocus();
   }
 
+  Future<void> _cancelDictation() async {
+    if (mounted) {
+      setState(() {
+        _dictating = false;
+        _speechStarting = false;
+      });
+    }
+    try {
+      await _speech.cancel();
+    } catch (_) {}
+  }
+
+  Future<void> _toggleDictation() async {
+    if (_dictating) {
+      try {
+        await _speech.stop();
+      } catch (_) {
+        await _cancelDictation();
+      }
+      return;
+    }
+    if (_speechStarting || !_controller.value.composing.isCollapsed) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _speechStarting = true;
+      _receivedSpeech = false;
+    });
+    void status(String status) {
+      if (!mounted) return;
+      if (status == SpeechToText.doneStatus) {
+        setState(() {
+          _dictating = false;
+          _speechStarting = false;
+        });
+      }
+    }
+
+    try {
+      final available = await _speech.initialize(
+          onStatus: status,
+          onError: (_) {
+            if (!mounted) return;
+            setState(() {
+              _dictating = false;
+              _speechStarting = false;
+            });
+            if (!_receivedSpeech) {
+              _showDraftMessage(context.l10n.diary_dictation_unavailable);
+            }
+          });
+      if (!mounted || !_speechStarting) return;
+      if (!available) {
+        _showDraftMessage(context.l10n.diary_dictation_unavailable);
+        return;
+      }
+      _speech.statusListener = status;
+      _speech.errorListener = (_) {
+        if (!mounted) return;
+        setState(() {
+          _dictating = false;
+          _speechStarting = false;
+        });
+        _showDraftMessage(context.l10n.diary_dictation_unavailable);
+      };
+      final locales = await _speech.locales();
+      if (!mounted || !_speechStarting) return;
+      final japanese = locales
+          .where((locale) => locale.localeId.toLowerCase().startsWith('ja'))
+          .firstOrNull;
+      if (japanese == null) {
+        _showDraftMessage(context.l10n.diary_dictation_unavailable);
+        return;
+      }
+      setState(() => _dictating = true);
+      unawaited(AnalyticsService.event('diary_dictation_started'));
+      await _speech.listen(
+        onResult: (result) {
+          if (!mounted ||
+              !_dictating ||
+              !result.finalResult ||
+              _receivedSpeech) {
+            return;
+          }
+          _receivedSpeech = true;
+          final before = _controller.value;
+          final next =
+              insertDictation(before, result.recognizedWords, _maximumLength);
+          _controller.value = next;
+          if (next != before) {
+            unawaited(AnalyticsService.event('diary_dictation_inserted'));
+          }
+        },
+        listenOptions: SpeechListenOptions(
+          localeId: japanese.localeId,
+          listenMode: ListenMode.dictation,
+          partialResults: true,
+          cancelOnError: true,
+          listenFor: const Duration(seconds: 30),
+          pauseFor: const Duration(seconds: 4),
+          autoPunctuation: true,
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _dictating = false);
+        _showDraftMessage(context.l10n.diary_dictation_unavailable);
+      }
+    } finally {
+      if (mounted) setState(() => _speechStarting = false);
+    }
+  }
+
+  Future<void> _saveWithoutFeedback() async {
+    final owner = _draftOwner;
+    final content = _controller.text.trim();
+    if (_feedbackEnabled ||
+        isSavingChanges ||
+        _restoringDraft ||
+        _dictating ||
+        _speechStarting ||
+        owner == null ||
+        owner != _activeDraftOwner ||
+        _isShared == null ||
+        content.isEmpty ||
+        DiaryLengthLimit.count(content) > _maximumLength ||
+        !_controller.value.composing.isCollapsed) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    safeSetState(() => _isRequestingFeedback = true);
+    final payload = DiaryWritePayload(
+      date: widget.initialDate,
+      topic: bloc.state.topic,
+      content: content,
+      diaryId: widget.diaryId,
+      isShared: widget.diaryId == null || _sharingChanged ? _isShared : null,
+    );
+    if (_plainSavePayload != payload) {
+      _plainSavePayload = payload;
+      _plainSaveRequestId = newRequestId();
+    }
+    try {
+      await getIt<DiaryRepository>().saveWithoutFeedback(
+        payload,
+        languageCode: getIt<GlobalBloc>().state.languageCode,
+        requestId: _plainSaveRequestId!,
+      );
+      await DiaryDraftStore.instance.discardSubmitted(owner, payload);
+      if (!mounted || owner != _activeDraftOwner) return;
+      _submittedDiary = true;
+      unawaited(
+          AnalyticsService.event('diary_saved', {'feedback_mode': 'off'}));
+      context.pop(true);
+    } catch (_) {
+      if (mounted && owner == _activeDraftOwner) {
+        _showDraftMessage(context.l10n.diary_processing_save_failed);
+      }
+    } finally {
+      safeSetState(() => _isRequestingFeedback = false);
+    }
+  }
+
   Future<void> _onRequestFeedback(int? displayedCost) async {
-    if (_isRequestingFeedback ||
+    if (!_feedbackEnabled ||
+        _isRequestingFeedback ||
         _restoringDraft ||
         _savingDraft ||
         _showingPointsGuide) {
@@ -783,10 +1065,16 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
           processing = jobs.start(owner, payload);
         }
       }
+      _feedbackRequested = true;
+      unawaited(AnalyticsService.event('diary_feedback_requested', {
+        'editor_variant': _editorCompact ? 'compact' : 'control',
+        'feedback_mode': _useLocalAi ? 'offline' : 'online'
+      }));
       final result =
           await context.push<bool>('/diary/processing', extra: processing);
       if (!mounted) return;
       if (result == true) {
+        _submittedDiary = true;
         context.pop(true);
       } else if (!payload.useLocalAi) {
         unawaited(_refreshPoints());

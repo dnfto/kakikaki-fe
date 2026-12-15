@@ -8,6 +8,7 @@ class DiaryDraft {
     this.topic = '',
     this.topicKo = '',
     this.useLocalAi = true,
+    this.feedbackEnabled,
     this.shareChoice,
   });
 
@@ -19,6 +20,7 @@ class DiaryDraft {
   final String topic;
   final String topicKo;
   final bool useLocalAi;
+  final bool? feedbackEnabled;
   final bool? shareChoice;
 
   factory DiaryDraft.fromJson(Map<String, dynamic> json) => DiaryDraft(
@@ -30,6 +32,7 @@ class DiaryDraft {
         topic: json['topic'] as String? ?? '',
         topicKo: json['topicKo'] as String? ?? '',
         useLocalAi: json['useLocalAi'] as bool? ?? true,
+        feedbackEnabled: json['feedbackEnabled'] as bool?,
         shareChoice: json['shareChoice'] as bool?,
       );
 
@@ -42,6 +45,7 @@ class DiaryDraft {
         'topic': topic,
         'topicKo': topicKo,
         'useLocalAi': useLocalAi,
+        'feedbackEnabled': feedbackEnabled,
         'shareChoice': shareChoice,
       };
 }

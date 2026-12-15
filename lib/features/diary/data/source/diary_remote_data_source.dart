@@ -143,8 +143,8 @@ class DiaryRemoteDataSource {
         .from('diaries')
         .select('id')
         .eq('user_id', userId)
-        .inFilter('feedback_status', ['pending', 'processing'])
-        .timeout(const Duration(seconds: 8));
+        .inFilter('feedback_status', ['pending', 'processing']).timeout(
+            const Duration(seconds: 8));
     return rows.map((row) => row['id']).whereType<String>().toSet();
   }
 
@@ -212,6 +212,25 @@ class DiaryRemoteDataSource {
     final rows = await (limit == null ? page : page.limit(limit))
         .timeout(const Duration(seconds: 15));
     return rows.cast<Map<String, dynamic>>().map(SharedDiary.fromJson).toList();
+  }
+
+  Future<String> saveWithoutFeedback(
+    DiaryWritePayload payload, {
+    required String languageCode,
+    required String requestId,
+  }) async {
+    final userId = currentUserId ?? (throw StateError('Sign-in required'));
+    final date = payload.date;
+    return _client.rpc<String>('save_diary_without_feedback', params: {
+      'p_request_id': requestId,
+      'p_expected_user_id': userId,
+      'p_diary_id': payload.diaryId,
+      'p_created_at':
+          DateTime(date.year, date.month, date.day).toUtc().toIso8601String(),
+      'p_content': payload.content,
+      'p_language_code': languageCode,
+      'p_is_shared': payload.isShared,
+    }).timeout(const Duration(seconds: 20));
   }
 
   Future<String> submitForFeedback(

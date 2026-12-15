@@ -161,6 +161,20 @@
       }
     }
   },
+  "@mock_exam_download_category": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "@mock_exam_downloaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@mock_exam_history_change": {
     "placeholders": {
       "change": {
@@ -209,6 +223,13 @@
       },
       "skill": {
         "type": "String"
+      }
+    }
+  },
+  "@mock_exam_revised_round": {
+    "placeholders": {
+      "round": {
+        "type": "int"
       }
     }
   },
@@ -446,6 +467,9 @@
   "diary_card_status_analyzing": "AIがフィードバックを分析しています...",
   "diary_card_status_failed": "分析に失敗",
   "diary_card_view_feedback": "フィードバックを見る",
+  "diary_dictation_start": "日本語の音声入力",
+  "diary_dictation_stop": "音声入力を終了",
+  "diary_dictation_unavailable": "日本語の音声認識を利用できません。マイク・音声認識の権限と言語設定をご確認ください。",
   "diary_draft_load_failed": "保存した下書きを読み込めませんでした。",
   "diary_draft_save": "下書き保存",
   "diary_draft_save_failed": "下書きを保存できませんでした。",
@@ -462,6 +486,8 @@
   "diary_feedback_edit_choice_corrected": "校正文",
   "diary_feedback_edit_choice_original": "原文",
   "diary_feedback_edit_choice_title": "編集内容を選択",
+  "diary_edit_without_feedback": "添削なしで編集",
+  "diary_feedback_enabled": "AI添削",
   "diary_feedback_free_limit_50": "無料会員は最大50個まで単語を保存できます。",
   "diary_feedback_furigana": "ふりがな",
   "diary_feedback_go_home": "ホームへ",
@@ -472,11 +498,14 @@
   "diary_feedback_no_recommendation": "おすすめ表現はまだありません。",
   "diary_feedback_no_recommendation_failed": "分析に失敗したためおすすめ表現がありません。",
   "diary_feedback_no_recommendation_offline": "この日記に合うおすすめ表現が見つかりませんでした。",
+  "diary_feedback_off_hint": "AI添削やポイント消費なしで保存します。",
   "diary_feedback_offline_generated": "※ このフィードバックはオフラインAIで生成されました。",
+  "diary_feedback_on_hint": "添削とおすすめ表現を生成します。",
   "diary_feedback_realtime_completed": "✨ AIフィードバックの分析が完了しました！",
   "diary_feedback_realtime_failed": "🚨 フィードバック分析に失敗しました。もう一度お試しください。",
   "diary_feedback_recommendations_unavailable": "おすすめ表現を読み込めませんでした。",
   "diary_feedback_share_update_failed": "共有設定の変更を確認できませんでした。接続を確認して、もう一度お試しください。",
+  "diary_feedback_skipped": "添削なしで保存した日記です。",
   "diary_feedback_tab_recommendation": "おすすめ表現",
   "diary_length_limit": "フィードバックを依頼するには、日記を{limit}文字以内にしてください。",
   "diary_list_date_format": "{year}年{month}月{day}日",
@@ -503,6 +532,7 @@
   "diary_processing_local_status": "端末内の添削状況を見る",
   "diary_processing_other_screen": "他の画面にいてもフィードバックは進みます 🤓",
   "diary_processing_save_failed": "保存またはフィードバックリクエストに失敗しました。",
+  "diary_save_without_feedback": "日記を保存",
   "diary_toast_deleted": "日記が削除されました。",
   "diary_write_appbar_date": "{month}月{day}日 {weekday}",
   "diary_write_feedback_min_length": "10文字以上書くとフィードバックをリクエストできます。",
@@ -524,6 +554,7 @@
   "dictionary_hidden_words": "非表示の単語",
   "dictionary_hidden_words_empty": "非表示の単語はありません。",
   "dictionary_hide_word": "非表示にする",
+  "dictionary_keyword_search": "通常検索",
   "dictionary_level_empty": "この級に分類された単語はありません。",
   "dictionary_level_unclassified": "級未分類",
   "dictionary_offline_read_failed": "端末に保存された辞書を読み込めませんでした。",
@@ -531,6 +562,8 @@
   "dictionary_pack_invalid": "ダウンロードした辞書パックを開けませんでした。もう一度ダウンロードしてください。",
   "dictionary_pack_unpublished": "日韓辞書パックはまだ公開されていません。",
   "dictionary_search": "日本語の表記・読み、または韓国語の意味で検索",
+  "dictionary_semantic_search": "意味で検索（オンライン）",
+  "dictionary_semantic_unavailable": "意味検索は利用できません。通常検索をご利用ください。",
   "dictionary_server_unavailable": "辞書サービスに接続できませんでした。",
   "dictionary_show_word": "再表示する",
   "dictionary_sign_in_required": "ログインしてからもう一度お試しください。",
@@ -613,32 +646,51 @@
   "login_error": "ログインエラー",
   "mock_exam_attempt_title": "{category} · 第{round}回",
   "mock_exam_choose_another": "模擬試験を選び直す",
+  "mock_exam_content_note": "独自の実戦形式：JLPTは語彙・文法・読解25問（聴解なし）、韓国の大学修学能力試験 日本語Ⅰは30問です。",
   "mock_exam_correct": "正解",
   "mock_exam_correct_answer": "正解 · {answer}",
   "mock_exam_csat_japanese": "韓国入試 日本語Ⅰ",
+  "mock_exam_csat_reference": "韓国の大学修学能力試験 日本語Ⅰの公開出題形式を参考にした独自の問題です。公式過去問の転載はありません。",
+  "mock_exam_download": "未取得の問題パックを一括ダウンロード",
+  "mock_exam_download_category": "{category}の問題パックをダウンロード",
+  "mock_exam_downloaded": "ダウンロード済み {count}回 · オフラインで利用可能",
   "mock_exam_grammar": "文法",
   "mock_exam_history_all": "すべての受験",
+  "mock_exam_history_all_exams": "すべての試験",
   "mock_exam_history_attempts": "受験記録",
   "mock_exam_history_change": "前回比 {change}ポイント",
   "mock_exam_history_empty": "受験記録がありません。",
+  "mock_exam_history_exam_type": "試験の種類",
   "mock_exam_history_full": "全問受験",
   "mock_exam_history_load_failed": "スコア履歴を読み込めませんでした。",
   "mock_exam_history_preview": "お試し受験",
   "mock_exam_history_save_failed": "今回のスコアを保存できませんでした。",
+  "mock_exam_history_scope": "受験範囲",
   "mock_exam_history_title": "スコア履歴",
   "mock_exam_history_trend": "正答率の推移",
-  "mock_exam_intro": "レベルか試験の種類を選んでから、受けたい回を選んでください。",
+  "mock_exam_intro": "レベルや試験の種類ごとに問題パックをダウンロードし、受けたい回を選んでください。",
+  "mock_exam_jlpt_reference": "公開されている出題形式を参考にした独自の練習問題です。公式問題の転載はありません。",
   "mock_exam_level": "{level} 模擬試験",
   "mock_exam_next": "次の問題",
+  "mock_exam_pack_installed": "ダウンロード済み",
+  "mock_exam_pack_invalid": "ダウンロードした問題パックを開けません。再度ダウンロードしてください。",
+  "mock_exam_pack_missing": "ダウンロードが必要",
+  "mock_exam_pack_unpublished": "この問題パックはまだ公開されていません。",
   "mock_exam_paid_access_message": "最初の5問まで無料で解けます。6問目以降を解くには購読が必要です。",
   "mock_exam_previous": "前の問題",
   "mock_exam_question_count": "全{count}問",
   "mock_exam_question_number": "問題 {current}/{total}",
   "mock_exam_reading": "読解",
+  "mock_exam_redownload": "問題パックを再ダウンロード",
+  "mock_exam_reference_title": "模擬試験の参考資料",
   "mock_exam_result_item": "問題 {number} · {result}",
   "mock_exam_review_title": "問題{number} {skill}",
+  "mock_exam_revised_round": "実戦形式 第{round}回",
   "mock_exam_round": "第{round}回",
+  "mock_exam_round_attempted": "受験済み",
+  "mock_exam_round_unattempted": "未受験",
   "mock_exam_score": "全{total}問中{score}問正解",
+  "mock_exam_short_practice": "基礎練習",
   "mock_exam_source": "出典 · {source}",
   "mock_exam_source_open_failed": "出典のリンクを開けませんでした。",
   "mock_exam_submit": "提出して採点",

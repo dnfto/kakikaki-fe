@@ -46,6 +46,12 @@ abstract class DiaryRepository {
     required bool shared,
   });
 
+  Future<String> saveWithoutFeedback(
+    DiaryWritePayload payload, {
+    required String languageCode,
+    required String requestId,
+  });
+
   Future<String> submitForFeedback(
     DiaryWritePayload payload, {
     required String languageCode,

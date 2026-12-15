@@ -80,6 +80,15 @@ class DiaryRepositoryImpl extends BaseRepository implements DiaryRepository {
       );
 
   @override
+  Future<String> saveWithoutFeedback(
+    DiaryWritePayload payload, {
+    required String languageCode,
+    required String requestId,
+  }) =>
+      _dataSource.saveWithoutFeedback(payload,
+          languageCode: languageCode, requestId: requestId);
+
+  @override
   Future<String> submitForFeedback(
     DiaryWritePayload payload, {
     required String languageCode,
