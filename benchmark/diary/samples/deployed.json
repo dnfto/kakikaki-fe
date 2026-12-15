@@ -1,0 +1,298 @@
+{
+  "timestamp": "2026-12-15T03:50:20.856Z",
+  "dataset": "ja-synthetic-1",
+  "config": {
+    "harnessSha256": "e413be0b0c35ca93fed01c920cc6b7087cc0381ce94b13cc1358059dbdce4115",
+    "trial": false,
+    "compact": false,
+    "baseline": false,
+    "label": "deployed",
+    "mode": "live",
+    "targets": [
+      {
+        "key": "route"
+      }
+    ],
+    "repeat": 1,
+    "concurrency": 1,
+    "gap": 0,
+    "workflow": true,
+    "language": "ko",
+    "caseIds": [
+      "tense"
+    ],
+    "sourceSha256": "8a076746c2136eb4987fdeecca7c23733b1d6ea81c60f8f8c700805d807d598b",
+    "datasetSha256": "4c001e66e00adc097ea53899bcca7ed34a3dee6a7aad896e82f9660ec561ee7d"
+  },
+  "runs": [
+    {
+      "timestamp": "2026-12-15T03:50:20.856Z",
+      "config": {
+        "harnessSha256": "e413be0b0c35ca93fed01c920cc6b7087cc0381ce94b13cc1358059dbdce4115",
+        "trial": false,
+        "compact": false,
+        "baseline": false,
+        "label": "deployed",
+        "mode": "live",
+        "targets": [
+          {
+            "key": "route"
+          }
+        ],
+        "repeat": 1,
+        "concurrency": 1,
+        "gap": 0,
+        "workflow": true,
+        "language": "ko",
+        "caseIds": [
+          "tense"
+        ],
+        "sourceSha256": "8a076746c2136eb4987fdeecca7c23733b1d6ea81c60f8f8c700805d807d598b",
+        "datasetSha256": "4c001e66e00adc097ea53899bcca7ed34a3dee6a7aad896e82f9660ec561ee7d"
+      },
+      "excluded": 0
+    }
+  ],
+  "rows": [
+    {
+      "requestId": "ee44dc57-05ee-4242-b828-f5801c269f29",
+      "ok": true,
+      "first": true,
+      "initMs": 2.618392,
+      "serverMs": 31668.37844,
+      "postMs": 1.1006229999984498,
+      "correctionMs": 29006.260955,
+      "recommendationMs": 2660.0985220000002,
+      "missingCount": 5,
+      "enriched": true,
+      "skipped": [
+        {
+          "task": "grammar",
+          "provider": "openrouter",
+          "reason": "cooldown"
+        },
+        {
+          "task": "grammar",
+          "provider": "cloudflare",
+          "reason": "cooldown"
+        }
+      ],
+      "transportMs": 1498.9791849999965,
+      "id": "tense",
+      "target": "route",
+      "iteration": 1,
+      "attempts": [
+        {
+          "task": "diary",
+          "provider": "openrouter",
+          "model": "z-ai/glm-5.3:free",
+          "reportedModel": null,
+          "status": 429,
+          "providerMs": 644.1585600000001,
+          "parseMs": 0.361985999999888,
+          "promptMs": null,
+          "completionMs": null,
+          "input": null,
+          "output": null,
+          "cost": 0
+        },
+        {
+          "task": "diary",
+          "provider": "cloudflare",
+          "model": "@cf/openai/gpt-oss-120b",
+          "reportedModel": null,
+          "status": 408,
+          "providerMs": 23384.521192,
+          "parseMs": 0,
+          "promptMs": null,
+          "completionMs": null,
+          "input": null,
+          "output": null,
+          "cost": null
+        },
+        {
+          "task": "diary",
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "reportedModel": "openai/gpt-oss-120b",
+          "status": 200,
+          "providerMs": 4080.8315360000015,
+          "parseMs": 1.381517999998323,
+          "promptMs": 27.235809,
+          "completionMs": 3512.353143,
+          "input": 582,
+          "output": 1689,
+          "cost": 0
+        },
+        {
+          "task": "grammar",
+          "provider": "groq",
+          "model": "openai/gpt-oss-20b",
+          "reportedModel": "openai/gpt-oss-20b",
+          "status": 200,
+          "providerMs": 2277.816211999998,
+          "parseMs": 0.6282290000017383,
+          "promptMs": 32.812241,
+          "completionMs": 2041.0956589999998,
+          "input": 587,
+          "output": 1890,
+          "cost": 0
+        }
+      ],
+      "totalMs": 33167.357625,
+      "fallback": true,
+      "model": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "discoveryMs": 499.8463220000002,
+      "quotaMs": 425.03208900000226,
+      "accountingMs": 348.72709699999814,
+      "ttftMs": null,
+      "meaningfulMs": null,
+      "quality": {
+        "missing": 0,
+        "anchorsLost": 0,
+        "languageFlags": 0,
+        "originalHasRuby": false,
+        "exact": true,
+        "overedit": false,
+        "unchangedNotes": 0,
+        "notes": 1,
+        "unexplained": false
+      },
+      "providerMs": 30387.3275,
+      "parseMs": 2.3717329999999492,
+      "promptMs": null,
+      "completionMs": null,
+      "input": null,
+      "output": null,
+      "cost": null,
+      "run": 0
+    }
+  ],
+  "summary": {
+    "route": {
+      "n": 1,
+      "success": 1,
+      "failures": 0,
+      "successRate": 1,
+      "errorRate": 0,
+      "fallbackRate": 1,
+      "failedLatency": null,
+      "exact": 1,
+      "missed": 0,
+      "redundantNotes": 0,
+      "localeFlags": 0,
+      "unexplained": 0,
+      "overedits": 0,
+      "meaningFlags": 0,
+      "schemaFailures": 0,
+      "enrichmentFailures": 0,
+      "legacyMs": null,
+      "combinedMs": null,
+      "totalMs": {
+        "n": 1,
+        "mean": 33167.36,
+        "p50": 33167.36,
+        "p95": 33167.36,
+        "min": 33167.36,
+        "max": 33167.36
+      },
+      "transportMs": {
+        "n": 1,
+        "mean": 1498.98,
+        "p50": 1498.98,
+        "p95": 1498.98,
+        "min": 1498.98,
+        "max": 1498.98
+      },
+      "initMs": {
+        "n": 1,
+        "mean": 2.62,
+        "p50": 2.62,
+        "p95": 2.62,
+        "min": 2.62,
+        "max": 2.62
+      },
+      "serverMs": {
+        "n": 1,
+        "mean": 31668.38,
+        "p50": 31668.38,
+        "p95": 31668.38,
+        "min": 31668.38,
+        "max": 31668.38
+      },
+      "providerMs": {
+        "n": 1,
+        "mean": 30387.33,
+        "p50": 30387.33,
+        "p95": 30387.33,
+        "min": 30387.33,
+        "max": 30387.33
+      },
+      "parseMs": {
+        "n": 1,
+        "mean": 2.37,
+        "p50": 2.37,
+        "p95": 2.37,
+        "min": 2.37,
+        "max": 2.37
+      },
+      "discoveryMs": {
+        "n": 1,
+        "mean": 499.85,
+        "p50": 499.85,
+        "p95": 499.85,
+        "min": 499.85,
+        "max": 499.85
+      },
+      "quotaMs": {
+        "n": 1,
+        "mean": 425.03,
+        "p50": 425.03,
+        "p95": 425.03,
+        "min": 425.03,
+        "max": 425.03
+      },
+      "accountingMs": {
+        "n": 1,
+        "mean": 348.73,
+        "p50": 348.73,
+        "p95": 348.73,
+        "min": 348.73,
+        "max": 348.73
+      },
+      "postMs": {
+        "n": 1,
+        "mean": 1.1,
+        "p50": 1.1,
+        "p95": 1.1,
+        "min": 1.1,
+        "max": 1.1
+      },
+      "correctionMs": {
+        "n": 1,
+        "mean": 29006.26,
+        "p50": 29006.26,
+        "p95": 29006.26,
+        "min": 29006.26,
+        "max": 29006.26
+      },
+      "recommendationMs": {
+        "n": 1,
+        "mean": 2660.1,
+        "p50": 2660.1,
+        "p95": 2660.1,
+        "min": 2660.1,
+        "max": 2660.1
+      },
+      "promptMs": null,
+      "completionMs": null,
+      "ttftMs": null,
+      "meaningfulMs": null,
+      "input": null,
+      "output": null,
+      "cost": null
+    }
+  },
+  "excluded": 0
+}

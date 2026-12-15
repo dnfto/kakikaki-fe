@@ -1,0 +1,156 @@
+{
+  "timestamp": "2026-12-15T03:47:18.942Z",
+  "dataset": "ja-synthetic-1",
+  "config": {
+    "harnessSha256": "0faabbacd25089f2b8d102c04da004a513a439996f98383efd696eb01e2f96cc",
+    "trial": false,
+    "compact": false,
+    "baseline": false,
+    "label": "cooldown",
+    "mode": "live",
+    "targets": [
+      {
+        "key": "openrouter",
+        "selection": {
+          "provider": "openrouter"
+        }
+      }
+    ],
+    "repeat": 1,
+    "concurrency": 1,
+    "gap": 0,
+    "workflow": false,
+    "language": "ko",
+    "caseIds": [
+      "tense"
+    ],
+    "sourceSha256": "503b519ecc37ff4f202d143ef1e3326f31c1dc2a6f66cf9d8097edc57f9a87bb",
+    "datasetSha256": "4c001e66e00adc097ea53899bcca7ed34a3dee6a7aad896e82f9660ec561ee7d"
+  },
+  "runs": [
+    {
+      "timestamp": "2026-12-15T03:47:18.942Z",
+      "config": {
+        "harnessSha256": "0faabbacd25089f2b8d102c04da004a513a439996f98383efd696eb01e2f96cc",
+        "trial": false,
+        "compact": false,
+        "baseline": false,
+        "label": "strictRouter",
+        "mode": "live",
+        "targets": [
+          {
+            "key": "openrouter",
+            "selection": {
+              "provider": "openrouter"
+            }
+          }
+        ],
+        "repeat": 1,
+        "concurrency": 1,
+        "gap": 0,
+        "workflow": false,
+        "language": "ko",
+        "caseIds": [
+          "tense"
+        ],
+        "sourceSha256": "503b519ecc37ff4f202d143ef1e3326f31c1dc2a6f66cf9d8097edc57f9a87bb",
+        "datasetSha256": "4c001e66e00adc097ea53899bcca7ed34a3dee6a7aad896e82f9660ec561ee7d"
+      },
+      "excluded": 0
+    }
+  ],
+  "rows": [
+    {
+      "requestId": "b21a99ad-5111-453d-b071-25f10a61ed8f",
+      "ok": false,
+      "first": true,
+      "initMs": 4.043034000000006,
+      "serverMs": 187.555749,
+      "postMs": null,
+      "correctionMs": 186.330422,
+      "recommendationMs": 0,
+      "missingCount": 0,
+      "enriched": false,
+      "skipped": [
+        {
+          "task": "diary",
+          "provider": "openrouter",
+          "reason": "cooldown"
+        }
+      ],
+      "transportMs": 1290.777876,
+      "id": "tense",
+      "target": "openrouter",
+      "iteration": 1,
+      "attempts": [],
+      "totalMs": 1478.3336250000002,
+      "fallback": false,
+      "model": null,
+      "provider": null,
+      "discoveryMs": 185.65603199999998,
+      "quotaMs": 0,
+      "accountingMs": 0,
+      "ttftMs": null,
+      "meaningfulMs": null,
+      "quality": null,
+      "error": "unavailable",
+      "providerMs": null,
+      "parseMs": null,
+      "promptMs": null,
+      "completionMs": null,
+      "input": null,
+      "output": null,
+      "cost": null,
+      "run": 0
+    }
+  ],
+  "summary": {
+    "openrouter": {
+      "n": 1,
+      "success": 0,
+      "failures": 1,
+      "successRate": 0,
+      "errorRate": 1,
+      "fallbackRate": 0,
+      "failedLatency": {
+        "n": 1,
+        "mean": 1478.33,
+        "p50": 1478.33,
+        "p95": 1478.33,
+        "min": 1478.33,
+        "max": 1478.33
+      },
+      "exact": 0,
+      "missed": 0,
+      "redundantNotes": 0,
+      "localeFlags": 0,
+      "unexplained": 0,
+      "overedits": 0,
+      "meaningFlags": 0,
+      "schemaFailures": 0,
+      "enrichmentFailures": 0,
+      "legacyMs": null,
+      "combinedMs": null,
+      "totalMs": null,
+      "transportMs": null,
+      "initMs": null,
+      "serverMs": null,
+      "providerMs": null,
+      "parseMs": null,
+      "discoveryMs": null,
+      "quotaMs": null,
+      "accountingMs": null,
+      "postMs": null,
+      "correctionMs": null,
+      "recommendationMs": null,
+      "promptMs": null,
+      "completionMs": null,
+      "ttftMs": null,
+      "meaningfulMs": null,
+      "input": null,
+      "output": null,
+      "cost": null
+    }
+  },
+  "excluded": 0
+}

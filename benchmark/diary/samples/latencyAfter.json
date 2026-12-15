@@ -1,0 +1,266 @@
+{
+  "timestamp": "2026-12-15T04:00:20.251Z",
+  "dataset": "ja-synthetic-1",
+  "config": {
+    "harnessSha256": "6bd3775b9e1f74e650317d7e2c5d8ede57dc5c51662872917906b5a19a809f7b",
+    "legacyTimeouts": false,
+    "trial": false,
+    "compact": false,
+    "baseline": false,
+    "label": "latencyAfter",
+    "mode": "live",
+    "targets": [
+      {
+        "key": "route"
+      }
+    ],
+    "repeat": 1,
+    "concurrency": 1,
+    "gap": 0,
+    "workflow": true,
+    "language": "ko",
+    "caseIds": [
+      "tense"
+    ],
+    "sourceSha256": "90a9e72d6cef198bc795215c7009ec2e25e0f04f8acbafa0843e44f965a8c332",
+    "datasetSha256": "4c001e66e00adc097ea53899bcca7ed34a3dee6a7aad896e82f9660ec561ee7d"
+  },
+  "rows": [
+    {
+      "requestId": "e5b29056-2142-4260-8198-effb8754a1ae",
+      "ok": true,
+      "first": true,
+      "initMs": 3.023224000000006,
+      "serverMs": 12858.363614,
+      "postMs": 1.0636690000010276,
+      "correctionMs": 9824.052821000001,
+      "recommendationMs": 3032.3422310000005,
+      "missingCount": 4,
+      "enriched": true,
+      "skipped": [
+        {
+          "task": "diary",
+          "provider": "openrouter",
+          "reason": "cooldown"
+        },
+        {
+          "task": "grammar",
+          "provider": "openrouter",
+          "reason": "cooldown"
+        },
+        {
+          "task": "grammar",
+          "provider": "cloudflare",
+          "reason": "cooldown"
+        }
+      ],
+      "transportMs": 1744.5902609999994,
+      "id": "tense",
+      "target": "route",
+      "iteration": 1,
+      "attempts": [
+        {
+          "task": "diary",
+          "provider": "cloudflare",
+          "model": "@cf/openai/gpt-oss-120b",
+          "reportedModel": null,
+          "status": 408,
+          "hardLimitMs": 15715,
+          "handoffMs": 5119.812089999999,
+          "providerMs": 5120.218344000001,
+          "parseMs": 0,
+          "promptMs": null,
+          "completionMs": null,
+          "input": null,
+          "output": null,
+          "cost": null
+        },
+        {
+          "task": "diary",
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "reportedModel": "openai/gpt-oss-120b",
+          "status": 200,
+          "hardLimitMs": 20977,
+          "handoffMs": null,
+          "providerMs": 3640.0906489999998,
+          "parseMs": 1.3688139999994746,
+          "promptMs": 71.419743,
+          "completionMs": 3207.5192709999997,
+          "input": 582,
+          "output": 1544,
+          "cost": 0
+        },
+        {
+          "task": "grammar",
+          "provider": "groq",
+          "model": "openai/gpt-oss-20b",
+          "reportedModel": "openai/gpt-oss-20b",
+          "status": 200,
+          "hardLimitMs": 12927,
+          "handoffMs": null,
+          "providerMs": 2826.9098939999985,
+          "parseMs": 0.6972999999998137,
+          "promptMs": 44.374952,
+          "completionMs": 2358.8984499999997,
+          "input": 563,
+          "output": 2221,
+          "cost": 0
+        }
+      ],
+      "totalMs": 14602.953875,
+      "fallback": true,
+      "model": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "discoveryMs": 848.8743569999989,
+      "quotaMs": 268.5827670000008,
+      "accountingMs": 264.975970999998,
+      "ttftMs": null,
+      "meaningfulMs": null,
+      "quality": {
+        "missing": 0,
+        "anchorsLost": 0,
+        "languageFlags": 0,
+        "originalHasRuby": true,
+        "exact": true,
+        "overedit": false,
+        "unchangedNotes": 0,
+        "notes": 1,
+        "unexplained": false
+      },
+      "providerMs": 11587.218886999999,
+      "parseMs": 2.0661139999992884,
+      "promptMs": null,
+      "completionMs": null,
+      "input": null,
+      "output": null,
+      "cost": null
+    }
+  ],
+  "summary": {
+    "route": {
+      "n": 1,
+      "success": 1,
+      "failures": 0,
+      "successRate": 1,
+      "errorRate": 0,
+      "fallbackRate": 1,
+      "failedLatency": null,
+      "exact": 1,
+      "missed": 0,
+      "redundantNotes": 0,
+      "localeFlags": 0,
+      "unexplained": 0,
+      "overedits": 0,
+      "meaningFlags": 0,
+      "schemaFailures": 0,
+      "enrichmentFailures": 0,
+      "legacyMs": null,
+      "combinedMs": null,
+      "totalMs": {
+        "n": 1,
+        "mean": 14602.95,
+        "p50": 14602.95,
+        "p95": 14602.95,
+        "min": 14602.95,
+        "max": 14602.95
+      },
+      "transportMs": {
+        "n": 1,
+        "mean": 1744.59,
+        "p50": 1744.59,
+        "p95": 1744.59,
+        "min": 1744.59,
+        "max": 1744.59
+      },
+      "initMs": {
+        "n": 1,
+        "mean": 3.02,
+        "p50": 3.02,
+        "p95": 3.02,
+        "min": 3.02,
+        "max": 3.02
+      },
+      "serverMs": {
+        "n": 1,
+        "mean": 12858.36,
+        "p50": 12858.36,
+        "p95": 12858.36,
+        "min": 12858.36,
+        "max": 12858.36
+      },
+      "providerMs": {
+        "n": 1,
+        "mean": 11587.22,
+        "p50": 11587.22,
+        "p95": 11587.22,
+        "min": 11587.22,
+        "max": 11587.22
+      },
+      "parseMs": {
+        "n": 1,
+        "mean": 2.07,
+        "p50": 2.07,
+        "p95": 2.07,
+        "min": 2.07,
+        "max": 2.07
+      },
+      "discoveryMs": {
+        "n": 1,
+        "mean": 848.87,
+        "p50": 848.87,
+        "p95": 848.87,
+        "min": 848.87,
+        "max": 848.87
+      },
+      "quotaMs": {
+        "n": 1,
+        "mean": 268.58,
+        "p50": 268.58,
+        "p95": 268.58,
+        "min": 268.58,
+        "max": 268.58
+      },
+      "accountingMs": {
+        "n": 1,
+        "mean": 264.98,
+        "p50": 264.98,
+        "p95": 264.98,
+        "min": 264.98,
+        "max": 264.98
+      },
+      "postMs": {
+        "n": 1,
+        "mean": 1.06,
+        "p50": 1.06,
+        "p95": 1.06,
+        "min": 1.06,
+        "max": 1.06
+      },
+      "correctionMs": {
+        "n": 1,
+        "mean": 9824.05,
+        "p50": 9824.05,
+        "p95": 9824.05,
+        "min": 9824.05,
+        "max": 9824.05
+      },
+      "recommendationMs": {
+        "n": 1,
+        "mean": 3032.34,
+        "p50": 3032.34,
+        "p95": 3032.34,
+        "min": 3032.34,
+        "max": 3032.34
+      },
+      "promptMs": null,
+      "completionMs": null,
+      "ttftMs": null,
+      "meaningfulMs": null,
+      "input": null,
+      "output": null,
+      "cost": null
+    }
+  },
+  "excluded": 0
+}
