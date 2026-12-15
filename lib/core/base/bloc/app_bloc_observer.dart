@@ -1,4 +1,3 @@
-import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/core/config/config.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kakikaki/core/utils/log_utils.dart';
@@ -32,9 +31,10 @@ class GlobalBlocObserver extends BlocObserver {
   void onChange(BlocBase<dynamic> bloc, Change<dynamic> change) {
     super.onChange(bloc, change);
     if (logOnChange) {
-      // Log.d를 사용해 상태의 이전 값과 새로운 값을 출력
-      // change: 상태 변화의 세부 정보를 포함
-      Log.d('onChange $change', name: bloc.runtimeType.toString());
+      // 상태와 이벤트에는 일기 원문과 첨삭이 포함될 수 있어 타입만 남긴다.
+      Log.d(
+          'onChange ${change.currentState.runtimeType} -> ${change.nextState.runtimeType}',
+          name: bloc.runtimeType.toString());
     }
   }
 
@@ -64,7 +64,7 @@ class GlobalBlocObserver extends BlocObserver {
     super.onError(bloc, error, stackTrace);
     if (logOnError) {
       // 에러 내용과 발생한 BLoC 타입을 로그로 출력
-      Log.d('onError $error', name: bloc.runtimeType.toString());
+      Log.d('onError ${error.runtimeType}', name: bloc.runtimeType.toString());
     }
   }
 
@@ -73,9 +73,7 @@ class GlobalBlocObserver extends BlocObserver {
   void onEvent(Bloc<dynamic, dynamic> bloc, Object? event) {
     super.onEvent(bloc, event);
     if (logOnEvent) {
-      // 이벤트 내용을 로그에 출력
-      final details = event is GlobalChangeToken ? event.runtimeType : event;
-      Log.d('onEvent $details', name: bloc.runtimeType.toString());
+      Log.d('onEvent ${event.runtimeType}', name: bloc.runtimeType.toString());
     }
   }
 
@@ -87,10 +85,8 @@ class GlobalBlocObserver extends BlocObserver {
       Bloc<dynamic, dynamic> bloc, Transition<dynamic, dynamic> transition) {
     super.onTransition(bloc, transition);
     if (logOnTransition) {
-      final details = transition.event is GlobalChangeToken
-          ? transition.event.runtimeType
-          : transition;
-      Log.d('onTransition $details', name: bloc.runtimeType.toString());
+      Log.d('onTransition ${transition.event.runtimeType}',
+          name: bloc.runtimeType.toString());
     }
   }
 }

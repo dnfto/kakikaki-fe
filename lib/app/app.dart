@@ -209,6 +209,7 @@ class App extends StatelessWidget {
     await _initializeSupabase();
 
     // 1. 앱 실행 GA 이벤트 쏘기
+    await AnalyticsService.initialize();
     await AnalyticsService.logAppOpen();
 
     // 2. 포그라운드 푸시 알림 수신 대기

@@ -89,7 +89,7 @@ abstract class BaseBlocDelegate<E, S> extends Bloc<E, S>
     if (!isClosed) {
       super.add(event);
     } else {
-      logE('$runtimeType BloC이 이미 닫혀 새로운 이벤트($event)를 추가할 수 없다.');
+      logE('$runtimeType BloC이 이미 닫혀 새로운 이벤트(${event.runtimeType})를 추가할 수 없다.');
     }
   }
 

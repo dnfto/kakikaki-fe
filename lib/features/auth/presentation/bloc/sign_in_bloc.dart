@@ -1,3 +1,4 @@
+import 'package:kakikaki/app/service/analytics_service.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -54,7 +55,8 @@ class SignInPageBloc extends BaseBloc<SignInPageEvent, SignInPageState> {
           error.code == AuthorizationErrorCode.unknown;
     }
     final message = error.toString().toLowerCase();
-    return message.contains('authenticationservices.authorizationerror error 1000') ||
+    return message
+            .contains('authenticationservices.authorizationerror error 1000') ||
         message.contains('authorizationerror error 1000');
   }
 
@@ -138,6 +140,7 @@ class SignInPageBloc extends BaseBloc<SignInPageEvent, SignInPageState> {
           getIt<GlobalBloc>(),
           customNickname: appleName,
         );
+        await AnalyticsService.logLogin('apple');
 
         final deviceId = await _getDeviceId();
         if (deviceId != null) {
@@ -217,6 +220,7 @@ class SignInPageBloc extends BaseBloc<SignInPageEvent, SignInPageState> {
           getIt<GlobalBloc>(),
           customNickname: googleName,
         );
+        await AnalyticsService.logLogin('google');
 
         final deviceId = await _getDeviceId();
         if (deviceId != null) {
@@ -290,6 +294,7 @@ class SignInPageBloc extends BaseBloc<SignInPageEvent, SignInPageState> {
           getIt<GlobalBloc>(),
           customNickname: kakaoName,
         );
+        await AnalyticsService.logLogin('kakao');
 
         // 카카오 로그인 성공 직후에도 기기 ID 저장!
         final deviceId = await _getDeviceId();

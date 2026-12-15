@@ -17,6 +17,7 @@ mixin FadeTransitionRouteMixin on GoRouteData {
   /// Fade 전환 효과가 적용된 Page를 생성
   Page<void> buildWithFadeTransition(BuildContext context, Widget child) {
     return CustomTransitionPage<void>(
+      name: child.runtimeType.toString(),
       transitionDuration: const Duration(milliseconds: 300),
       reverseTransitionDuration: const Duration(milliseconds: 300),
       child: child,
