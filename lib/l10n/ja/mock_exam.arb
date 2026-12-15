@@ -17,6 +17,20 @@
       }
     }
   },
+  "@mock_exam_download_category": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "@mock_exam_downloaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@mock_exam_level": {
     "placeholders": {
       "level": {
@@ -61,6 +75,13 @@
       }
     }
   },
+  "@mock_exam_revised_round": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
   "@mock_exam_round": {
     "placeholders": {
       "round": {
@@ -94,22 +115,38 @@
   },
   "mock_exam_attempt_title": "{category} · 第{round}回",
   "mock_exam_choose_another": "模擬試験を選び直す",
+  "mock_exam_content_note": "独自の実戦形式：JLPTは語彙・文法・読解25問（聴解なし）、韓国の大学修学能力試験 日本語Ⅰは30問です。",
   "mock_exam_correct": "正解",
   "mock_exam_correct_answer": "正解 · {answer}",
   "mock_exam_csat_japanese": "韓国入試 日本語Ⅰ",
+  "mock_exam_csat_reference": "韓国の大学修学能力試験 日本語Ⅰの公開出題形式を参考にした独自の問題です。公式過去問の転載はありません。",
+  "mock_exam_download": "未取得の問題パックを一括ダウンロード",
+  "mock_exam_download_category": "{category}の問題パックをダウンロード",
+  "mock_exam_downloaded": "ダウンロード済み {count}回 · オフラインで利用可能",
   "mock_exam_grammar": "文法",
-  "mock_exam_intro": "レベルか試験の種類を選んでから、受けたい回を選んでください。",
+  "mock_exam_intro": "レベルや試験の種類ごとに問題パックをダウンロードし、受けたい回を選んでください。",
+  "mock_exam_jlpt_reference": "公開されている出題形式を参考にした独自の練習問題です。公式問題の転載はありません。",
   "mock_exam_level": "{level} 模擬試験",
   "mock_exam_next": "次の問題",
+  "mock_exam_pack_installed": "ダウンロード済み",
+  "mock_exam_pack_invalid": "ダウンロードした問題パックを開けません。再度ダウンロードしてください。",
+  "mock_exam_pack_missing": "ダウンロードが必要",
+  "mock_exam_pack_unpublished": "この問題パックはまだ公開されていません。",
   "mock_exam_paid_access_message": "最初の5問まで無料で解けます。6問目以降を解くには購読が必要です。",
   "mock_exam_previous": "前の問題",
   "mock_exam_question_count": "全{count}問",
   "mock_exam_question_number": "問題 {current}/{total}",
   "mock_exam_reading": "読解",
+  "mock_exam_redownload": "問題パックを再ダウンロード",
+  "mock_exam_reference_title": "模擬試験の参考資料",
   "mock_exam_result_item": "問題 {number} · {result}",
   "mock_exam_review_title": "問題{number} {skill}",
+  "mock_exam_revised_round": "実戦形式 第{round}回",
   "mock_exam_round": "第{round}回",
+  "mock_exam_round_attempted": "受験済み",
+  "mock_exam_round_unattempted": "未受験",
   "mock_exam_score": "全{total}問中{score}問正解",
+  "mock_exam_short_practice": "基礎練習",
   "mock_exam_source": "出典 · {source}",
   "mock_exam_source_open_failed": "出典のリンクを開けませんでした。",
   "mock_exam_submit": "提出して採点",

@@ -3,6 +3,7 @@ import 'package:kakikaki/features/mock_exam/data/additional_practice_exams.dart'
 import 'package:kakikaki/features/mock_exam/data/foundational_practice_exams.dart';
 import 'package:kakikaki/features/mock_exam/data/n3_practice_exam.dart';
 import 'package:kakikaki/features/mock_exam/data/open_jlpt_practice_questions.dart';
+import 'package:kakikaki/features/mock_exam/data/open_jlpt_n3_round.dart';
 import 'package:kakikaki/features/mock_exam/domain/mock_exam.dart';
 
 /// Original questions and the curated OpenJLPT grammar samples.
@@ -173,7 +174,8 @@ const practiceExams = [
     ),
     MockExamQuestion(
       skill: MockExamSkill.reading,
-      passage: '佐藤さんは金曜日までに本を返す予定でした。仕事が遅くなり、金曜日は図書館へ行けませんでした。土曜日に行く前に、まず図書館に電話して開いているか確かめました。',
+      passage:
+          '佐藤さんは金曜日までに本を返す予定でした。仕事が遅くなり、金曜日は図書館へ行けませんでした。土曜日に行く前に、まず図書館に電話して開いているか確かめました。',
       prompt: '佐藤さんは何のために電話しましたか。',
       options: ['本を借りるため', '土曜日に開いているか知るため', '本を買うため', '仕事の時間を変えるため'],
       correctOption: 1,
@@ -185,7 +187,8 @@ const practiceExams = [
     ),
     MockExamQuestion(
       skill: MockExamSkill.reading,
-      passage: '夏の写真コンテストに参加したい人は、８月２０日までに写真を１枚送ってください。去年の写真も送れます。ただし、人が写っている場合は、その人に確認してください。',
+      passage:
+          '夏の写真コンテストに参加したい人は、８月２０日までに写真を１枚送ってください。去年の写真も送れます。ただし、人が写っている場合は、その人に確認してください。',
       prompt: '人が写っている写真を送りたい人は、何をしなければなりませんか。',
       options: ['今年の写真を撮り直す', '８月２０日を過ぎてから送る', '写真を２枚送る', '写っている人に確認する'],
       correctOption: 3,
@@ -198,6 +201,7 @@ const practiceExams = [
     openJlptN4Question,
   ]),
   n3PracticeExam,
+  openJlptN3Round,
   ...foundationalPracticeExams,
   ...additionalPracticeExams,
 ];

@@ -1,0 +1,2297 @@
+[
+  {
+    "level": "CSAT_JAPANESE",
+    "round": 2,
+    "questions": [
+      {
+        "skill": "vocabulary",
+        "format": "kana",
+        "prompt": "두 낱말의 빈칸에 공통으로 들어갈 글자는?",
+        "options": [
+          "ナ",
+          "カ",
+          "コ",
+          "キ",
+          "ラ"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "사진기는 カメラ, 치마는 スカート이므로 공통 글자는 カ입니다.",
+          "en": "Camera is カメラ and skirt is スカート; both blanks take カ.",
+          "ja": "カメラとスカートの共通の文字は「カ」です。"
+        },
+        "passage": "□メラ (사진기)\nス□ート (치마)"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "orthography",
+        "prompt": "괄호 안의 낱말을 한자로 바르게 표기한 것은?",
+        "options": [
+          "紅葉",
+          "公用",
+          "高校",
+          "高揚",
+          "工業"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "가을에 산이 아름답다는 문맥에서 단풍을 뜻하는 紅葉(こうよう)가 맞습니다. 公用은 공적인 용도, 高揚는 고양을 뜻합니다.",
+          "en": "Autumn mountains suggest autumn foliage, 紅葉. 公用 refers to official use, and 高揚 to elevation or excitement.",
+          "ja": "秋の山の景色について話しているので、秋に色づく葉を指す「紅葉」が適切です。"
+        },
+        "passage": "秋になると、山の（こうよう）がきれいです。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "mora",
+        "prompt": "박(拍)의 수가 나머지 네 낱말과 다른 것은?",
+        "options": [
+          "きって",
+          "きょうしつ",
+          "りょこう",
+          "でんわ",
+          "がっき"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "きょうしつ는 きょ・う・し・つ의 4박입니다. 다른 낱말은 모두 3박이며 작은 ょ는 앞글자와 한 박, っ과 ん은 각각 한 박입니다.",
+          "en": "きょうしつ has four morae (きょ・う・し・つ). The other words have three; small ょ joins the preceding kana, while っ and ん each count as one.",
+          "ja": "「きょうしつ」はきょ・う・し・つの4拍で、ほかは3拍です。拗音は前の文字と1拍、促音と撥音はそれぞれ1拍です。"
+        }
+      },
+      {
+        "skill": "vocabulary",
+        "format": "collocation",
+        "prompt": "두 문장의 빈칸에 공통으로 들어갈 말은?",
+        "options": [
+          "止めて",
+          "落として",
+          "消して",
+          "閉めて",
+          "切って"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "消す는 불을 끄거나 글씨를 지운다는 두 뜻으로 쓰입니다. 電気を消す와 字を消す 모두 자연스럽습니다.",
+          "en": "消す means both to turn off a light and to erase writing. 消して fits both objects.",
+          "ja": "「消す」は電気などを消す場合も、書いた字を消す場合も使えます。"
+        },
+        "passage": "・電気を □ から寝てください。\n・まちがえた字を □、もう一度書きます。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "contextual",
+        "prompt": "대화의 빈칸에 알맞은 말은?",
+        "options": [
+          "探して",
+          "拾って",
+          "直して",
+          "選んで",
+          "集めて"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "열쇠가 보이지 않아 다시 찾아보라는 상황입니다. 探す는 잃어버렸거나 필요한 것을 찾는다는 뜻입니다.",
+          "en": "The key is missing, so B suggests looking for it again. 探す means to search for something.",
+          "ja": "かぎが見つからないため、もう一度探すように勧めています。"
+        },
+        "passage": "A：かぎがどこにもないんだ。\nB：さっき机の上に置いたでしょう。もう一度 □ みたら？"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "synonym",
+        "prompt": "괄호 안의 표현과 의미가 가장 가까운 것은?",
+        "options": [
+          "作り方がわかりません",
+          "少ししかありません",
+          "よく買います",
+          "あまり好きではありません",
+          "値段を知りません"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "음식을 대상으로 苦手だ라고 말하면 싫어하거나 잘 먹지 못한다는 뜻입니다.",
+          "en": "With food, 苦手 means not liking it or having difficulty eating it, not being unable to cook it.",
+          "ja": "食べ物について「苦手」と言うと、あまり好きでない、または食べにくいという意味です。"
+        },
+        "passage": "妹は野菜が（苦手です）。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "counter",
+        "prompt": "대화에서 빈칸에 들어갈 말은?",
+        "options": [
+          "冊",
+          "台",
+          "本",
+          "枚",
+          "杯"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "따뜻한 차와 커피처럼 잔에 담긴 음료는 一杯、二杯、三杯처럼 杯로 셉니다. 枚는 얇고 평평한 물건, 本은 길쭉한 물건을 셉니다.",
+          "en": "Drinks served in cups are counted with 杯. 枚 counts flat objects and 本 typically counts long or cylindrical objects.",
+          "ja": "カップに入った飲み物は「杯」で数えます。枚は薄い物、本は細長い物などに使います。"
+        },
+        "passage": "店員：お飲み物は？\n客：ホットの紅茶を二つと、ホットコーヒーを一つお願いします。\n店員：温かいお飲み物は合わせて三 □ ですね。"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "여행 안내 글의 내용과 일치하는 것은?",
+        "options": [
+          "현관에서는 신발을 벗을 필요가 없다.",
+          "다다미방에 들어가기 전에 슬리퍼도 벗는다.",
+          "복도에서는 반드시 맨발이어야 한다.",
+          "객실에서는 실외용 신발을 신는다.",
+          "다다미 위에서는 양말을 신을 수 없다."
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "畳の部屋に入る時にはスリッパも脱ぎます가 핵심입니다. 복도에서 슬리퍼는 가능하며 양말도 금지하지 않았습니다.",
+          "en": "The notice says to remove slippers when entering the tatami room. Slippers are allowed in corridors, and socks are allowed on tatami.",
+          "ja": "畳の部屋に入る前にスリッパも脱ぐように書かれています。廊下では使うことができ、靴下は禁止されていません。"
+        },
+        "passage": "旅館の玄関で靴を脱いでください。廊下ではスリッパを使ってもいいですが、畳の部屋に入る時にはスリッパも脱ぎます。部屋の畳の上では靴下のまま過ごせます。\n* 畳(たたみ)：일본식 바닥재"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "전화 통화의 빈칸에 알맞은 말은?",
+        "options": [
+          "今すぐ電話を切らないでください",
+          "もう電話はかけないでください",
+          "こちらから資料を送りました",
+          "戻ったら電話をいただけますか",
+          "午後二時にそちらへ伺いました"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "자리를 비운 다나베가 돌아온 뒤 전화를 달라는 상황이며, 자신이 통화 가능한 시간을 알려 줍니다. いただけますか는 정중한 요청입니다.",
+          "en": "Tanabe is away from the desk, and the caller gives a time they can answer. 戻ったら電話をいただけますか politely requests a callback.",
+          "ja": "田辺さんが席に戻った後の電話を頼み、自分が電話に出られる時間を伝える流れです。"
+        },
+        "passage": "客：田辺さんをお願いします。\n社員：田辺はただいま席を外しております。\n客：では、 □。午後二時なら電話に出られます。"
+      },
+      {
+        "skill": "grammar",
+        "format": "particle",
+        "prompt": "빈칸에 들어갈 조사로 알맞은 것은?",
+        "options": [
+          "を",
+          "が",
+          "に",
+          "で",
+          "へ"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "교통수단을 나타낼 때는 自転車で처럼 조사 で를 사용합니다. 車に乗る와 혼동하지 않도록 합니다.",
+          "en": "で marks the means of transportation. Compare 自転車で通う with 自転車に乗る.",
+          "ja": "通うための交通手段を表すので「自転車で」とします。「自転車に乗る」とは助詞が違います。"
+        },
+        "passage": "駅から学校まで、いつも自転車 □ 通っています。"
+      },
+      {
+        "skill": "reading",
+        "format": "notice",
+        "prompt": "도서관 안내에 따라 미유키가 오늘 할 수 있는 것은?",
+        "options": [
+          "책만 반납함에 넣는다.",
+          "두 가지 모두 접수 창구에서 반납한다.",
+          "DVD를 반납함에 넣고 책은 가져간다.",
+          "두 가지 모두 오늘은 어디에도 반납할 수 없다.",
+          "DVD만 접수 창구에 내놓는다."
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "월요일에는 휴관하지만 책은 입구 반납함을 이용할 수 있습니다. DVD는 개관 중 창구에 반환해야 합니다.",
+          "en": "Monday is closed, but books may go in the return box. DVDs must be returned at the desk during opening hours.",
+          "ja": "月曜日は休館日ですが、本は入口の箱へ返せます。DVDは開館中に受付へ返します。"
+        },
+        "passage": "市立図書館（火〜日 9:00〜18:00）\n休館日：月曜日\n本の返却：休館日も入口の箱へ\nDVDの返却：開館中に受付へ\n今日は月曜日。美雪さんは借りた本とDVDを持っています。"
+      },
+      {
+        "skill": "reading",
+        "format": "timetable",
+        "prompt": "다음 조건에 맞는 버스는?",
+        "options": [
+          "D",
+          "A",
+          "B",
+          "E",
+          "C"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "시간 조건에 맞는 버스는 B와 C입니다. 그중 C가 200엔으로 더 저렴합니다. A는 출발 시각이 너무 빠르고 D, E는 도착 시각을 넘깁니다.",
+          "en": "B and C meet both time constraints. C costs less. A leaves too early, and D and E arrive too late.",
+          "ja": "時刻の条件を満たすのはBとCです。そのうちCの方が安いです。"
+        },
+        "passage": "駅前発 → 美術館着\nA 9:10 → 9:45（300円）\nB 9:25 → 10:00（250円）\nC 9:40 → 10:10（200円）\nD 9:50 → 10:20（250円）\nE 10:00 → 10:25（200円）\n条件：9時20分以降に駅を出て、10時10分までに着く。条件に合う中で、いちばん安いバスに乗りたい。"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "대화의 흐름에 알맞은 말은?",
+        "options": [
+          "家族は来なくていいよ",
+          "もう帰ってもいいよ",
+          "また別の日に会おう",
+          "では、日曜日に行くね",
+          "誘わなければよかったね"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "B는 초대에 감사하지만 일요일에 가족 약속이 있어 갈 수 없습니다. 다른 날 만나자는 제안이 뒤의 また誘うね와 이어집니다.",
+          "en": "B cannot visit on Sunday, so suggesting another day naturally leads to A promising another invitation.",
+          "ja": "Bは日曜日には都合が悪いので、別の日に会うことを提案するのが自然です。"
+        },
+        "passage": "A：今度の日曜日、うちに来ない？\nB：誘ってくれてありがとう。でもその日は家族と出かけるんだ。 □。\nA：うん、また誘うね。"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "두 빈칸에 각각 알맞은 말을 짝지은 것은?",
+        "options": [
+          "(a) おかえり ／ (b) 読まなくていいよ",
+          "(a) いりません ／ (b) 必ず書くよ",
+          "(a) どうぞ ／ (b) もう持っていないよ",
+          "(a) どうぞ ／ (b) 必ず返すよ",
+          "(a) だめです ／ (b) 必ず返すよ"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "B는 읽어도 좋다는 허락과 반환 조건을 함께 말합니다. A는 알겠다고 답했으므로 반드시 돌려준다고 약속하는 것이 자연스럽습니다.",
+          "en": "B gives permission (どうぞ) and asks for the paper back today; A promises to return it.",
+          "ja": "Bは読むことを許可した上で返却を頼み、Aは必ず返すと答えています。"
+        },
+        "passage": "A：その紙、少し読んでもいい？\nB：うん、(a) 。でも、明日使うから、今日中に返してね。\nA：わかった。(b) 。"
+      },
+      {
+        "skill": "reading",
+        "format": "message",
+        "prompt": "켄이 리나를 기다리기로 한 장소는?",
+        "options": [
+          "서쪽 출입구 안의 안내소",
+          "빵집 옆의 버스 정류장",
+          "동쪽 출입구 안의 카페",
+          "동쪽 출입구 앞 빵집",
+          "서쪽 출입구 앞 빵집"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "リナ가 자신이 그쪽으로 가겠다고 하면서 西口の前のパン屋에서 기다려 달라고 합니다. 東口와 西口를 구별해야 합니다.",
+          "en": "Rina tells Ken to wait at the bakery in front of the west exit and says she will come to him.",
+          "ja": "リナは西口の前のパン屋で待っていてほしいと言い、自分がそちらへ向かうと伝えています。"
+        },
+        "passage": "リナ：今、東口にいるんだけど、ケン君は？\nケン：西口だよ。東口まで行こうか？\nリナ：ううん。西口の前のパン屋で待っていて。私がそっちに行くよ。"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "다음 행사 설명으로 알맞은 것은?",
+        "options": [
+          "소원을 적은 종이를 조릿대에 단다.",
+          "비가 오면 올해 행사는 취소된다.",
+          "행사는 한겨울에 진행된다.",
+          "참가자는 나뭇가지를 가져가야 한다.",
+          "밤에는 종이접기만 한다."
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "短い紙に願い事を書いて、笹の枝につけます는 소원을 종이에 써서 조릿대에 단다는 뜻입니다. 비가 와도 회관에서 진행합니다.",
+          "en": "Participants attach written wishes to bamboo branches. This town's event will take place indoors if it rains.",
+          "ja": "願い事を書いた紙を笹の枝につけます。今年は雨でも会館の中で行います。"
+        },
+        "passage": "この町では七月に七夕の会があります。短い紙に願い事を書いて、笹の枝につけます。夜には星についての話も聞けます。今年は雨でも会館の中で行います。\n* 笹(ささ)：조릿대　願い事(ねがいごと)：소원"
+      },
+      {
+        "skill": "grammar",
+        "format": "word_order",
+        "prompt": "빈칸에 들어갈 표현을 바르게 배열한 것은?",
+        "options": [
+          "c-b-a-d",
+          "d-a-c-b",
+          "a-b-c-d",
+          "b-a-d-c",
+          "a-c-d-b"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "형태는 母がいつもここで買ってくるんだ입니다. 〜てくる는 어떤 행동을 하고 돌아온다는 뜻으로 買って와 くる가 이어집니다.",
+          "en": "母がいつもここで買ってくるんだ means \"My mother always buys it here and brings it home.\" 買って must precede くる.",
+          "ja": "「母がいつもここで買ってくるんだ」となります。動作をして戻ることを表す「買ってくる」がまとまりです。"
+        },
+        "passage": "A：この店のパン、おいしいね。\nB：うん。母が □ □ □ □ 。\n보기：a. いつも　b. ここで　c. 買って　d. くるんだ"
+      },
+      {
+        "skill": "reading",
+        "format": "comparison",
+        "prompt": "광고를 보고 글자가 들어간 열쇠고리 두 개를 주문할 때 지불할 금액은?",
+        "options": [
+          "1,600円",
+          "1,200円",
+          "1,400円",
+          "1,000円",
+          "1,100円"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "2개 이상 주문이므로 기본 금액은 개당 500엔입니다. 글자 넣기 서비스는 개당 100엔이고 직접 수령은 무료이므로 2×(500+100)=1,200엔입니다.",
+          "en": "The two-item discount makes the base cost 500 yen per item. Lettering adds 100 yen to each; pickup is free. Total: 1,200 yen.",
+          "ja": "2個注文するので1個500円、文字入りは1個100円追加です。店頭受け取りは無料で、合計1200円です。"
+        },
+        "passage": "名前入りキーホルダー\n1個 600円／2個以上の注文は1個 500円\n文字入りサービス：1個につき100円\n店頭受け取りは無料。郵送は1回200円。\n注文：文字入り2個、店頭受け取り。"
+      },
+      {
+        "skill": "grammar",
+        "format": "form",
+        "prompt": "대화의 빈칸에 들어갈 말은?",
+        "options": [
+          "聞いてしまいました",
+          "聞くところでした",
+          "聞いてありましょう",
+          "聞いてみましょう",
+          "聞いたばかりです"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "모르는 읽기를 선생님께 물어 보자는 제안입니다. 〜てみる는 시도, 〜ましょう는 권유를 나타냅니다.",
+          "en": "Both speakers do not know the reading, so they suggest asking the teacher: 聞いてみましょう, \"Let's try asking.\"",
+          "ja": "読み方がわからないので、先生に聞いてみることを提案しています。「〜てみる」は試す意味です。"
+        },
+        "passage": "A：この字は何と読むんですか。一緒に先生のところへ質問しに行きませんか。\nB：そうですね。私もわかりませんから、先生に □ 。"
+      },
+      {
+        "skill": "reading",
+        "format": "survey",
+        "prompt": "다음 가상 설문 결과와 일치하는 것은?",
+        "options": [
+          "教科書を選んだ人はアプリを選んだ人より多い。",
+          "動画を選んだ人は半分以上だ。",
+          "音楽を選んだ人がいちばん多い。",
+          "アプリを選んだ人は教科書と同じ数だ。",
+          "その他を選んだ人は15人だ。"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "교과서를 선택한 사람은 25명이고 앱은 20명입니다. 동영상은 최다이지만 과반수에는 미치지 못합니다.",
+          "en": "25 students chose textbooks versus 20 for apps. Videos are most popular but do not reach half the group.",
+          "ja": "教科書は25人、アプリは20人なので、教科書の方が多いです。動画は最多ですが半数以上ではありません。"
+        },
+        "passage": "高校生100人に「家で日本語をどう勉強しますか」と聞いた。1人1つ選んだ。\n動画：35人／教科書：25人／アプリ：20人／音楽：15人／その他：5人"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "상대의 말을 이해하고 답한 표현으로 알맞은 것은?",
+        "options": [
+          "席を一緒にしてください",
+          "領収書を二枚買います",
+          "別々にお願いします",
+          "人数を減らしてください",
+          "もう一人分も私が払います"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "함께 계산하느냐는 질문에 いいえ라고 답했고 두 사람이 지불할 것이므로 따로 계산해 달라는 別々にお願いします가 적절합니다.",
+          "en": "The clerk asks if the bill should be combined. The customer refuses and explains both people will pay, so 別々にお願いします requests separate bills.",
+          "ja": "一緒に会計するかと聞かれて断り、二人で払うと言っています。「別々にお願いします」が合います。"
+        },
+        "passage": "店員：お会計はご一緒でよろしいですか。\n客：いいえ、 □ 。二人で払いますから。"
+      },
+      {
+        "skill": "reading",
+        "format": "inference",
+        "prompt": "글쓴이가 동네 가게를 자주 찾게 된 이유는?",
+        "options": [
+          "이사 후 처음부터 동네 가게의 상품을 사고 싶어서",
+          "동네 가게에서 만난 다른 손님과 친해져서",
+          "역 앞 가게보다 동네 가게에 싼 물건이 많다는 사실을 알게 되어",
+          "길을 잃었을 때 동네 가게 사람이 친절하게 대해 주어서",
+          "동네 가게에서 일하는 사람에게 물건을 주문하게 되어서"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "길을 몰라 곤란할 때 동네 가게 사람이 친절히 알려 준 경험 뒤에 그 가게를 찾아 대화도 하게 되었다고 합니다. 가격 인하나 이전부터의 친분은 언급되지 않았습니다.",
+          "en": "After the shopkeeper kindly helped when the writer was lost, the writer began visiting to chat as well as shop. No price drop or prior friendship is mentioned.",
+          "ja": "道に迷った時、近くの店の人が親切に教えてくれたため、その店へ話をしにも行くようになりました。"
+        },
+        "passage": "引っ越したばかりのころ、近くの店では買い物をしませんでした。駅前の大きな店の方が安いと思っていたからです。でも、道がわからなくて困っていた時、近くの店の人が親切に教えてくれました。それから、買い物だけでなく、話をするためにもその店に行くようになりました。"
+      },
+      {
+        "skill": "grammar",
+        "format": "error_detection",
+        "prompt": "괄호 안에 표시한 조사 가운데 쓰임이 옳지 않은 것은?",
+        "options": [
+          "日曜日（に）試験があります。",
+          "山の上（に）小さな家があります。",
+          "駅から学校（まで）歩きます。",
+          "母（に）花をあげました。",
+          "私（を）明日は休みたいです。"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "휴식 희망의 주체에 を를 쓸 수 없습니다. 私は明日は休みたいです처럼 は로 화제를 나타내야 합니다. 다른 문장의 に와 までは 대상, 시간, 존재 장소, 범위의 끝을 적절히 표현합니다.",
+          "en": "The speaker who wishes to rest cannot be marked by を; 私は明日は休みたいです is natural. The remaining particles correctly mark time, recipient, location, or limit.",
+          "ja": "休みたいと希望している主体の「私」に「を」は付けられません。「私は明日は休みたいです」のように言います。"
+        }
+      },
+      {
+        "skill": "reading",
+        "format": "poster",
+        "prompt": "포스터의 주된 목적은?",
+        "options": [
+          "도서실에서 빌린 책의 반납 기한을 알려 주기 위해",
+          "읽지 않는 책을 가져와 다른 사람과 나누도록 권하기 위해",
+          "낡은 책을 모두 버리도록 권하기 위해",
+          "책을 새로 구입할 비용을 모으기 위해",
+          "도서실을 일정 기간 폐쇄한다고 알리기 위해"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "집에서 더 읽지 않는 책을 모아 원하는 사람이 가져가게 하려는 글입니다. 즉 책의 나눔을 권하는 것이 목적입니다.",
+          "en": "The notice calls for sharing unwanted but readable books so others may take them freely.",
+          "ja": "読まなくなった本を集め、読みたい人が自由に持ち帰れるようにする取り組みへの呼びかけです。"
+        },
+        "passage": "図書室からのお願い\nまだ読める本を捨てないでください。家で読まなくなった本があったら、図書室に持ってきませんか。集まった本は、読みたい人が自由に持ち帰れるようにします。"
+      },
+      {
+        "skill": "grammar",
+        "format": "conjugation",
+        "prompt": "괄호 안의 형용사를 문맥에 맞게 활용한 것은?",
+        "options": [
+          "寒い",
+          "寒いで",
+          "寒く",
+          "寒かった",
+          "寒ければ"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "い형용사의 정중한 과거 부정형은 〜くありませんでした입니다. 寒い의 い를 く로 바꿔 寒くありませんでした를 만듭니다.",
+          "en": "The polite past-negative form of an い-adjective is 〜くありませんでした. 寒い changes to 寒くありませんでした, “It was not cold.”",
+          "ja": "イ形容詞の丁寧な過去否定形は「〜くありませんでした」です。「寒い」は「寒く」に変えます。"
+        },
+        "passage": "冬の旅行でしたが、想像したほど（寒い）ありませんでした。"
+      },
+      {
+        "skill": "reading",
+        "format": "email",
+        "prompt": "메일 내용과 일치하는 것은?",
+        "options": [
+          "내일 수업에는 노트를 가져오지 않겠다고 한다.",
+          "이미 오늘 수업 후에 과제를 제출했다.",
+          "노트를 학교에서 잃어버렸다고 말하고 있다.",
+          "선생님에게 노트를 빌려 달라고 요청하고 있다.",
+          "오늘 다섯 시까지 과제 사진을 이메일로 보내도 되는지 묻고 있다."
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "오늘 5시까지 과제 사진을 메일로 보내겠다는 허락 요청입니다. 노트는 집에 두고 왔고 내일 가져올 예정입니다.",
+          "en": "Yuna asks permission to email a photo of the assignment by five today. She left her notebook at home and will bring it tomorrow.",
+          "ja": "ユナは今日の五時までに宿題の写真をメールで送ってよいか尋ねています。明日はノートも持ってくる予定です。"
+        },
+        "passage": "中村先生へ\n授業の後で宿題を出す予定でしたが、ノートを家に忘れました。今日の五時までに写真を撮ってメールで送ってもよろしいでしょうか。明日の授業にはノートも持ってきます。\nユナ"
+      },
+      {
+        "skill": "grammar",
+        "format": "condition",
+        "prompt": "빈칸에 알맞은 말은?",
+        "options": [
+          "行くなら",
+          "行くため",
+          "行ったのに",
+          "行くことに",
+          "行くまで"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "상대가 오사카에 간다는 정보를 받아 그 경우에 가게를 소개하겠다고 제안합니다. 〜なら는 상대의 말을 조건으로 받아 제안할 때 자연스럽습니다.",
+          "en": "なら picks up the other person's plan as a condition and introduces a recommendation: \"If you're going to Osaka…\".",
+          "ja": "相手が大阪に行くという話を受けて提案しています。その場合を表す「行くなら」が適切です。"
+        },
+        "passage": "A：来週、大阪に行きます。\nB：大阪に □、たこ焼きの店を紹介しましょうか。"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "다음 온천 시설의 이용 안내에 따라 알맞은 행동은?",
+        "options": [
+          "탕 안에서 비누로 몸을 씻는다.",
+          "탕에서 휴대전화로 사진을 찍는다.",
+          "탈의실 사물함을 사용하지 않는다.",
+          "수건을 탕 속에 담근다.",
+          "세면장에서 몸을 씻은 뒤 탕에 들어간다."
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "안내에는 입욕 전 세면장에서 몸을 씻고, 수건과 휴대전화는 탕에 가져가지 않도록 하라고 되어 있습니다.",
+          "en": "The notice requires washing before entering the bath, keeping towels out of the water, and leaving phones in a locker.",
+          "ja": "おふろの前に洗い場で体を洗い、タオルはお湯に入れず、携帯電話はロッカーに置きます。"
+        },
+        "passage": "大浴場のご案内\nおふろに入る前に、洗い場で体を洗ってください。タオルはお湯に入れないでください。携帯電話は脱衣所のロッカーに入れておきましょう。\n* 洗い場(あらいば)：몸을 씻는 곳　脱衣所(だついじょ)：탈의실"
+      },
+      {
+        "skill": "grammar",
+        "format": "aspect",
+        "prompt": "빈칸에 알맞은 표현은?",
+        "options": [
+          "開くことがあります",
+          "開いてしまいましょう",
+          "開いています",
+          "開けてみます",
+          "開けるところです"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "이미 창문을 열어 놓았으므로 지금 열린 상태입니다. 자동사 開く의 〜ている는 변화 후의 상태를 나타냅니다.",
+          "en": "The window was opened and is now open. Intransitive 開く with 〜ている expresses that resulting state.",
+          "ja": "すでに開けた窓は今開いた状態です。自動詞「開く」の「〜ている」は結果の状態を表します。"
+        },
+        "passage": "A：窓を開けましょうか。\nB：さっき私が開けたので、もう □ よ。"
+      },
+      {
+        "skill": "grammar",
+        "format": "giving_receiving",
+        "prompt": "빈칸에 들어갈 말로 알맞은 것은?",
+        "options": [
+          "もらいました",
+          "くれました",
+          "あげました",
+          "いただきました",
+          "さしあげました"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "주어는 친구이고 도움을 받은 사람은 화자입니다. 타인이 나에게 어떤 행동을 해 주었을 때는 〜てくれる를 사용합니다. 〜てもらう라면 주어를 私로 바꿔야 합니다.",
+          "en": "The friend is the subject and the speaker receives the benefit, so 〜てくれる is required. 〜てもらう would make 私 the subject.",
+          "ja": "友だちが主語で、私が恩恵を受けています。「教えてくれました」が合います。「もらう」なら私が主語になります。"
+        },
+        "passage": "私は漢字の勉強で困っていました。すると、友だちが私に読み方を教えて □ 。おかげでよくわかりました。"
+      }
+    ]
+  },
+  {
+    "level": "CSAT_JAPANESE",
+    "round": 3,
+    "questions": [
+      {
+        "skill": "vocabulary",
+        "format": "kana",
+        "prompt": "두 낱말의 빈칸에 공통으로 들어가는 가타카나는?",
+        "options": [
+          "ニ",
+          "ネ",
+          "イ",
+          "リ",
+          "ミ"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "애니메이션은 アニメ, 테니스는 テニス이므로 공통 글자는 ニ입니다.",
+          "en": "アニメ and テニス both have ニ in the blank.",
+          "ja": "アニメとテニスの空欄には、どちらも「ニ」が入ります。"
+        },
+        "passage": "ア□メ (애니메이션)\nテ□ス (테니스)"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "mora",
+        "prompt": "박(拍)의 수가 가장 많은 낱말은?",
+        "options": [
+          "きっぷ",
+          "りょうりにん",
+          "じてんしゃ",
+          "おみやげ",
+          "びょういん"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "りょうりにん은 りょ・う・り・に・ん의 5박입니다. きっぷ는 3박, 나머지는 4박입니다.",
+          "en": "りょうりにん has five morae: りょ・う・り・に・ん. きっぷ has three and the others have four.",
+          "ja": "「りょうりにん」はりょ・う・り・に・んの5拍です。きっぷは3拍、ほかは4拍です。"
+        }
+      },
+      {
+        "skill": "vocabulary",
+        "format": "orthography",
+        "prompt": "한자 낱말의 가나 표기가 바르지 않은 것은?",
+        "options": [
+          "（切手）→ きって",
+          "（旅行）→ りょこう",
+          "（料理）→ りょうり",
+          "（勉強）→ べんきょう",
+          "（病院）→ びょいん"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "병원은 びょういん으로 읽습니다. びょう의 장음을 생략한 びょいん은 바른 표기가 아닙니다.",
+          "en": "Hospital is written びょういん, not びょいん; the long vowel う is required.",
+          "ja": "病院は「びょういん」と書きます。長音の「う」を省いた「びょいん」は正しくありません。"
+        }
+      },
+      {
+        "skill": "vocabulary",
+        "format": "collocation",
+        "prompt": "두 빈칸에 모두 알맞은 말은?",
+        "options": [
+          "作り",
+          "調べ",
+          "運び",
+          "並べ",
+          "伝え"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "調べる는 필요한 정보를 알아보다라는 뜻으로, 가격 및 출발 시각을 확인하는 두 상황에 적절합니다.",
+          "en": "調べる means to look up or check information, such as a price or a train departure time.",
+          "ja": "値段や電車の出る時刻などについて情報を得ることを表す「調べる」が適切です。"
+        },
+        "passage": "・新しい服を買う前に値段を □ ました。\n・電車が出る時刻をインターネットで □ ました。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "contextual",
+        "prompt": "대화의 빈칸에 알맞은 말은?",
+        "options": [
+          "穴",
+          "糸",
+          "ボタン",
+          "色",
+          "名前"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "실로 고칠 수 있는 작은 구멍이 있다는 상황입니다. 小さな穴がある가 문맥에 맞습니다.",
+          "en": "The speaker notices a small hole and wonders if a thread can mend it. 穴 is the fitting noun.",
+          "ja": "糸で直せるかと話しているので、シャツに小さな「穴」があるという意味になります。"
+        },
+        "passage": "A：このシャツ、どう？\nB：色はいいね。でも、ここ、布が破れているよ。小さな □ がある。\nA：本当だ。糸で直せるかな。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "synonym",
+        "prompt": "대화에서 괄호 안 표현의 의미로 알맞은 것은?",
+        "options": [
+          "何をしたらよいかわからない",
+          "人の手を強く握っている",
+          "今していることをすぐにやめられない",
+          "仕事が全部終わって時間がある",
+          "手にけがをして何も持てない"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "手が離せない는 하고 있는 일에서 벗어날 수 없다는 관용 표현입니다. 손을 실제로 다쳤다는 뜻이 아닙니다.",
+          "en": "手が離せない is an idiom indicating one cannot stop what one is currently doing; it is not a literal injury.",
+          "ja": "「手が離せない」は、今していることを中断できないという慣用表現です。"
+        },
+        "passage": "A：今、手伝ってもらってもいい？\nB：ごめん。今は（手が離せない）んだ。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "counter",
+        "prompt": "다음 숫자와 단위를 바르게 읽은 것은?",
+        "options": [
+          "さんぼん",
+          "さんぽん",
+          "みほん",
+          "みっつほん",
+          "さんほん"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "本은 길쭉한 물건을 세며 3本의 발음은 さんぼん으로 유성음이 됩니다.",
+          "en": "本 counts elongated objects. 三本 is pronounced さんぼん with voiced ぼ.",
+          "ja": "細長い物を数える「本」は、3本の場合「さんぼん」と読みます。"
+        },
+        "passage": "鉛筆 3本"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "일본 가정 방문에 관한 안내와 내용이 일치하는 것은?",
+        "options": [
+          "귀가한 가족을 맞이할 때 반드시 おじゃましました라고 한다.",
+          "친구의 집에서는 그 집의 습관을 따르지 않는다.",
+          "신발을 벗는 것은 다다미 위에 올라간 뒤에만 한다.",
+          "현관에서 실내용 슬리퍼를 신고 바로 밖으로 나간다.",
+          "방문해 집에 들어갈 때 おじゃまします라고 말할 수 있다."
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "방문객은 입장 시 おじゃまします, 방문을 마칠 때 おじゃましました라고 인사할 수 있습니다. 안내는 상대 집의 습관도 따르라고 합니다.",
+          "en": "A visitor can say おじゃまします on entering and おじゃましました on leaving, while respecting the household's customs.",
+          "ja": "訪問客は入る時に「おじゃまします」、帰る時に「おじゃましました」と言うことがあります。"
+        },
+        "passage": "友だちの家に招待されたら、家に入る時に「おじゃまします」と言うことがあります。玄関で外の靴を脱ぎ、帰る時には「おじゃましました」と伝えます。相手の家の習慣に合わせるといいでしょう。"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "빈칸에 알맞은 대답은?",
+        "options": [
+          "買わなくてもいいよ",
+          "手伝うよ",
+          "もう動かしたよ",
+          "それは私の本だよ",
+          "重くないかもしれないね"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "혼자 옮기기에는 무겁다는 말을 듣고 한쪽을 잡겠다고 했으므로 手伝うよ(도와줄게)가 맞습니다.",
+          "en": "B says they will hold one side, so offering help with 手伝うよ completes the dialogue.",
+          "ja": "右の方を持つと言っているので、手伝いを申し出る「手伝うよ」が自然です。"
+        },
+        "passage": "A：本棚を動かしたいんだけど、一人では重くて。\nB：じゃあ、 □ 。右のほうを持つね。"
+      },
+      {
+        "skill": "grammar",
+        "format": "particle",
+        "prompt": "빈칸에 알맞은 조사는?",
+        "options": [
+          "まで",
+          "が",
+          "の",
+          "を",
+          "へ"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "角を曲がる에서 を는 이동하는 경로를 나타냅니다. 道を歩く, 橋を渡る와 같은 쓰임입니다.",
+          "en": "を marks the turning point or route in 角を曲がる, as in 道を歩く and 橋を渡る.",
+          "ja": "「角を曲がる」の「を」は移動する経路や通過する場所を表します。"
+        },
+        "passage": "この道をまっすぐ行って、二つ目の角 □ 左に曲がってください。"
+      },
+      {
+        "skill": "reading",
+        "format": "notice",
+        "prompt": "아래 강좌에 참여하려는 학생이 반드시 해야 할 일은?",
+        "options": [
+          "참가비를 신청 시 낸다.",
+          "오후 두 시까지 행사장에 도착한다.",
+          "개인 카메라를 반드시 가져온다.",
+          "4월 8일까지 이메일로 신청한다.",
+          "강좌 전날 전화로만 신청한다."
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "신청 마감은 4월 8일이며 신청 방식은 메일입니다. 무료 참가이고 카메라 대여 및 스마트폰 사용이 허용됩니다.",
+          "en": "Applications must be emailed by April 8. The class is free and cameras can be borrowed; phones may also be used.",
+          "ja": "4月8日までにメールで申し込む必要があります。参加費は無料で、カメラの貸し出しもあります。"
+        },
+        "passage": "春の写真教室（高校生対象）\n4月12日（日）10時〜12時\n参加費：無料\nカメラ：貸し出しあり（スマホでも可）\n募集：20人\n4月8日までにメールで申し込んでください。当日は筆記用具を持ってきてください。"
+      },
+      {
+        "skill": "reading",
+        "format": "schedule",
+        "prompt": "조건에 맞는 견학 시간은?",
+        "options": [
+          "C",
+          "A",
+          "B",
+          "D",
+          "E"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "11시 15분에 공장에 도착하며 오후 2시 전에 공장을 떠나야 합니다. 두 조건을 충족하는 것은 13시부터 13시 40분까지인 D입니다.",
+          "en": "She reaches the factory at 11:15 and needs to leave before 14:00. Only slot D, 13:00–13:40, qualifies.",
+          "ja": "工場到着は11時15分で、14時前に出たいので、13時から13時40分のDだけが合います。"
+        },
+        "passage": "工場見学の予定\nA 10:00〜10:40　B 10:30〜11:10\nC 11:00〜11:40　D 13:00〜13:40\nE 14:00〜14:40\nアヤさんは11時に駅に着き、駅から工場まで15分かかります。午後2時に別の約束があるので、それより前に工場を出たいです。"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "빈칸에 알맞은 말은?",
+        "options": [
+          "私の分も払ってもらっていないよ",
+          "私の分、今払うね",
+          "二枚とも予約しなくていいね",
+          "一枚も買ってないよ",
+          "千円で二枚買ってきてね"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "A가 두 장을 예약했으며 B가 가격을 확인한 뒤 자신의 몫을 지불하는 문맥입니다. 一枚千円에서 一枚는 한 장당이라는 의미입니다.",
+          "en": "A booked two tickets. B asks the unit price and then offers to pay their share, 私の分.",
+          "ja": "Aが二枚予約したので、値段を聞いたBが自分の分を払うと言うのが自然です。"
+        },
+        "passage": "A：チケット、二枚予約しておいたよ。\nB：ありがとう。いくらだった？\nA：一枚千円だよ。\nB：じゃあ、 □ 。"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue_combination",
+        "prompt": "빈칸에 들어갈 수 있는 표현만 보기에서 고른 것은?",
+        "options": [
+          "b, c",
+          "c, d",
+          "a, b",
+          "a, c",
+          "b, d"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "전철이 지연되고 있으며 A는 서두르지 않아도 된다고 답했습니다. a는 조금 늦을 것 같다는 뜻이고 c는 예정된 시간에 맞추지 못할 수도 있다는 뜻입니다. 이미 도착했다는 b와 오늘 만나지 않겠다는 d는 흐름에 어긋납니다.",
+          "en": "The train is delayed and A says there is no need to hurry. Both a and c announce a possible late arrival. b falsely claims arrival, and d cancels meeting rather than explains a delay.",
+          "ja": "電車が遅れていて、Aは急がなくてよいと言っています。遅れる可能性を伝えるaとcが適切です。bは到着済み、dは会わないという内容です。"
+        },
+        "passage": "A：駅で待っているね。何時ごろ着けそう？\nB：電車が遅れているんだ。 □ 。\nA：わかった。急がなくてもいいよ。\n보기\na. 少し遅れそう\nb. もう駅に着いたよ\nc. 予定の時間に間に合わないかも\nd. 今日はもう会わないよ"
+      },
+      {
+        "skill": "reading",
+        "format": "message",
+        "prompt": "다음 문자 메시지의 내용에 따른 가장 적절한 답장은?",
+        "options": [
+          "わかった。映画館の中で会おう。",
+          "六時半に駅を出るバスに乗りましょう。",
+          "今日の映画は七時からだから大丈夫。",
+          "じゃあ、駅で六時四十分まで待つね。",
+          "映画館まで駅から一時間だから、今日はやめよう。"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "미나는 6시 10분경 역에 도착하며 극장은 6시 반 시작입니다. 먼저 들어가 달라고 했으므로 극장 안에서 만나자는 답이 적절합니다.",
+          "en": "Mina expects to arrive at the station around 18:10 and asks the other person to go inside first. Meeting in the cinema follows her request.",
+          "ja": "ミナは先に中に入っていてほしいと頼んでいます。映画館の中で会うという返事が適切です。"
+        },
+        "passage": "ミナ：今日の映画、六時半からだよね。電車が遅れていて、六時十分ごろ駅に着きそう。映画館へは駅から歩いて十五分かかるよね。先に中に入っていて。"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "행사 안내와 내용이 일치하는 것은?",
+        "options": [
+          "봄에는 공원에 들어갈 수 없다.",
+          "나무 아래는 특정 가족만 사용할 수 있다.",
+          "쓰레기는 나무 밑에 놓고 가야 한다.",
+          "공원에서 꽃가지를 꺾도록 권하고 있다.",
+          "벚꽃을 보면서 식사를 하는 사람이 있다."
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "桜を見ながら食事をしたり라는 문장으로 꽃구경과 식사를 함께 한다는 점을 알 수 있습니다. 꽃을 꺾거나 쓰레기를 두고 가는 행동은 금지하자는 내용입니다.",
+          "en": "People eat while viewing the cherry blossoms. The notice asks visitors not to break branches or leave litter.",
+          "ja": "桜を見ながら食事をする人がいると書かれています。枝を折ったりごみを残したりしないよう求めています。"
+        },
+        "passage": "春になると、この町では公園の桜を見ながら食事をしたり、写真を撮ったりする人が増えます。公園の木の下はみんなで使う場所です。花を折ったり、ごみを置いて帰ったりしないようにしましょう。"
+      },
+      {
+        "skill": "grammar",
+        "format": "word_order",
+        "prompt": "보기의 어구를 배열해 자연스러운 문장을 만든 것은?",
+        "options": [
+          "c-d-a-b",
+          "a-b-c-d",
+          "d-a-b-c",
+          "b-a-d-c",
+          "a-c-b-d"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "この町を案内してあげたいと思います는 이 동네를 안내해 주고 싶다는 뜻입니다. 〜てあげる에 희망의 〜たい, 생각의 인용 と思う가 이어집니다.",
+          "en": "この町を案内してあげたいと思います means “I think I would like to show my friend around town.” The order combines 〜てあげる, desire 〜たい and と思う.",
+          "ja": "「この町を案内してあげたいと思います」となります。「〜てあげる」に希望の「たい」が付き、それを「と思う」で受けます。"
+        },
+        "passage": "来月、日本から友だちが来ます。私は友だちに □ □ □ □ 。\n보기：a. この町を　b. 案内して　c. あげたい　d. と思います"
+      },
+      {
+        "skill": "reading",
+        "format": "comparison",
+        "prompt": "다음 메뉴에서 세 조건을 모두 충족하는 주문은?",
+        "options": [
+          "Aの温かいうどん",
+          "Dのサンドイッチ",
+          "Eのラーメン",
+          "Cのカレー",
+          "Bの温かいそば"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "가격은 600엔 이하이고 따뜻한 면이어야 하며 소바는 먹을 수 없다는 조건입니다. 500엔인 따뜻한 우동만 모든 조건을 충족합니다.",
+          "en": "Only hot udon satisfies all constraints: it costs no more than 600 yen, is a hot noodle dish, and is not soba.",
+          "ja": "600円以内の温かい麺で、そば以外という条件を満たすのはAの温かいうどんだけです。"
+        },
+        "passage": "A うどん 500円（温・冷）\nB そば 550円（温・冷）\nC カレー 700円（温）\nD サンドイッチ 450円（冷）\nE ラーメン 650円（温）\n客は600円以内で、冷たい麺ではなく温かい麺を食べたい。そばは食べられない。"
+      },
+      {
+        "skill": "grammar",
+        "format": "form",
+        "prompt": "빈칸의 표현으로 알맞은 것은?",
+        "options": [
+          "ばかりに",
+          "そうに",
+          "ところで",
+          "らしく",
+          "ように"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "지각하지 않는 것을 목표로 행동을 조정한다는 뜻입니다. 부정형 뒤의 〜ないように는 ~하지 않도록이라는 목적을 나타냅니다.",
+          "en": "遅れないように expresses a goal of avoiding lateness; leaving early is the action taken toward that goal.",
+          "ja": "「〜ないように」は、望ましくないことを避ける目的を表します。早く出るのは遅れないためです。"
+        },
+        "passage": "道が混んでいるかもしれません。約束の時間に遅れない □、少し早く家を出ましょう。"
+      },
+      {
+        "skill": "reading",
+        "format": "survey",
+        "prompt": "다음 가상 설문 조사 결과를 이해한 내용은?",
+        "options": [
+          "何もしない人はその他より少ない。",
+          "友だちと話す人は全体の半分以上だ。",
+          "運動する人は全体の4分の1だ。",
+          "その他は全体の10分の1だ。",
+          "本を読む人は友だちと話す人より多い。"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "운동을 선택한 사람은 20명, 전체는 80명이므로 정확하게 4분의 1입니다. 32명은 절반이 아니며 その他는 6명입니다.",
+          "en": "20 of the 80 students chose exercise, which is exactly one quarter. 32 is less than half, and 6 is not one tenth.",
+          "ja": "運動を選んだのは80人中20人で、全体の4分の1です。"
+        },
+        "passage": "生徒80人に「休み時間に何をしたいか」を聞いた。1人1つ回答。\n友だちと話す：32人\n本を読む：12人\n運動する：20人\n何もしない：10人\nその他：6人"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "빈칸에 알맞은 표현은?",
+        "options": [
+          "この本を全部買います",
+          "もっと大きいのにします",
+          "もう少し小さいのはありますか",
+          "この袋をもう一つください",
+          "大きさは気にしません"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "고객은 가방에 들어갈 크기를 원하며 현재 책이 크다고 합니다. 점원이 한 크기 작은 책을 가져오겠다는 답도 근거입니다.",
+          "en": "The customer needs a book that fits and says this one is large. Asking for a slightly smaller one fits the clerk's reply.",
+          "ja": "袋に入る本を探しており、今の本は大きいと言っています。店員も小さい本を持ってくると答えています。"
+        },
+        "passage": "客：この袋に入る大きさの本を探しています。\n店員：こちらはどうですか。\n客：少し大きいですね。 □ 。\n店員：では、一回り小さいものをお持ちします。"
+      },
+      {
+        "skill": "reading",
+        "format": "inference",
+        "prompt": "글쓴이가 앞으로 하려고 하는 행동은?",
+        "options": [
+          "친구와 함께 저녁을 먹고 과제를 시작하기",
+          "저녁을 먹고 잠시 쉰 후 과제를 마치기",
+          "귀가 직후 먼저 과제를 끝내기",
+          "과제 제출일 아침에 일찍 일어나 마치기",
+          "과제를 나눠 주말에 한꺼번에 마치기"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "친구가 귀가 뒤 먼저 숙제한다는 방법을 시험했고 저녁 이후 여유를 얻었다고 합니다. 앞으로도 먼저 과제를 끝내려는 뜻입니다.",
+          "en": "The writer tried doing homework first after returning home and enjoyed free time after dinner. They plan to continue that routine.",
+          "ja": "帰宅後に先に宿題をすませる方法を試し、夕食後にゆっくりできたので、これからも先にすませるつもりです。"
+        },
+        "passage": "宿題を出す日の前日の夜に宿題を始めることが多く、遅くまで起きていました。友だちは学校から帰ったら先に宿題をするそうです。私も昨日、その方法を試してみたら、夕食の後はゆっくりできました。これからは先にすませようと思います。"
+      },
+      {
+        "skill": "grammar",
+        "format": "error_detection",
+        "prompt": "조사 쓰임이 자연스럽지 않은 문장은?",
+        "options": [
+          "父から手紙が来ました。",
+          "食事の前に手を洗います。",
+          "公園で犬と遊びます。",
+          "公園を大きな木があります。",
+          "学校までバスで行きます。"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "나무가 있는 장소는 公園に처럼 に로 나타냅니다. を는 목적어나 통과 경로 등에 쓰이며, 존재를 나타내는 あります의 장소를 표시하지 않습니다.",
+          "en": "The location of existence with あります takes に, so the sentence needs 公園に, not 公園を. を marks objects or routes of movement.",
+          "ja": "「あります」で存在する場所を表す時は「公園に」とします。「を」は目的語や通過する場所などに用います。"
+        }
+      },
+      {
+        "skill": "reading",
+        "format": "poster",
+        "prompt": "다음 안내문에서 요청하는 행동은?",
+        "options": [
+          "물을 절약할 수 있도록 매일 컵을 버린다.",
+          "양치할 때 필요한 양의 물만 컵에 담아 쓴다.",
+          "물을 아끼기 위해 양치질을 하지 않는다.",
+          "양치할 때 계속 물을 틀어 둔다.",
+          "물을 많이 마시는 습관을 들인다."
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "안내는 コップに必要な分だけ水を入れましょう라고 하여 필요한 분량만 사용하도록 권장합니다.",
+          "en": "The poster asks people to put only as much water as needed into a cup while brushing, rather than leaving the tap running.",
+          "ja": "歯みがきの時、コップに必要な分だけ水を入れるよう勧めています。"
+        },
+        "passage": "水を大切に\n歯をみがく間、ずっと水を出していませんか。コップに必要な分だけ水を入れましょう。小さな工夫を毎日続ければ、水を使う量を減らせます。"
+      },
+      {
+        "skill": "grammar",
+        "format": "conjugation",
+        "prompt": "빈칸에 들어갈 형용사의 활용으로 알맞은 것은?",
+        "options": [
+          "静かく",
+          "静かで",
+          "静かだ",
+          "静かに",
+          "静かな"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "静か는 な형용사로 명사 ところ를 직접 수식할 때 静かな가 됩니다.",
+          "en": "静か is a な-adjective; when directly modifying the noun ところ, use 静かな.",
+          "ja": "「静か」はナ形容詞なので、名詞の「ところ」を修飾する形は「静かな」です。"
+        },
+        "passage": "この部屋は広くて、窓から海も見えるし、とても □ ところです。"
+      },
+      {
+        "skill": "reading",
+        "format": "email",
+        "prompt": "받는 사람이 메일에 따라 해야 할 일은?",
+        "options": [
+          "참석 여부와 관계없이 금요일에 연습하러 간다.",
+          "연습 시작 시각이 두 시간 늦춰졌으므로 확인한다.",
+          "일요일에 갈 수 없다면 금요일 밤까지 연락한다.",
+          "토요일에 원래 장소에서 연습한다.",
+          "일요일 오전에 새로운 장소를 문의한다."
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "연습은 토요일에서 일요일로 변경되며 장소와 시간은 같습니다. 일요일 참가가 어려운 사람만 금요일 밤까지 연락해야 합니다.",
+          "en": "Practice was moved to Sunday, with the place and time unchanged. Those unable to attend must notify Yamaguchi by Friday evening.",
+          "ja": "練習は日曜日に変更され、場所と開始時間は同じです。日曜日に来られない人だけ金曜の夜までに連絡します。"
+        },
+        "passage": "高橋さんへ\n土曜日に予定していた練習は、雨のため日曜日に変更します。場所と開始時間は同じです。日曜日に来られない人は、金曜日の夜までに私に連絡してください。\n山口"
+      },
+      {
+        "skill": "grammar",
+        "format": "condition",
+        "prompt": "빈칸에 들어갈 말은?",
+        "options": [
+          "押しながら",
+          "押すまで",
+          "押したのに",
+          "押すと",
+          "押すため"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "조건을 충족하면 일정한 결과가 발생하는 기계 작동 설명은 사전형+と가 적절합니다. 押したのに는 기대와 반대되는 결과를 이어야 하고 押すまで는 시간상의 한계를 나타냅니다.",
+          "en": "The conditional 〜と describes an automatic or regular result: when you press the button, the door opens.",
+          "ja": "ボタンを押した時に自動的な結果が起こることを表すので「押すと」とします。"
+        },
+        "passage": "【ドアの使い方】\nこのボタンを □、自動でドアが開きます。"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "아래 글에 소개된 식당에서의 행동으로 알맞은 것은?",
+        "options": [
+          "식사 뒤에 ごちそうさまでした라고 인사했다.",
+          "식사가 끝나고 いただきます라고 말했다.",
+          "유이는 인사하지 않고 바로 자리를 떠났다.",
+          "식사 전에 ごちそうさまでした라고 인사했다.",
+          "요리를 만든 사람에게 다음 식사를 부탁했다."
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "지문에서 식사 전에는 いただきます, 끝난 뒤에는 ごちそうさまでした라고 했으며 유이도 따라 했습니다.",
+          "en": "The family and Yui say いただきます before eating, and ごちそうさまでした after finishing.",
+          "ja": "食べる前は「いただきます」、食べ終わったら「ごちそうさまでした」と言いました。"
+        },
+        "passage": "旅館で出された夕食の前に、家族は「いただきます」と言ってから食べ始めました。食べ終わったら「ごちそうさまでした」と言いました。ユイさんもまねして、食事を作った人にお礼を伝えました。"
+      },
+      {
+        "skill": "grammar",
+        "format": "aspect",
+        "prompt": "빈칸에 알맞은 표현은?",
+        "options": [
+          "消える前だ",
+          "消しているところだ",
+          "消してばかりいる",
+          "消しに行く",
+          "消えている"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "사람이 전등을 끈 이후의 상태를 나타냅니다. 자동사 消える의 ている형인 消えている가 맞습니다.",
+          "en": "The light is in the off state after someone switched it off. The intransitive 消えている expresses that state.",
+          "ja": "電気を消した結果、今は消えた状態です。自動詞「消える」の「ている」形を使います。"
+        },
+        "passage": "A：部屋の電気がついていないね。\nB：さっきナオさんが帰る前に消したんだ。今は □ よ。"
+      },
+      {
+        "skill": "grammar",
+        "format": "giving_receiving",
+        "prompt": "빈칸에 알맞은 말은?",
+        "options": [
+          "さしあげました",
+          "あげました",
+          "もらいました",
+          "くれました",
+          "くださいました"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "私は가 주어이고 となりの人に가 행위 제공자입니다. 화자가 다른 사람에게 도움을 받는 〜てもらう가 맞습니다.",
+          "en": "The speaker is the subject and the neighbor is the provider marked by に. 〜てもらう expresses receiving the favor.",
+          "ja": "「私」が主語で、となりの人から貸してもらったことを表しています。"
+        },
+        "passage": "授業中に消しゴムをなくしたので、私はとなりの人に一つ貸して □ 。"
+      }
+    ]
+  },
+  {
+    "level": "CSAT_JAPANESE",
+    "round": 4,
+    "questions": [
+      {
+        "skill": "vocabulary",
+        "format": "kana",
+        "prompt": "두 낱말에서 공통으로 빠진 가타카나는?",
+        "options": [
+          "ル",
+          "リ",
+          "レ",
+          "ロ",
+          "ラ"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "라디오는 ラジオ, 노래방은 カラオケ입니다. 공통 글자는 ラ입니다.",
+          "en": "Radio is ラジオ and karaoke is カラオケ; both blanks take ラ.",
+          "ja": "ラジオとカラオケの空欄には「ラ」が共通して入ります。"
+        },
+        "passage": "□ジオ (라디오)\nカ□オケ (노래방)"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "orthography",
+        "prompt": "다음 중 괄호 안 한자 낱말의 읽기가 바르지 않은 것은?",
+        "options": [
+          "（時計）→ とけ",
+          "（電車）→ でんしゃ",
+          "（料理）→ りょうり",
+          "（新聞）→ しんぶん",
+          "（天気）→ てんき"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "시계를 뜻하는 時計는 とけい입니다. 끝의 장음 표기에 쓰이는 い가 빠진 とけ는 잘못되었습니다.",
+          "en": "時計 is pronounced とけい. とけ lacks the final い that represents the long vowel.",
+          "ja": "時計は「とけい」と読みます。最後の「い」がない「とけ」は誤りです。"
+        }
+      },
+      {
+        "skill": "vocabulary",
+        "format": "mora",
+        "prompt": "보기에서 박(拍)의 수가 모두 4박인 낱말만 고른 것은?",
+        "options": [
+          "b, c",
+          "a, b",
+          "c, d",
+          "a, d",
+          "a, c"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "がっこう는 が・っ・こ・う, しんぶん은 し・ん・ぶ・ん으로 모두 4박입니다. りょこう와 テレビ는 3박입니다.",
+          "en": "がっこう (が・っ・こ・う) and しんぶん (し・ん・ぶ・ん) each have four morae; the other two have three.",
+          "ja": "「がっこう」と「しんぶん」は4拍、「りょこう」と「テレビ」は3拍です。"
+        },
+        "passage": "a. がっこう\nb. りょこう\nc. しんぶん\nd. テレビ"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "collocation",
+        "prompt": "두 빈칸에 공통으로 들어갈 낱말은?",
+        "options": [
+          "拾い",
+          "預け",
+          "運び",
+          "落とし",
+          "渡し"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "運ぶ는 어떤 물건이나 사람을 다른 장소로 옮긴다는 뜻입니다. 짐을 역까지 나르고 부상자를 병원으로 운반하는 두 상황에 맞습니다.",
+          "en": "運ぶ means to carry or transport a person or object to another place, fitting both luggage and an injured person.",
+          "ja": "「運ぶ」は物や人を別の場所へ移すことです。荷物にもけがをした人にも使えます。"
+        },
+        "passage": "・重い荷物を二人で駅まで □ ました。\n・けがをした人を車で病院へ □ ました。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "contextual",
+        "prompt": "빈칸에 알맞은 표현은?",
+        "options": [
+          "長め",
+          "低め",
+          "少なめ",
+          "早め",
+          "多め"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "자료를 나눠 주기 위해 시작 시각보다 일찍 오라고 하는 말입니다. 早めに는 조금 일찍이라는 뜻입니다.",
+          "en": "Materials must be handed out, so attendees are asked to arrive a little early, 早めに.",
+          "ja": "資料を配る時間が必要なので、開始時刻より少し早く来るという意味の「早めに」が合います。"
+        },
+        "passage": "会議の開始は10時ですが、資料を配るので5分ほど □ に来てください。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "synonym",
+        "prompt": "괄호 안 표현과 가장 가까운 것은?",
+        "options": [
+          "まったく",
+          "ほとんど",
+          "ときどき",
+          "もうすぐ",
+          "しばらく前に"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "そろそろ는 어떤 행동을 할 적절한 시기가 다가왔다는 뜻입니다. 이 문맥에서는 이제 곧이라는 もうすぐ와 가깝습니다.",
+          "en": "そろそろ indicates that it is about time to do something. Here, もうすぐ is the closest meaning.",
+          "ja": "「そろそろ」は、何かをする時期が近づいたことを表します。この文では「もうすぐ」に近い意味です。"
+        },
+        "passage": "雨がやんだので、（そろそろ）出かけましょう。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "counter",
+        "prompt": "빈칸 (a), (b)에 들어갈 조수사 표현의 조합은?",
+        "options": [
+          "(a) 三枚 ／ (b) 三台",
+          "(a) 三台 ／ (b) 三本",
+          "(a) 三個 ／ (b) 三膳",
+          "(a) 三膳 ／ (b) 三個",
+          "(a) 三冊 ／ (b) 三枚"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "도시락은 個, 젓가락 한 쌍은 膳으로 셉니다. 세 사람이 먹는 양이므로 三個와 三膳이 알맞습니다.",
+          "en": "弁当 are counted with 個, and pairs of chopsticks can be counted with 膳. Three people need three of each.",
+          "ja": "お弁当は「個」、箸は一組を「膳」で数えます。三人分なので三個、三膳となります。"
+        },
+        "passage": "店員：お弁当をいくつお買いになりますか。\n客：大人用を二つ、子ども用を一つです。\n店員：合わせて (a) ですね。おはしは (b) つけましょうか。\n客：はい、三人分お願いします。\n* 膳(ぜん)：젓가락 한 쌍을 세는 단위"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "다음 문화 체험 안내에 해당하는 일본의 행사는?",
+        "options": [
+          "節分（せつぶん）",
+          "成人式（せいじんしき）",
+          "七夕（たなばた）",
+          "ひな祭り（ひなまつり）",
+          "花見（はなみ）"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "입춘 전 콩을 뿌려 나쁜 기운을 쫓는 행사는 節分입니다. 七夕는 소원 종이를 달고, 花見는 꽃구경을 합니다.",
+          "en": "The custom of throwing beans before spring to ward off bad fortune is Setsubun. Tanabata involves wishes, and hanami is flower viewing.",
+          "ja": "春の前に豆をまいて悪いものを追い出す行事は「節分」です。七夕や花見とは習慣が異なります。"
+        },
+        "passage": "春が来る前に、豆をまいて悪いものを家の外へ追い出し、よいことが来るように願う行事があります。この体験では豆をまいた後、自分の年の数だけ豆を食べる習慣についても紹介します。"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "빈칸에 들어갈 말은?",
+        "options": [
+          "ここから出ていきましょう",
+          "後ろを向いてください",
+          "前を向いてください",
+          "カメラを買ってください",
+          "写真を消してください"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "사진을 찍어 주는 B가 얼굴이 보이도록 앞을 봐 달라고 요청합니다. 前を向く는 앞을 향하다입니다.",
+          "en": "The photographer wants the person's face visible and asks them to face forward: 前を向いてください.",
+          "ja": "顔が写るように撮影するので、前を向くように頼むのが適切です。"
+        },
+        "passage": "A：すみません、写真を一枚お願いしてもいいですか。\nB：いいですよ。\nA：ありがとうございます。このボタンを押してください。\nB：はい。じゃあ、もう少し □ 。顔が見えるように。"
+      },
+      {
+        "skill": "grammar",
+        "format": "particle",
+        "prompt": "빈칸에 들어갈 조사로 알맞은 것은?",
+        "options": [
+          "に",
+          "まで",
+          "で",
+          "から",
+          "へ"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "상자 안에 편지가 들어 있는 상태를 나타냅니다. 존재 또는 결과 상태의 위치는 に로 나타냅니다.",
+          "en": "に marks the location where something is present. The letter was inside the box.",
+          "ja": "箱の中に手紙が存在している状態なので、場所を表す「に」が適切です。"
+        },
+        "passage": "昨日ついた荷物を開けると、箱の中 □ 手紙が入っていました。"
+      },
+      {
+        "skill": "reading",
+        "format": "notice",
+        "prompt": "다음 안내문에 따라 야마다 씨가 할 수 있는 것은?",
+        "options": [
+          "트레이닝실에 입장한다.",
+          "화요일에 센터가 전부 휴관하므로 돌아간다.",
+          "수영장에서 한 시간 수영한다.",
+          "수영장과 트레이닝실을 모두 이용한다.",
+          "오후 8시까지 입장할 수 있으므로 8시를 넘겨 간다."
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "화요일에는 수영장만 휴무입니다. 트레이닝실은 20시 종료, 19시 30분까지 입장 가능하므로 오후 6시는 이용할 수 있습니다.",
+          "en": "Only the pool is closed on Tuesday. The training room accepts entry until 19:30, so a visit at 18:00 is possible.",
+          "ja": "火曜日に休みなのはプールだけです。トレーニング室は19時30分まで入場できるので、18時には利用できます。"
+        },
+        "passage": "スポーツセンター\nプール：9時〜17時\nトレーニング室：13時〜20時\n入場は終了の30分前まで。\n火曜日はプールだけ休み。\n今日は火曜日。山田さんは午後6時にセンターへ行きます。"
+      },
+      {
+        "skill": "reading",
+        "format": "timetable",
+        "prompt": "에미 씨가 조건에 맞게 선택할 수 있는 열차는?",
+        "options": [
+          "C",
+          "D",
+          "A",
+          "E",
+          "B"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "A는 출발이 이르고 C는 요금이 500엔입니다. D·E는 도착이 늦습니다. B만 세 조건을 만족합니다.",
+          "en": "A leaves too early, C exceeds the budget, and D and E arrive too late. Only B meets all three conditions.",
+          "ja": "Aは出発が早すぎ、Cは500円、DとEは到着が遅すぎます。条件に合うのはBです。"
+        },
+        "passage": "エミさんが見た時刻表\n駅A発 → 駅B着\nA 8:40 → 9:15（400円）\nB 9:00 → 9:35（400円）\nC 9:15 → 9:40（500円）\nD 9:30 → 10:05（400円）\nE 9:45 → 10:15（300円）\n条件：9時以降に駅Aを出て、駅Bには9時45分までに着きたい。運賃は400円まで。"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "빈칸에 알맞은 말은?",
+        "options": [
+          "先生が試験を受けてください",
+          "先生に教えていただいたことを復習します",
+          "もう日本語を勉強しません",
+          "先生に作文を読んであげます",
+          "私が先生に勉強を教えました"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "학생이 선생님에게 작문을 봐 준 데 감사하고 있습니다. 배운 것을 복습하겠다는 표현이 시험 격려에 알맞습니다. 〜ていただく는 타인의 행동을 감사히 받는 표현입니다.",
+          "en": "The student thanks the teacher for feedback and is encouraged for an exam. Reviewing what the teacher taught is appropriate; 〜ていただく shows gratitude for received help.",
+          "ja": "先生に作文を見てもらった学生が、試験に向けて教えていただいたことを復習すると答えるのが自然です。"
+        },
+        "passage": "A：佐藤先生、先日は日本語の作文を見ていただき、ありがとうございました。\nB：いいえ。試験、がんばってくださいね。\nA：はい。 □ 。"
+      },
+      {
+        "skill": "grammar",
+        "format": "paired_blank",
+        "prompt": "빈칸 (a), (b)에 알맞은 말의 조합은?",
+        "options": [
+          "(a) たぶん ／ (b) 行ったんだ",
+          "(a) とても ／ (b) 行かない",
+          "(a) 決して ／ (b) 行った",
+          "(a) とても ／ (b) 行った",
+          "(a) まったく ／ (b) 行かない"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "친구에게 음식이 매우 맛있다는 이야기를 들었고, 다음에 함께 갈 것을 권유합니다. とてもおいしい와 今度いっしょに行かない의 조합이 적절합니다.",
+          "en": "B reports that a friend said the food is very good. A then invites B to go next time using 行かない？",
+          "ja": "「とてもおいしい」と聞いたことを受け、今度一緒に行こうと誘う「行かない？」が合います。"
+        },
+        "passage": "A：駅の前に新しい店ができたね。もう行った？\nB：まだ。でも、友達から (a) おいしいって聞いたよ。\nA：じゃあ、今度いっしょに (b) ？"
+      },
+      {
+        "skill": "reading",
+        "format": "message",
+        "prompt": "다음 메시지 내용으로 알 수 있는 것은?",
+        "options": [
+          "선생님은 파란 펜을 어제 버렸다.",
+          "린은 파란 펜의 주인이 하루임을 알았다고 했다.",
+          "하루는 교무실에 있는 선생님에게 확인해 볼 수 있다.",
+          "하루는 펜을 오늘 가게에서 샀다고 말했다.",
+          "린은 파란 펜을 하루에게 직접 돌려주었다."
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "린은 책상 위 파란 펜을 발견했지만 주인이 누군지 몰라 선생님에게 건넸습니다. 선생님은 지금 교무실에 있을 것으로 예상합니다.",
+          "en": "Rin found a blue pen, gave it to the teacher without knowing its owner, and expects the teacher to be in the staff room.",
+          "ja": "リンは青いペンの持ち主がわからず先生に渡しました。先生は職員室にいるはずなので、そこで確認できます。"
+        },
+        "passage": "ハル：忘れ物をしたかもしれない。昨日、教室で私の青いペンを見なかった？\nリン：机に青いペンがあったけど、君のかわからなかったから先生に渡したよ。先生は今、職員室にいるはず。"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "문화 체험 교실의 설명으로 알맞은 것은?",
+        "options": [
+          "완성된 인형은 전부 교실에 두고 가야 한다.",
+          "체험은 반드시 이틀 연속 참가해야 한다.",
+          "음력 7월 7일 행사를 소개한다.",
+          "만든 인형을 집으로 가져갈 수 있다.",
+          "인형을 집에서 만들어 가져와야 한다."
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "ひな祭り에 관련된 인형 만들기이며 人形は持ち帰ることができます라고 명시합니다. 토요일과 일요일 중 하루만 고르면 됩니다.",
+          "en": "The class lets participants take home the dolls they make. They choose one of the two weekend days, not both.",
+          "ja": "作った人形は持ち帰れると書かれています。土曜か日曜のどちらか一日を選べばよいです。"
+        },
+        "passage": "三月三日は、ひな祭りとして知られています。この教室では小さな人形を作って飾ります。人形は持ち帰ることができます。土曜日と日曜日に行いますが、どちらか一日を選んでください。"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue_order",
+        "prompt": "보기의 말을 순서대로 넣어 대화를 완성한 것은?",
+        "options": [
+          "c-a-b",
+          "b-c-a",
+          "b-a-c",
+          "a-b-c",
+          "a-c-b"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "손님은 먼저 점심 세트가 있는지 b를 묻고, 음료가 포함된다는 안내 후 선택 가능한지 c를 묻습니다. 음료 선택지를 듣고 홍차를 주문하는 a가 마지막입니다.",
+          "en": "The customer first asks whether lunch sets exist (b), then whether drinks can be chosen (c), and finally orders tea (a).",
+          "ja": "まずランチセットの有無を尋ねるb、次に飲み物を選べるか尋ねるc、最後に紅茶を注文するaの順です。"
+        },
+        "passage": "店員：お決まりですか。\n客： □ 。\n店員：はい、Aランチなら飲み物が付いています。\n客： □ 。\n店員：はい。コーヒーと紅茶から選べます。\n客： □ 。\n店員：かしこまりました。\n보기\na. じゃあ、紅茶をお願いします\nb. ランチセットはありますか\nc. 飲み物は選べますか"
+      },
+      {
+        "skill": "reading",
+        "format": "comparison",
+        "prompt": "다음 시설 중 조건을 만족하는 곳은?",
+        "options": [
+          "E",
+          "A",
+          "B",
+          "D",
+          "C"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "회화가 금지되어 있고 20시 30분 이후까지 영업하며 300엔 이하여야 합니다. C만 세 가지 조건을 만족합니다.",
+          "en": "C alone prohibits conversation, stays open past 20:30, and costs at most 300 yen.",
+          "ja": "会話不可、20時30分まで使える、300円以内という三つの条件に合うのはCです。"
+        },
+        "passage": "市内の勉強スペース\nA：無料・21時まで・会話可\nB：300円・19時まで・会話不可\nC：200円・21時まで・会話不可\nD：500円・22時まで・会話可\nE：無料・18時まで・会話不可\nナナさんは会話が禁止されている場所で、午後8時半まで勉強したい。300円以内で利用できるところを探しています。"
+      },
+      {
+        "skill": "grammar",
+        "format": "form",
+        "prompt": "빈칸에 알맞은 말은?",
+        "options": [
+          "ないで",
+          "たない",
+          "なくて",
+          "ません",
+          "ない"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "현재 열이 있는 상대에게 외출하지 않는 편이 좋다고 조언합니다. 부정형+ほうがいい로 권장하지 않는 행동을 나타냅니다.",
+          "en": "The advice is about today: 外出しないほうがいい, \"You had better not go out.\" Use the plain negative form before ほうがいい.",
+          "ja": "今日の外出を勧めないという助言なので、否定形を使った「外出しないほうがいい」が自然です。"
+        },
+        "passage": "まだ少し熱がありますから、今日は外出し □ ほうがいいですよ。"
+      },
+      {
+        "skill": "reading",
+        "format": "survey",
+        "prompt": "다음 가상 설문 결과와 일치하지 않는 것은?",
+        "options": [
+          "ご飯がいちばん多い。",
+          "ご飯は全体の半分以上だ。",
+          "ご飯とパンを合わせると90人だ。",
+          "パンを食べる人はシリアルより多い。",
+          "その他は全体の10分の1だ。"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "쌀밥은 48명으로 120명의 40%이며 절반 이상이 아닙니다. 나머지 선택지는 표의 인원수와 일치합니다.",
+          "en": "48 of 120 is 40%, not at least half. The other claims match the survey figures.",
+          "ja": "ご飯は120人中48人で40%です。半分以上ではありません。ほかの記述は数値と一致します。"
+        },
+        "passage": "120人に、朝食にいちばんよく食べるものを一つ選んでもらった。\nご飯：48人\nパン：42人\nシリアル：18人\nその他：12人"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "대화에서 빈칸에 알맞은 말은?",
+        "options": [
+          "いいえ、見せません",
+          "もう授業は終わったよ",
+          "助かるよ、ありがとう",
+          "忘れないでね",
+          "どういたしまして"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "B가 노트를 보여 주겠다고 제안하자 A는 도움을 받게 됩니다. 助かるよ는 덕분에 어려움에서 벗어난다는 뜻으로 감사를 표현합니다.",
+          "en": "B offers to lend their notes, helping A out. 助かるよ、ありがとう is a natural grateful response.",
+          "ja": "ノートを見せてもらえることになったので、「助かるよ、ありがとう」と感謝するのが自然です。"
+        },
+        "passage": "A：あれ、今日、英語のノートを忘れちゃった。\nB：授業が終わったら、私のノートを見せてあげようか。\nA：本当？ □ 。"
+      },
+      {
+        "skill": "reading",
+        "format": "inference",
+        "prompt": "글쓴이의 생각이 바뀐 계기는?",
+        "options": [
+          "모든 재료를 가게에서 구입하기로 해서",
+          "어머니가 요리를 전부 대신해 주어서",
+          "항상 정확한 양을 사용해야 한다는 것을 배워서",
+          "없는 재료를 집에 있는 것으로 대신해 만들어 보니 성공해서",
+          "요리하는 것을 그만두라고 조언받아서"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "레시피 재료가 부족했지만 어머니의 조언대로 집에 있는 재료로 시도해 보았고 맛있게 완성했습니다. 이 경험 이후 재료를 융통성 있게 사용하는 태도로 바뀌었습니다.",
+          "en": "The writer successfully tried making the dish with available ingredients after the mother's advice and became more flexible about recipes.",
+          "ja": "母の助言で家にある材料を使ってみたらおいしくできたため、材料について柔軟に考えるようになりました。"
+        },
+        "passage": "初めて料理をする時は、材料を全部きちんとそろえなければならないと思っていました。ある日、レシピにある材料が一つなかったので作るのをやめようとしました。母が「家にあるもので作ってごらん」と言ったので試したら、おいしくできました。それからは家にある材料で考えて作っています。"
+      },
+      {
+        "skill": "grammar",
+        "format": "error_detection",
+        "prompt": "괄호 안 어구의 쓰임이 옳지 않은 것은?",
+        "options": [
+          "水がなかったので、ジュースを（飲んだ）。",
+          "日本で暮らすうちに、日本語が（話すことができるに）なった。",
+          "公園で子どもたちが（遊んで）いる。",
+          "毎日、家族と（話すように）している。",
+          "毎晩、寝る前に歯を（みがく）。"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "능력의 변화는 話せるようになった 또는 話すことができるようになった라고 해야 합니다. 동사 가능 표현 바로 뒤에 に는 붙지 않습니다.",
+          "en": "A change in ability takes 話せるようになった or 話すことができるようになった, not a bare に after できる.",
+          "ja": "能力の変化は「話せるようになった」または「話すことができるようになった」と言います。「できるに」は誤りです。"
+        }
+      },
+      {
+        "skill": "reading",
+        "format": "poster",
+        "prompt": "포스터의 취지와 가장 가까운 것은?",
+        "options": [
+          "비 오는 날 필요한 사람이 우산을 빌려 쓰도록 하기 위해",
+          "망가진 우산을 고치는 방법을 교육하기 위해",
+          "자기 우산이 없는 사람의 역 출입을 금지하기 위해",
+          "빌린 우산을 전부 집에 보관하도록 하기 위해",
+          "역에서 사용하던 우산의 판매 가격을 알리기 위해"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "갑자기 비가 올 때 역에 있는 우산을 이용하고 다음 방문 때 반납하는 공유 사업입니다. 사용하지 않는 멀쩡한 우산도 모집합니다.",
+          "en": "The poster promotes a shared umbrella service: borrow when it rains, return on a later visit, and donate usable spare umbrellas.",
+          "ja": "急な雨の日に傘を借り、次に駅へ来た時に返す共有の取り組みです。使わない傘の提供も呼びかけています。"
+        },
+        "passage": "「みんなの傘」始めます\n急な雨の日に、駅の傘を自由に使ってください。次に駅へ来る時に返してください。壊れていない、使わなくなった傘も集めています。"
+      },
+      {
+        "skill": "grammar",
+        "format": "conjugation",
+        "prompt": "빈칸에 들어갈 가장 자연스러운 활용은?",
+        "options": [
+          "作って",
+          "作り",
+          "作ったら",
+          "作れば",
+          "作る"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "정해진 상황이나 결정을 나타내는 〜ことになる는 동사 사전형 또는 부정형에 붙습니다. 作ることになりました는 내가 식사 준비를 맡게 되었다는 뜻입니다.",
+          "en": "〜ことになる follows a dictionary or negative form to describe what has been decided. 作ることになりました means the speaker is now to prepare the meal.",
+          "ja": "「〜ことになる」には辞書形や否定形が接続します。ここでは自分が食事を作ることに決まったという意味です。"
+        },
+        "passage": "親が仕事に出かけたので、私が食事を □ ことになりました。"
+      },
+      {
+        "skill": "reading",
+        "format": "email",
+        "prompt": "메일에 따른 가장 적절한 행동은?",
+        "options": [
+          "발표가 끝난 뒤 고바야시에게 순서를 물어본다.",
+          "발표 순서가 바뀌지 않았으므로 원래 자료만 가져간다.",
+          "발표 시작 후 10분이 지나서 자료를 받는다.",
+          "발표 시작 10분 전에 고바야시에게 새 자료를 받으러 간다.",
+          "발표 장소가 바뀌었으므로 다른 교실로 간다."
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "발표 순서만 바뀌었고 교실은 그대로입니다. 시작 10분 전에 고바야시에게 자료를 받으러 오라고 합니다.",
+          "en": "The order changed but the room did not. Taguchi must collect the new materials from Kobayashi ten minutes before the start.",
+          "ja": "順番が二番目になり、教室は予定通りです。開始10分前に資料を取りに来るように頼まれています。"
+        },
+        "passage": "田口さんへ\n明日の発表の順番が変わり、田口さんは二番目になりました。教室は予定通りです。新しい資料があるので、開始の10分前に私のところへ取りに来てください。\n小林"
+      },
+      {
+        "skill": "grammar",
+        "format": "condition",
+        "prompt": "빈칸에 알맞은 표현은?",
+        "options": [
+          "降ってばかり",
+          "降ったのに",
+          "降っても",
+          "降らずに",
+          "降るところ"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "건강을 위해 비가 오더라도 되도록 걸어간다는 뜻입니다. 〜ても는 예상되는 조건과 반대되는 행동을 나타내는 양보 표현입니다.",
+          "en": "〜ても expresses concession: even if it rains, B tries to walk for health.",
+          "ja": "雨が降る場合でも歩くという譲歩の意味なので、「降っても」が適切です。"
+        },
+        "passage": "A：毎日、駅まで歩くんですか。\nB：ええ。天気に関係なく、雨が □、できるだけ歩いて行きます。健康のためです。"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "다음 설명에 해당하는 물건은?",
+        "options": [
+          "ふすま",
+          "座布団（ざぶとん）",
+          "のれん",
+          "布団（ふとん）",
+          "障子（しょうじ）"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "다다미 위에 깔고 앉는 방석을 座布団이라고 합니다. ふすま와 障子는 미닫이문이고, のれん은 천으로 만든 가림막입니다.",
+          "en": "A square cushion for sitting on tatami is a 座布団. ふすま and 障子 are sliding partitions, and のれん is a fabric curtain.",
+          "ja": "畳の上に敷いて一人が座る物は「座布団」です。寝るための布団や間仕切りとは違います。"
+        },
+        "passage": "和室で座る時、畳の上に直接座るのではなく、四角い柔らかい物を敷くことがあります。座りやすいようにするためです。厚い寝具とは違い、一人が座れる大きさです。"
+      },
+      {
+        "skill": "grammar",
+        "format": "aspect",
+        "prompt": "빈칸에 알맞은 말은?",
+        "options": [
+          "荷物を入れたらいいのに",
+          "荷物を入れるところだ",
+          "荷物を忘れていこうと思う",
+          "荷物はまとめておいた",
+          "荷物を入れたことがない"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "어제 안에 짐을 이미 챙겨 놓았다고 말합니다. 〜ておく는 미리 준비해 두는 행동을 나타냅니다.",
+          "en": "B reassures A that packing was done yesterday. 〜ておく expresses preparation in advance.",
+          "ja": "昨日のうちに準備を済ませておいたので心配は要らない、という流れです。"
+        },
+        "passage": "A：出発は何時？そろそろ荷物を入れたほうがいいよ。\nB：心配しないで。昨日のうちに □ から。"
+      },
+      {
+        "skill": "grammar",
+        "format": "giving_receiving",
+        "prompt": "빈칸에 들어갈 말로 알맞은 것은?",
+        "options": [
+          "あげる",
+          "いただく",
+          "くれる",
+          "ください",
+          "もらう"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "화자가 한국에서 오는 친구에게 안내라는 도움을 제공할 예정이므로 〜てあげる가 맞습니다. 〜てもらう는 친구에게 안내받는 반대 상황입니다.",
+          "en": "The speaker plans to show a visiting friend around town, so 〜てあげる expresses giving the benefit. 〜てもらう would mean receiving guidance.",
+          "ja": "私が来訪する友だちのために案内する予定なので、「案内してあげる」が適切です。"
+        },
+        "passage": "私はこの町に長く住んでいます。今度、韓国から来る友だちは初めての訪問なので道がわからないそうです。友だちの好きなお店を調べて、町を案内して □ つもりです。"
+      }
+    ]
+  },
+  {
+    "level": "CSAT_JAPANESE",
+    "round": 5,
+    "questions": [
+      {
+        "skill": "vocabulary",
+        "format": "kana",
+        "prompt": "두 낱말의 빈칸을 같은 가타카나로 채운 것은?",
+        "options": [
+          "ル",
+          "ラ",
+          "ロ",
+          "レ",
+          "リ"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "식당은 レストラン, 텔레비전은 テレビ입니다. 공통 글자는 レ입니다.",
+          "en": "Restaurant is レストラン and television is テレビ; the shared kana is レ.",
+          "ja": "レストランとテレビに共通して入る文字は「レ」です。"
+        },
+        "passage": "□ストラン (식당)\nテ□ビ (텔레비전)"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "orthography",
+        "prompt": "괄호 안 낱말의 한자 표기로 알맞은 것은?",
+        "options": [
+          "読み合わせ",
+          "組み合わせ",
+          "待ち合わせ",
+          "持ち合わせ",
+          "打ち合わせ"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "친구와 만날 장소·시간을 정해 만나기로 한 것은 待ち合わせ입니다. 持ち合わせ는 가지고 있는 돈이나 물건, 打ち合わせ는 사전에 의논하는 것을 뜻합니다.",
+          "en": "待ち合わせ means a planned rendezvous. 持ち合わせ refers to what one has on hand, and 打ち合わせ means a preparatory meeting.",
+          "ja": "約束して人と会うことは「待ち合わせ」です。「持ち合わせ」や「打ち合わせ」とは意味が異なります。"
+        },
+        "passage": "学校のあとで駅前のカフェで友だちと（まちあわせ）をします。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "mora",
+        "prompt": "박(拍)의 수가 나머지 네 낱말과 다른 것은?",
+        "options": [
+          "カレンダー",
+          "ハンバーグ",
+          "ミュージック",
+          "シュークリーム",
+          "パンケーキ"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "シュークリーム은 シュ・ー・ク・リ・ー・ム의 6박입니다. 나머지는 모두 5박이며 장음 ー와 촉음 ッ은 각각 한 박을 차지합니다.",
+          "en": "シュークリーム has six morae (シュ・ー・ク・リ・ー・ム). Each of the other words has five; long-vowel marks and small ッ each count as one.",
+          "ja": "「シュークリーム」は6拍、ほかは5拍です。長音「ー」と促音「ッ」もそれぞれ1拍になります。"
+        }
+      },
+      {
+        "skill": "vocabulary",
+        "format": "collocation",
+        "prompt": "두 빈칸에 공통으로 들어갈 말은?",
+        "options": [
+          "乗り",
+          "通い",
+          "間に合い",
+          "気づき",
+          "集まり"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "間に合う는 정해진 시각이나 마감에 늦지 않다라는 뜻입니다. 電車に間に合う와 締め切りに間に合う 모두 가능합니다.",
+          "en": "間に合う means to be in time for a train or deadline. It fits both sentences.",
+          "ja": "「間に合う」は決まった時間に遅れないことです。電車にも締め切りにも使えます。"
+        },
+        "passage": "・駅まで走ったので、なんとか電車に □ ました。\n・昨日までに全部書いたので、作文の締め切りに □ ました。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "contextual",
+        "prompt": "빈칸에 가장 알맞은 낱말은?",
+        "options": [
+          "忘れました",
+          "続けました",
+          "覚えました",
+          "始めました",
+          "決めました"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "집에 도착한 뒤 떠올렸다고 했으므로 가게에 들를 일을 잊었다는 뜻의 忘れました가 적절합니다.",
+          "en": "The writer only remembered after getting home, so 忘れました expresses forgetting to stop by the store.",
+          "ja": "家に着いてから思い出したため、店に寄るのを忘れたことがわかります。"
+        },
+        "passage": "帰りに牛乳を買うつもりでしたが、店に寄るのを □ 。家に着いてから思い出しました。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "synonym",
+        "prompt": "괄호 안의 낱말과 문맥상 의미가 가장 가까운 것은?",
+        "options": [
+          "色が濃い",
+          "汚れやすい",
+          "値段が高い",
+          "壊れにくい",
+          "手に入りにくい"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "물건을 보고 丈夫だ라고 하면 튼튼해서 쉽게 망가지지 않는다는 뜻입니다.",
+          "en": "丈夫 describes an object as sturdy. 壊れにくい, difficult to break, is the closest meaning.",
+          "ja": "物について「丈夫」と言うと、しっかりしていて壊れにくいという意味です。"
+        },
+        "passage": "このかばんは軽くて（丈夫）だから、毎日使っています。"
+      },
+      {
+        "skill": "vocabulary",
+        "format": "counter",
+        "prompt": "괄호 안의 숫자 표현을 바르게 읽은 것은?",
+        "options": [
+          "よっつ",
+          "むつつ",
+          "むっつ",
+          "ろくつ",
+          "ろっつ"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "숫자 6의 일본 고유어 개수 표현은 六つ(むっつ)입니다. 四つ는 よっつ입니다.",
+          "en": "六つ is read むっつ, the native Japanese counter for six items. よっつ refers to four.",
+          "ja": "「六つ」は「むっつ」と読みます。「よっつ」は四つです。"
+        },
+        "passage": "お母さんへ\nスーパーで りんごを（六つ）買ってきてね。"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "다음 글에 설명된 일본의 전통 음식으로 알맞은 것은?",
+        "options": [
+          "おにぎり",
+          "すし",
+          "おでん",
+          "冷やし中華",
+          "焼きそば"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "국물에 무·달걀·곤약 등을 넣고 오래 끓이는 음식은 おでん입니다. 나머지는 각각 주먹밥, 냉중화면, 볶음면, 초밥입니다.",
+          "en": "Oden is a simmered dish combining ingredients such as daikon, eggs, and konnyaku in broth, unlike the other dishes listed.",
+          "ja": "大根や卵、こんにゃくなどをだしで煮る料理は「おでん」です。"
+        },
+        "passage": "寒い時期には、だしの入った大きな鍋で、大根や卵、こんにゃくなどをゆっくり煮た料理を食べることがあります。コンビニでも売られることがあります。\n* だし：국물　煮る(にる)：끓이다"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "빈칸에 알맞은 표현은?",
+        "options": [
+          "どういたしまして",
+          "おめでとうございます",
+          "ごちそうさまでした",
+          "いただきます",
+          "おかえりなさい"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "정보를 알려 준 데 대한 감사에 답할 때 どういたしまして가 적절합니다. 다른 선택지는 귀가, 식사, 축하 상황의 인사입니다.",
+          "en": "どういたしまして is an acknowledgment of thanks. The other greetings belong to homecoming, meals, or congratulations.",
+          "ja": "お礼に対する返事なので「どういたしまして」が適切です。"
+        },
+        "passage": "A：明日の集合時間、八時じゃなくて八時半になったよ。\nB：そうなの？教えてくれてありがとう。\nA： □ 。みんなにも伝えてね。"
+      },
+      {
+        "skill": "grammar",
+        "format": "particle",
+        "prompt": "빈칸에 들어갈 조사로 알맞은 것은?",
+        "options": [
+          "へ",
+          "を",
+          "に",
+          "で",
+          "が"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "楽しい의 주체를 나타내는 명사절은 読むことが처럼 が로 표시합니다. 読むことが楽しくなる는 읽는 일이 즐거워지다라는 뜻입니다.",
+          "en": "The activity that has become enjoyable is 読むこと, marked by が with 楽しい/楽しくなる.",
+          "ja": "楽しくなった対象を表す「読むこと」に「が」を付けます。"
+        },
+        "passage": "私は日本語の小説を少しずつ読むようになって、読むこと □ 楽しくなりました。"
+      },
+      {
+        "skill": "reading",
+        "format": "notice",
+        "prompt": "다음 공연 안내에 따라 알맞은 행동은?",
+        "options": [
+          "17:45に受付へ行き、300円を払う。",
+          "18:10に行って途中から見る。",
+          "17:55に行けば予約の受付に間に合う。",
+          "18:00から見て500円を払う。",
+          "上映は17:30に始まるため、17:20に入る。"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "예약자는 17시 50분까지 접수해야 하며 고등학생 이하는 300엔입니다. 17시 45분 접수와 300엔 요금이 두 조건에 맞습니다.",
+          "en": "Reservations must be checked in by 17:50, and students pay 300 yen. Arriving at 17:45 and paying 300 yen complies.",
+          "ja": "予約した人は17時50分までに受付へ行きます。高校生の料金は300円です。"
+        },
+        "passage": "映画の夕べ\n開場：17:30　上映：18:00〜19:40\n料金：500円（高校生以下は300円）\n予約した人は17:50までに受付へ。上映中は入れません。\n高校生のソラさんは予約済みです。"
+      },
+      {
+        "skill": "reading",
+        "format": "timetable",
+        "prompt": "다음 중 두 사람이 함께 참가할 수 있는 강좌는?",
+        "options": [
+          "Bの茶道",
+          "Cの折り紙",
+          "Aの書道",
+          "Eの写真",
+          "Dの料理"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "두 사람의 공통 가능 시간은 정오 이후부터 오후 2시 반 전까지입니다. 13시~14시 종이접기만 처음부터 끝까지 참가할 수 있습니다.",
+          "en": "Their shared availability is after noon and before 14:30. Only the 13:00–14:00 origami class fits entirely.",
+          "ja": "二人とも参加できるのは正午から14時半の間です。13時から14時の折り紙だけが最後まで参加できます。"
+        },
+        "passage": "土曜日の教室\nA 書道 9:00〜10:00\nB 茶道 10:30〜11:30\nC 折り紙 13:00〜14:00\nD 料理 13:30〜15:00\nE 写真 15:00〜16:30\nカンさんは正午まで部活。山本さんは午後2時半から用事がある。二人とも開始から終了まで参加したい。"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "대화에서 빈칸에 알맞은 말은?",
+        "options": [
+          "市役所の前で降りてください",
+          "このバスを止めてください",
+          "このバスを降りずにお待ちください",
+          "中央駅まで歩いて戻ってください",
+          "二番のバスに乗り換えてください"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "현재 버스는 시청 근처까지만 가므로 중앙역에서 다른 버스로 갈아타라는 안내가 적절합니다. 乗り換える는 교통수단을 갈아타다입니다.",
+          "en": "The current bus does not stop at city hall, so changing to bus number two at Central Station is an appropriate direction.",
+          "ja": "今のバスは市役所の前には止まらないので、中央駅で別のバスに乗り換えるように案内します。"
+        },
+        "passage": "A：このバス、市役所の前に止まりますか。\nB：いいえ。このバスは中央駅までしか行かないんです。\nA：そうですか。市役所に行くには？\nB：中央駅で □ 。"
+      },
+      {
+        "skill": "grammar",
+        "format": "paired_blank",
+        "prompt": "빈칸 (a), (b)에 알맞은 조합은?",
+        "options": [
+          "(a) から ／ (b) 運んで",
+          "(a) まで ／ (b) 運ば",
+          "(a) を ／ (b) 運び",
+          "(a) では ／ (b) 運び",
+          "(a) にも ／ (b) 運ぶ"
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "一人では는 혼자서는 불가능하다는 조건을 나타냅니다. 권유형 ましょう 앞에는 동사의 연용형 運び가 이어져 運びましょう가 됩니다.",
+          "en": "一人では marks the condition of being alone; 運び is the verb stem required before ましょう for a suggestion.",
+          "ja": "「一人では運べません」と条件を表し、「運びましょう」と動詞の連用形で誘います。"
+        },
+        "passage": "A：この箱、とても重そうですね。\nB：はい、一人 (a) 運べません。\nA：じゃあ、私と二人で (b) ましょう。"
+      },
+      {
+        "skill": "reading",
+        "format": "message",
+        "prompt": "다음 메시지에 따른 가장 적절한 행동은?",
+        "options": [
+          "三階の会議室に行き、紙で順番を確認して、時間になったら始める。",
+          "入口の紙を持ち帰り、今日の活動をしない。",
+          "ヨシさんが来ないので、自分も遅れて行く。",
+          "いつもの部屋に集まり、ヨシさんが来るまで待つ。",
+          "会議室に行くが、以前の順番で発表する。"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "장소가 3층 회의실로 변경되었고 입구에 있는 종이로 발표 순서를 확인해야 합니다. 요시가 늦으므로 정시에 먼저 시작하라는 요청도 지켜야 합니다.",
+          "en": "The room and presentation order changed. Participants must confirm the posted order in the third-floor meeting room and start on time without waiting for Yoshi.",
+          "ja": "三階の会議室で入口の紙を確認し、ヨシさんを待たずに時間になったら始めるように頼まれています。"
+        },
+        "passage": "ヨシ：今日のサークルはいつもの部屋が使えないので、三階の会議室でやるよ。発表の順番を変えたから、みんなは入口にある紙を見てね。私が遅れるので、時間になったら先に始めてください。"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "다음 지역 행사 안내와 일치하는 것은?",
+        "options": [
+          "30분 뒤에 행사장으로 들어가야 한다.",
+          "행사는 겨울 아침에 열린다.",
+          "참가자는 반드시 춤을 잘 추어야 한다.",
+          "처음 참여하는 사람도 춤을 배울 수 있다.",
+          "춤을 보러 오는 것은 금지된다."
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "처음인 사람도 참여 가능하고 첫 30분 동안 춤추는 법을 알려 준다고 합니다. 관람만 해도 됩니다.",
+          "en": "Even beginners may participate; the first 30 minutes teach the dance, and watching without dancing is also allowed.",
+          "ja": "初めての人でも参加でき、最初の30分で踊り方を教えてもらえます。見学だけでも構いません。"
+        },
+        "passage": "夏の夜に、駅前の広場で盆踊りの会を開きます。初めての人でも参加できます。踊り方は最初の30分で説明します。見るだけでもかまいません。動きやすい服で来てください。\n* 盆踊り(ぼんおどり)：일본의 전통 여름 춤"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue_order",
+        "prompt": "보기의 말을 알맞은 순서로 배열한 것은?",
+        "options": [
+          "b-c-a",
+          "c-b-a",
+          "a-c-b",
+          "a-b-c",
+          "b-a-c"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "먼저 책을 빌리고 싶다는 c가 나오고, 회원 카드가 필요하다는 설명을 듣고 필요한 서류를 묻는 b가 이어집니다. 그 답을 듣고 학생증이 가능한지 확인하는 a로 이어집니다.",
+          "en": "The visitor first requests a loan (c), then asks what is needed to obtain a card (b), and finally checks whether a student ID is accepted (a).",
+          "ja": "本を借りたいと申し出るc、カード作成に必要な物を尋ねるb、学生証でよいか確認するaの順です。"
+        },
+        "passage": "受付：こちらは貸し出しの受付です。\n客： □ 。\n受付：はい、会員カードを作れば借りられます。\n客： □ 。\n受付：住所とお名前が確認できるものをお願いします。\n客： □ 。\n受付：大丈夫です。では、こちらにご記入ください。\n보기\na. 学生証で大丈夫ですか\nb. カードを作るのに何が必要ですか\nc. この本を借りたいのですが"
+      },
+      {
+        "skill": "reading",
+        "format": "comparison",
+        "prompt": "다음 조건을 모두 만족하는 상품은?",
+        "options": [
+          "A",
+          "E",
+          "B",
+          "C",
+          "D"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "D만 1000엔 이하, 200g 이하, 접을 수 있음의 세 조건을 모두 만족합니다. A와 E는 접을 수 없고 B는 무게 제한, C는 가격 제한을 넘습니다.",
+          "en": "Only D is foldable, costs at most 1,000 yen, and weighs at most 200 grams.",
+          "ja": "Dだけが千円以内、200g以下、折りたためるという三つの条件を満たします。"
+        },
+        "passage": "旅行用のかさ\nA 600円・180g・折りたたみ不可\nB 900円・250g・折りたたみ可\nC 1,300円・150g・折りたたみ可\nD 1,000円・200g・折りたたみ可\nE 800円・220g・折りたたみ不可\n条件：千円以内、200g以下、折りたためること。\n* 折りたたむ：접다"
+      },
+      {
+        "skill": "grammar",
+        "format": "form",
+        "prompt": "문맥에 맞는 표현은?",
+        "options": [
+          "ばかりでした",
+          "ところを見ました",
+          "ようになりたいです",
+          "ことがありません",
+          "ことにしています"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "책을 읽은 뒤 다음 이용자를 배려해 바로 반납하는 개인적인 방침을 뜻합니다. 〜ことにしている는 스스로 정한 습관이나 규칙을 나타냅니다.",
+          "en": "〜ことにしている describes a personally adopted practice. The speaker makes it a rule to return books promptly for other readers.",
+          "ja": "自分で決めた習慣や規則は「〜ことにしている」で表します。次の人のためにすぐ返すようにしています。"
+        },
+        "passage": "本を読み終わりました。次に読む人が困らないように、借りた本はすぐに返す □ 。"
+      },
+      {
+        "skill": "reading",
+        "format": "survey",
+        "prompt": "다음 가상 설문 결과와 일치하는 것은?",
+        "options": [
+          "その他と買い物を合わせると30人になる。",
+          "スポーツを選んだ人は友だちと会う人より2人多い。",
+          "友だちと会うを選んだ人が最も多い。",
+          "家で休むを選んだ人は半数を超える。",
+          "買い物を選んだ人が二番目に多い。"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "스포츠 24명, 친구 만나기 22명이므로 차이는 2명입니다. 휴식은 30명으로 최다이지만 절반을 넘지는 않습니다.",
+          "en": "Sports received 24 choices, while meeting friends received 22, a difference of two. Resting was most popular but did not exceed half.",
+          "ja": "スポーツは24人、友だちと会うことは22人なので、差は2人です。"
+        },
+        "passage": "100人に週末にいちばんしたいことを一つ聞いた。\n買い物：18人\nスポーツ：24人\n家で休む：30人\n友だちと会う：22人\nその他：6人"
+      },
+      {
+        "skill": "grammar",
+        "format": "dialogue",
+        "prompt": "대화에서 빈칸에 알맞은 말은?",
+        "options": [
+          "それでは発表をやめよう",
+          "今日はまだ発表していないよ",
+          "説明がわかりにくかったんだね",
+          "聞こえなかったならもう一度話すよ",
+          "そう言ってもらえると安心するよ"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "B는 칭찬했고 A는 많이 긴장했다고 합니다. 좋은 평가를 듣고 안심한다는 표현이 알맞습니다.",
+          "en": "B gives positive feedback, and A says they were very nervous. Feeling relieved by that feedback is the natural response.",
+          "ja": "Bは発表をほめています。緊張していたAが安心するという返事が適切です。"
+        },
+        "passage": "A：今日の発表、うまくできたかな。\nB：声もよく聞こえたし、説明もわかりやすかったよ。\nA：本当？ □ 。ずいぶん緊張したんだ。"
+      },
+      {
+        "skill": "reading",
+        "format": "inference",
+        "prompt": "글쓴이가 최종적으로 깨달은 내용으로 가장 알맞은 것은?",
+        "options": [
+          "짧은 문장으로는 의사소통할 수 없다.",
+          "일본어를 완벽하게 익힐 때까지 말을 걸지 않아야 한다.",
+          "모르는 단어가 나오면 반드시 한국어로만 질문해야 한다.",
+          "실수를 두려워하기보다 질문하며 말하는 것이 도움이 된다.",
+          "길을 모를 때는 사람을 피해야 한다."
+        ],
+        "correctOption": 3,
+        "explanation": {
+          "ko": "처음엔 부끄러워 질문하지 못했지만 길을 물었을 때 상대방이 이해할 수 있게 말해 준 경험 이후 실수를 지나치게 걱정하지 않고 말하게 되었습니다.",
+          "en": "The speaker learned that asking questions and trying to communicate, rather than worrying excessively about mistakes, is useful.",
+          "ja": "道を尋ねたら相手がわかるように話してくれました。それ以来、まちがいを気にしすぎず話すようになったのです。"
+        },
+        "passage": "日本へ来たばかりの時、わからない言葉があっても、私は人に聞くのがはずかしくて何も言いませんでした。ある日、道に迷い、思い切って近くにいた人に聞きました。その人は私がわかるようにゆっくり話してくれました。それからはまちがいを気にしすぎず、日本語で話すようになりました。"
+      },
+      {
+        "skill": "grammar",
+        "format": "error_detection",
+        "prompt": "괄호 안 표현의 활용이 옳지 않은 것은?",
+        "options": [
+          "毎晩、本を（読んで）います。",
+          "夏休みには海へ（行ったい）です。",
+          "ここで写真を（撮っても）いいですか。",
+          "もう少し（待って）ください。",
+          "今日は何も（食べたくない）です。"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "동사의 희망 표현은 연용형+たい입니다. 行く의 연용형은 行き이므로 行きたい가 맞고 行ったい는 틀립니다.",
+          "en": "Desire 〜たい attaches to a verb stem. 行く becomes 行きたい, not 行ったい.",
+          "ja": "希望の「〜たい」は動詞の連用形に付きます。「行く」は「行きたい」が正しく、「行ったい」は誤りです。"
+        }
+      },
+      {
+        "skill": "reading",
+        "format": "poster",
+        "prompt": "안내문의 목적과 가장 가까운 것은?",
+        "options": [
+          "来月から教室を使えないことを知らせる。",
+          "期限までに忘れ物を確認して持ち帰るように知らせる。",
+          "教室の机を職員室へ運んでもらう。",
+          "持ち主がわからない物を今すぐ捨ててもらう。",
+          "持ち主の名前を新しく決めてもらう。"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "교실에 남은 분실물을 교무실 앞에 모아 두었으니 이번 달 말까지 확인하고 가져가라는 내용입니다.",
+          "en": "The notice asks people to check and claim their lost belongings before the end of the month.",
+          "ja": "教室の忘れ物を集めたので、今月末までに確認して持ち帰るよう求めています。"
+        },
+        "passage": "教室の忘れ物について\n先月から教室に置かれたままの物を職員室前に集めました。名前がわからない物もあります。今月末までに自分の物がないか見に来てください。その後は片付けます。"
+      },
+      {
+        "skill": "grammar",
+        "format": "conjugation",
+        "prompt": "빈칸에 알맞은 표현은?",
+        "options": [
+          "なくそうに",
+          "ないように",
+          "ないばかりに",
+          "ないそうに",
+          "ないところに"
+        ],
+        "correctOption": 1,
+        "explanation": {
+          "ko": "길을 틀리지 않도록이라는 목적은 동사 부정형+ように입니다. 地図をよく見る는 그 목표를 이루기 위한 수단입니다.",
+          "en": "The goal is to avoid taking a wrong route, expressed by the negative form plus ように.",
+          "ja": "道をまちがえないことが目的です。「ないように」として、そのための行動を後に続けます。"
+        },
+        "passage": "友だちの家へ行くので、道をまちがえ □ 、地図をよく見てから出発しましょう。"
+      },
+      {
+        "skill": "reading",
+        "format": "email",
+        "prompt": "메일 내용에 따르면 다음 중 알맞은 것은?",
+        "options": [
+          "참가 희망자는 20일까지 스즈키에게 이름을 알려야 한다.",
+          "모임에서 좋아하는 음식 대신 가족만 소개한다.",
+          "일본에서 오는 학생들은 이번 모임에 참가하지 않는다.",
+          "20일 당일까지는 신청할 수 없다.",
+          "모든 참가자는 긴 문장을 암기해야 한다."
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "参加する人は、20日までに私へ名前を知らせてください라고 했습니다. 이름과 좋아하는 음식을 소개하며 어려운 문장은 필요 없습니다.",
+          "en": "Suzuki asks participants to provide their names by the twentieth. They will introduce their names and favorite foods, without needing difficult sentences.",
+          "ja": "参加する人は20日までに鈴木さんへ名前を知らせます。難しい文を用意する必要はありません。"
+        },
+        "passage": "山田さんへ\n来週の日本語交流会ですが、今回は日本からの学生も来ます。名前と好きな食べ物を簡単に紹介する時間を作ります。難しい文を用意する必要はありません。参加する人は、20日までに私へ名前を知らせてください。\n鈴木"
+      },
+      {
+        "skill": "grammar",
+        "format": "condition",
+        "prompt": "빈칸에 들어갈 말은?",
+        "options": [
+          "出たことに",
+          "出ているだけ",
+          "出たなら",
+          "出るために",
+          "出たのに"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "버스가 이미 출발했을 경우 택시를 부르자는 조건입니다. 과거형+なら는 이미 일어났을 가능성이 있는 사실을 가정할 수 있습니다.",
+          "en": "出たなら conditionally assumes that the bus has already left. If so, they will call a taxi.",
+          "ja": "バスがもう出た場合という仮定なので、タ形に「なら」を付けます。"
+        },
+        "passage": "A：バスに乗り遅れたかもしれない。\nB：まだわからないよ。もしバスがもう □、タクシーを呼ぼう。"
+      },
+      {
+        "skill": "reading",
+        "format": "culture",
+        "prompt": "다음 일본의 계절 생활 안내에서 설명하는 물건은?",
+        "options": [
+          "こたつ",
+          "湯たんぽ（ゆたんぽ）",
+          "目覚まし時計（めざましどけい）",
+          "扇風機（せんぷうき）",
+          "風鈴（ふうりん）"
+        ],
+        "correctOption": 4,
+        "explanation": {
+          "ko": "창이나 현관에 달아 두고 바람이 불 때 소리를 내는 것은 풍경(風鈴)입니다. 전기를 쓰는 선풍기나 알람 시계와 구별됩니다.",
+          "en": "A wind chime, 風鈴, hangs by a window or doorway and sounds when the breeze moves its clapper. It needs no electricity.",
+          "ja": "風が吹くと音が鳴り、涼しさを感じさせる物は「風鈴」です。"
+        },
+        "passage": "夏には、窓や家の入口につるして使う小さな物があります。風が吹くと中の部分が動いて、涼しく感じられる音がします。電気を使わなくても音が鳴ります。"
+      },
+      {
+        "skill": "grammar",
+        "format": "aspect",
+        "prompt": "빈칸에 들어갈 표현으로 알맞은 것은?",
+        "options": [
+          "履くための",
+          "履きたい",
+          "履いている",
+          "履いた",
+          "履いてしまう"
+        ],
+        "correctOption": 2,
+        "explanation": {
+          "ko": "ちょっと待って라고 했으므로 지금 신발을 신고 있는 도중이라는 뜻입니다. 〜ているところ는 동작의 진행 단계가 바로 현재임을 강조합니다.",
+          "en": "The speaker asks the other person to wait and is in the process of putting on shoes. 〜ているところ indicates an ongoing action.",
+          "ja": "「ちょっと待って」と言っているため、今動作の途中であることを示す「履いているところ」が合います。"
+        },
+        "passage": "A：そろそろバスが来るよ。もう靴を履いた？\nB：今、靴を □ ところ。まだ片方しか履いていないから、ちょっと待って。"
+      },
+      {
+        "skill": "grammar",
+        "format": "giving_receiving",
+        "prompt": "빈칸에 들어갈 말로 알맞은 것은?",
+        "options": [
+          "くださいました",
+          "さしあげました",
+          "いただきました",
+          "おりました",
+          "もらいました"
+        ],
+        "correctOption": 0,
+        "explanation": {
+          "ko": "先生가 주어이고 화자가 도움을 받는 사람입니다. 존경의 〜てくださる가 맞으며, 〜ていただく라면 화자가 주어가 됩니다.",
+          "en": "The teacher is the subject and the speaker receives the help. 〜てくださる respectfully describes an action done for the speaker, unlike 〜ていただく with the receiver as subject.",
+          "ja": "先生が主語で私が恩恵を受けているので、尊敬の「送ってくださいました」が適切です。"
+        },
+        "passage": "私はきのう熱が出て学校へ行けませんでした。先生が今日の宿題をメールで送って □ ので、家でも勉強できました。"
+      }
+    ]
+  }
+]

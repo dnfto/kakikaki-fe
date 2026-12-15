@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -17,6 +18,7 @@ void main() {
     const account = '00000000-0000-0000-0000-000000000001';
     String? source;
     var role = 'free';
+    var offline = false;
     var subscriptionReads = 0;
     SharedPreferences.setMockInitialValues({});
     final supabase = await Supabase.initialize(
@@ -41,6 +43,7 @@ void main() {
           );
         }
         expect(request.url.path, '/rest/v1/subscriptions');
+        if (offline) throw const SocketException('offline');
         subscriptionReads++;
         final filters = request.url.queryParameters;
         expect(filters['user_id'], 'eq.$account');
@@ -50,7 +53,14 @@ void main() {
         expect(filters['end_date'], startsWith('gt.'));
         return http.Response(
           jsonEncode([
-            if (source != null) {'source': source}
+            if (source != null)
+              {
+                'source': source,
+                'end_date': DateTime.now()
+                    .toUtc()
+                    .add(const Duration(days: 2))
+                    .toIso8601String()
+              }
           ]),
           200,
           request: request,
@@ -79,6 +89,9 @@ void main() {
     expect(await hasFullMockExamAccess(), isFalse);
     source = 'paid';
     expect(await hasFullMockExamAccess(), isTrue);
+    offline = true;
+    expect(await hasFullMockExamAccess(), isTrue);
+    offline = false;
 
     source = null;
     role = 'admin';

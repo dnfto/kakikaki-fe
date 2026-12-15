@@ -3,6 +3,16 @@ import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 enum MockExamSkill { vocabulary, grammar, reading }
 
 class MockExam {
+  /// Revised content uses a disjoint identity range, so previous scores never
+  /// mark changed question sets as already completed.
+  static const revisedRoundOffset = 1000;
+
+  bool get isRevised => round > revisedRoundOffset;
+
+  /// Only full-length revised practice sets are shown as mock exams.
+  bool get isFullPractice =>
+      isRevised && questions.length >= (level == JLPTLevel.etc ? 30 : 25);
+
   const MockExam(
       {required this.level, required this.questions, this.round = 1});
 

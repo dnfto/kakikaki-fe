@@ -1,0 +1,237 @@
+{
+  "N5": {
+    "rounds": 4,
+    "questions": 100,
+    "skills": {
+      "vocabulary": 32,
+      "grammar": 36,
+      "reading": 32
+    },
+    "formats": {
+      "read": 8,
+      "write": 8,
+      "word": 16,
+      "particle": 12,
+      "form": 8,
+      "dialog": 8,
+      "order": 4,
+      "cloze": 4,
+      "passage": 12,
+      "notice": 8,
+      "message": 8,
+      "conversation": 4
+    },
+    "answer_positions": {
+      "2": 24,
+      "3": 24,
+      "4": 24,
+      "1": 28
+    },
+    "reading_passage_chars": {
+      "min": 30,
+      "median": 58,
+      "max": 69
+    }
+  },
+  "N4": {
+    "rounds": 4,
+    "questions": 100,
+    "skills": {
+      "vocabulary": 32,
+      "grammar": 36,
+      "reading": 32
+    },
+    "formats": {
+      "read": 8,
+      "write": 8,
+      "word": 16,
+      "particle": 8,
+      "form": 16,
+      "dialog": 4,
+      "order": 4,
+      "cloze": 4,
+      "passage": 12,
+      "notice": 8,
+      "message": 8,
+      "conversation": 4
+    },
+    "answer_positions": {
+      "1": 28,
+      "2": 24,
+      "4": 24,
+      "3": 24
+    },
+    "reading_passage_chars": {
+      "min": 61,
+      "median": 90,
+      "max": 126
+    }
+  },
+  "N3": {
+    "rounds": 4,
+    "questions": 100,
+    "skills": {
+      "vocabulary": 32,
+      "grammar": 36,
+      "reading": 32
+    },
+    "formats": {
+      "kanji_reading": 4,
+      "context": 12,
+      "paraphrase": 8,
+      "usage": 4,
+      "orthography": 4,
+      "cloze": 32,
+      "sentence_order": 4,
+      "notice": 9,
+      "cause": 5,
+      "inference": 3,
+      "detail": 7,
+      "instruction": 3,
+      "main_idea": 5
+    },
+    "answer_positions": {
+      "4": 24,
+      "3": 24,
+      "1": 28,
+      "2": 24
+    },
+    "reading_passage_chars": {
+      "min": 123,
+      "median": 146,
+      "max": 157
+    }
+  },
+  "N2": {
+    "rounds": 4,
+    "questions": 100,
+    "skills": {
+      "vocabulary": 32,
+      "grammar": 36,
+      "reading": 32
+    },
+    "formats": {
+      "kanji_reading": 4,
+      "context": 12,
+      "paraphrase": 8,
+      "usage": 4,
+      "orthography": 4,
+      "cloze": 28,
+      "sentence_order": 4,
+      "discourse": 4,
+      "notice": 8,
+      "cause": 2,
+      "main_idea": 8,
+      "comparison": 8,
+      "inference": 6
+    },
+    "answer_positions": {
+      "4": 24,
+      "3": 24,
+      "2": 24,
+      "1": 28
+    },
+    "reading_passage_chars": {
+      "min": 193,
+      "median": 232,
+      "max": 275
+    }
+  },
+  "N1": {
+    "rounds": 4,
+    "questions": 100,
+    "skills": {
+      "vocabulary": 32,
+      "grammar": 36,
+      "reading": 32
+    },
+    "formats": {
+      "kanji_reading": 5,
+      "context": 8,
+      "paraphrase": 5,
+      "usage": 3,
+      "cloze": 14,
+      "sentence_order": 3,
+      "discourse": 5,
+      "inference": 6,
+      "main_idea": 4,
+      "integrated": 2,
+      "comparison": 4,
+      "notice": 4,
+      "contextual_vocabulary": 5,
+      "word_usage": 1,
+      "grammar_cloze": 7,
+      "information_search": 2,
+      "reading_comprehension": 6,
+      "contextual": 4,
+      "collocation": 1,
+      "form": 5,
+      "arrangement": 2,
+      "detail": 2,
+      "argument": 2
+    },
+    "answer_positions": {
+      "3": 24,
+      "4": 24,
+      "1": 28,
+      "2": 24
+    },
+    "reading_passage_chars": {
+      "min": 212,
+      "median": 363,
+      "max": 484
+    }
+  },
+  "CSAT_JAPANESE": {
+    "rounds": 4,
+    "questions": 120,
+    "skills": {
+      "vocabulary": 28,
+      "reading": 44,
+      "grammar": 48
+    },
+    "formats": {
+      "kana": 4,
+      "orthography": 4,
+      "mora": 4,
+      "collocation": 4,
+      "contextual": 4,
+      "synonym": 4,
+      "counter": 4,
+      "culture": 12,
+      "dialogue": 13,
+      "particle": 4,
+      "notice": 4,
+      "timetable": 3,
+      "message": 4,
+      "word_order": 2,
+      "comparison": 4,
+      "form": 4,
+      "survey": 4,
+      "inference": 4,
+      "error_detection": 4,
+      "poster": 4,
+      "conjugation": 4,
+      "email": 4,
+      "condition": 4,
+      "aspect": 4,
+      "giving_receiving": 4,
+      "schedule": 1,
+      "dialogue_combination": 1,
+      "paired_blank": 2,
+      "dialogue_order": 2
+    },
+    "answer_positions": {
+      "4": 24,
+      "5": 24,
+      "3": 24,
+      "1": 24,
+      "2": 24
+    },
+    "reading_passage_chars": {
+      "min": 62,
+      "median": 90,
+      "max": 166
+    }
+  }
+}

@@ -6,6 +6,7 @@ import 'package:kakikaki/app/widget/widget.dart';
 import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/features/mock_exam/data/mock_exam_history_store.dart';
+import 'package:kakikaki/features/mock_exam/presentation/mock_exam_round_label.dart';
 
 enum _AttemptScope {
   all,
@@ -111,26 +112,11 @@ class _MockExamHistoryPageState extends State<MockExamHistoryPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceEvenly,
-                  runSpacing: 8,
-                  children: [
-                    for (final choice in JLPTLevel.values.reversed)
-                      if (choice != JLPTLevel.etc)
-                        _examFilterChip(context, choice),
-                  ],
-                ),
-                Align(
-                  child: _examFilterChip(context, JLPTLevel.etc),
-                ),
+                _buildFilters(context),
                 const SizedBox(height: 12),
                 _ScoreTrend(
                   attempts: selected,
                   percentage: percentage,
-                  scope: _scope,
-                  onScopeChanged: (scope) => setState(
-                    () => _scope = scope == _AttemptScope.all ? null : scope,
-                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(l10n.mock_exam_history_attempts,
@@ -165,7 +151,7 @@ class _MockExamHistoryPageState extends State<MockExamHistoryPage> {
                       child: ListTile(
                         title: Text(
                           '${_examLabel(context, attempt.level)} · '
-                          '${l10n.mock_exam_round(attempt.round)}',
+                          '${mockExamRoundLabel(context, attempt.round)}',
                         ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,23 +176,68 @@ class _MockExamHistoryPageState extends State<MockExamHistoryPage> {
     );
   }
 
-  Widget _examFilterChip(BuildContext context, JLPTLevel choice) {
+  Widget _buildFilters(BuildContext context) {
+    final l10n = context.l10n;
     final palette = context.palette;
-    final selected = choice == _level;
-    return ChoiceChip(
-      label: Text(_examLabel(context, choice)),
-      selected: selected,
-      labelStyle: selected
-          ? TextStyle(color: palette.primary, fontWeight: FontWeight.bold)
-          : null,
-      selectedColor: palette.secondaryContainer,
-      backgroundColor: palette.surface,
-      side: BorderSide(
-        color: selected ? palette.primary : palette.outlineVariant,
+    final exam = _HistoryFilter<({JLPTLevel? level})>(
+      key: const ValueKey('history-exam-filter'),
+      label: l10n.mock_exam_history_exam_type,
+      selected: (level: _level),
+      isFiltered: _level != null,
+      options: [
+        (level: null),
+        for (final level in JLPTLevel.values.reversed)
+          if (level != JLPTLevel.etc) (level: level),
+        (level: JLPTLevel.etc),
+      ],
+      optionLabel: (option) => option.level == null
+          ? l10n.mock_exam_history_all_exams
+          : _examLabel(context, option.level!),
+      onSelected: (option) => setState(() => _level = option.level),
+    );
+    final scope = _HistoryFilter<_AttemptScope>(
+      key: const ValueKey('history-scope-filter'),
+      label: l10n.mock_exam_history_scope,
+      selected: _scope ?? _AttemptScope.all,
+      isFiltered: _scope != null,
+      options: _AttemptScope.values,
+      optionLabel: (option) => option.label(context),
+      onSelected: (scope) => setState(
+        () => _scope = scope == _AttemptScope.all ? null : scope,
       ),
-      showCheckmark: false,
-      onSelected: (selected) =>
-          setState(() => _level = selected ? choice : null),
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stack = constraints.maxWidth <
+              MediaQuery.textScalerOf(context).scale(260);
+          return stack
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    exam,
+                    Divider(
+                      height: 1,
+                      color: palette.surfaceContainerHighest,
+                    ),
+                    scope,
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: exam),
+                    SizedBox(
+                      width: 1,
+                      height: 36,
+                      child: ColoredBox(color: palette.surfaceContainerHighest),
+                    ),
+                    Expanded(child: scope),
+                  ],
+                );
+        },
+      ),
     );
   }
 
@@ -216,20 +247,104 @@ class _MockExamHistoryPageState extends State<MockExamHistoryPage> {
           : level.nameString;
 }
 
+/// Two compact menu fields keep all filter state visible without wrapping
+/// seven exam chips around the chart. Selecting "all" resets just that field.
+class _HistoryFilter<T> extends StatelessWidget {
+  const _HistoryFilter({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.isFiltered,
+    required this.options,
+    required this.optionLabel,
+    required this.onSelected,
+  });
+
+  final String label;
+  final T selected;
+  final bool isFiltered;
+  final List<T> options;
+  final String Function(T) optionLabel;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final valueColor = isFiltered ? palette.primary : palette.onSurface;
+    return PopupMenuButton<T>(
+      initialValue: selected,
+      tooltip: label,
+      position: PopupMenuPosition.under,
+      color: palette.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      onSelected: onSelected,
+      itemBuilder: (context) => [
+        for (final option in options)
+          PopupMenuItem(
+            value: option,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    optionLabel(option),
+                    style: context.h7_600Style.copyWith(
+                      color: option == selected
+                          ? palette.primary
+                          : palette.onSurface,
+                    ),
+                  ),
+                ),
+                if (option == selected) ...[
+                  const SizedBox(width: 8),
+                  Icon(Icons.check, color: palette.primary, size: 18),
+                ],
+              ],
+            ),
+          ),
+      ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 60),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        style: context.h8_400Style.copyWith(
+                          color: palette.onSurfaceVariant,
+                        )),
+                    const SizedBox(height: 4),
+                    Text(
+                      optionLabel(selected),
+                      style: context.h7_600Style.copyWith(color: valueColor),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.keyboard_arrow_down, size: 18, color: valueColor),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 double _accuracy(MockExamAttempt attempt) => attempt.correct / attempt.answered;
 
 class _ScoreTrend extends StatelessWidget {
   const _ScoreTrend({
     required this.attempts,
     required this.percentage,
-    required this.scope,
-    required this.onScopeChanged,
   });
 
   final List<MockExamAttempt> attempts;
   final NumberFormat percentage;
-  final _AttemptScope? scope;
-  final ValueChanged<_AttemptScope> onScopeChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +359,6 @@ class _ScoreTrend extends StatelessWidget {
         : null;
     final integers = NumberFormat.decimalPattern(l10n.localeName);
     final axisStyle = context.h8_400Style.copyWith(color: palette.onSurface);
-    final scopeColor = scope == null ? palette.onSurface : palette.primary;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -253,33 +367,7 @@ class _ScoreTrend extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(l10n.mock_exam_history_trend,
-                      style: context.h5_700Style),
-                ),
-                PopupMenuButton<_AttemptScope>(
-                  initialValue: scope,
-                  onSelected: onScopeChanged,
-                  position: PopupMenuPosition.under,
-                  itemBuilder: (context) => [
-                    for (final option in _AttemptScope.values)
-                      PopupMenuItem(
-                          value: option, child: Text(option.label(context))),
-                  ],
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text((scope ?? _AttemptScope.all).label(context),
-                          style:
-                              context.h8_600Style.copyWith(color: scopeColor)),
-                      Icon(Icons.expand_more, size: 18, color: scopeColor),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            Text(l10n.mock_exam_history_trend, style: context.h5_700Style),
             if (values.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(percentage.format(values.last), style: context.h3_700Style),

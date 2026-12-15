@@ -1,0 +1,46 @@
+{
+  "dictionary-v4.json": {
+    "sha256": "d8027860c97b70acfbf15de0f00c5ecc768969501804bc2c0a7b6ba6432134ca",
+    "bytes": 17901920
+  },
+  "mock-exams-v1.json": {
+    "sha256": "3bc750dbaf72214589ded0884bc90e98d5639d139feb0a331a464622fbca8159",
+    "bytes": 17864011
+  },
+  "grammar-catalog.json": {
+    "sha256": "01be92867403d5f848112b48bfb1333ca2a610ddfb13c76e958cf8b09213ce09",
+    "bytes": 563933
+  },
+  "jp-ko-v4.sqlite": {
+    "sha256": "93c7d1f0562e911dfcd11f0c75e04ffbecabe4f2c5635bf99e2cf6befb53b357",
+    "bytes": 23953408
+  },
+  "mock-exams-v2.json": {
+    "sha256": "eeb49b6aa8cd7bba755bdf26fae44bdfbb680f7ecec7da818329b8509409c049",
+    "bytes": 532085
+  },
+  "mock-exams-v2-n1.json": {
+    "sha256": "a56254b8b2c1873c04a2a0909a31fd40bce3c31cf0b11916fbdbe3abccfab94d",
+    "bytes": 132224
+  },
+  "mock-exams-v2-n2.json": {
+    "sha256": "9d1adaf2b9a8c0a81d43ea52064ca772704151125e9d7c81e6f3af99f0d18721",
+    "bytes": 89377
+  },
+  "mock-exams-v2-n3.json": {
+    "sha256": "2269bdc7b893092aab6a8cba78302d4c6d3c0d17e50b7fab44636641ba31b8a0",
+    "bytes": 75611
+  },
+  "mock-exams-v2-n4.json": {
+    "sha256": "5225dd666926c38f5ba869c683b6adab326b2eb63eab1dba96b64448ae527beb",
+    "bytes": 70051
+  },
+  "mock-exams-v2-n5.json": {
+    "sha256": "5e288beaca12f087bb99801da88c259b6c244fbef4b074a066a50be3dc594bba",
+    "bytes": 57199
+  },
+  "mock-exams-v2-csat.json": {
+    "sha256": "159d208c2968920521f4cb9c7f204a816d464585683a6e4cc0e3931696072301",
+    "bytes": 109115
+  }
+}
