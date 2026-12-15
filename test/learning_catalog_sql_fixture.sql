@@ -1,0 +1,26 @@
+-- Isolated schema fixture only; never run against an existing app database.
+create role authenticated;
+create role anon;
+create role service_role;
+create schema auth;
+create schema storage;
+create function auth.uid() returns uuid language sql stable as $$select null::uuid$$;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint);
+create table storage.objects(bucket_id text,name text);
+alter table storage.objects enable row level security;
+insert into storage.buckets values('dictionary-packs','dictionary-packs',false,16777216);
+create policy japanese_korean_dictionary_pack_download on storage.objects for select to authenticated using (true);
+create type public.jlpt_level as enum ('N1','N2','N3','N4','N5','ETC');
+create type public.pos_type as enum ('noun','verb','adjective','adverb','pronoun','particle','expression','etc');
+create table public.dictionary_lookup_entries(word text,reading text,pos text,entry jsonb,primary key(word,reading,pos));
+create table public.vocabulary(id bigint generated always as identity primary key,word text unique,reading text,pos public.pos_type[],ruby text,meanings jsonb,examples jsonb,level public.jlpt_level[]);
+create table public.grammar(id bigint generated always as identity primary key,title text unique,reading text,ruby text,level public.jlpt_level,meaning jsonb,connection text,examples jsonb);
+create table public.study_items(user_id uuid,type text,word text,reading text,pos public.pos_type,meaning_translated text,example_jp text,example_translated text,jlpt public.jlpt_level,step integer,dictionary_entry jsonb,primary key(user_id,type,word));
+create table public.user_recommendations(id bigint generated always as identity primary key,user_id uuid,diary_id uuid,item_type text,word_id bigint,grammar_id bigint,is_bookmarked boolean,created_at timestamptz default now());
+create function public.dictionary_vocabulary_pos(text) returns public.pos_type language sql as $$select 'noun'::public.pos_type$$;
+create function public.dictionary_saved_choice(uuid,text,text,text) returns boolean language sql as $$select false$$;
+create function public.has_premium_diary_access(uuid) returns boolean language sql as $$select true$$;
+create function public.remove_vocabulary_bookmarks(bigint[],bigint[]) returns void language sql as $$select$$;
+create function public.offline_diary_recommendation_rank(text[]) returns integer language sql as $$select 1$$;
+create function public.use_graded_offline_diary_catalog_word(public.dictionary_lookup_entries) returns bigint language sql as $$select null::bigint$$;
+create function public.dictionary_search_key(text) returns text language sql immutable as $$select lower(btrim($1))$$;

@@ -1,5 +1,11 @@
 # Japanese–Korean pilot dictionary
 
+For the current expanded v4 pack, public-source exam bank, server configuration and reconstruction instructions, see [the learning catalog release](../learning/README.md).
+
+## Reviewed example overlay (December 2026)
+
+The bundled `assets/data/dictionary_examples.json` adds 43 directly linked Japanese–Korean Tatoeba sentence pairs for 15 exact noun identities. Sentence IDs, authors, and CC BY 2.0 FR attribution are retained. The app can display this overlay with older installed SQLite packs. The matching migration `20261210090000_dictionary_examples.sql` adds the pairs to the server catalog without replacing the existing meanings or levels. Recommendation enrichment uses these pairs without another AI call. Regenerate from the official Tatoeba `jpn-kor_links.tsv.bz2`, `jpn_sentences_detailed.tsv.bz2` and `kor_sentences_detailed.tsv.bz2` exports using `tool/build_dictionary_examples.py --links ... --jpn ... --kor ...`. The selection is reviewed, not a substring-only automatic join.
+
 The pilot contains fourteen everyday terms reviewed for spelling, reading, part of speech, and contextual agreement between Japanese and Korean examples. The lookup table and SQLite pack keep the source records independent of the app's vocabulary and bookmark IDs.
 
 | Source | Data | License |

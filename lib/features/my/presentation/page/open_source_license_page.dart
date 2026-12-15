@@ -58,8 +58,32 @@ class OpenSourceLicensePage extends StatelessWidget {
               _buildLicenseCard(
                 context,
                 title: 'OpenJLPT',
-                description: 'CC BY-SA 4.0\nJLPT levels: Jonathan Waller · CC BY',
+                description:
+                    'CC BY-SA 4.0\nJLPT levels: Jonathan Waller · CC BY',
                 websiteUrl: 'https://github.com/evanclan/OpenJLPT',
+              ),
+              const SizedBox(height: 8),
+              _buildLicenseCard(context,
+                  title: '국립국어원 한국어기초사전',
+                  description:
+                      'CC BY-SA 2.0 KR · Japanese equivalents and Korean definitions',
+                  websiteUrl: 'https://krdict.korean.go.kr/'),
+              const SizedBox(height: 24),
+              _buildSectionTitle(
+                  context, context.l10n.mock_exam_reference_title),
+              const SizedBox(height: 12),
+              _buildLicenseCard(
+                context,
+                title: 'JLPT · Japan Foundation / JEES',
+                description: context.l10n.mock_exam_jlpt_reference,
+                websiteUrl: 'https://www.jlpt.jp/e/guideline/testsections.html',
+              ),
+              const SizedBox(height: 8),
+              _buildLicenseCard(
+                context,
+                title: 'KICE · 대학수학능력시험',
+                description: context.l10n.mock_exam_csat_reference,
+                websiteUrl: 'https://www.suneung.re.kr/',
               ),
               const SizedBox(height: 32),
               _buildSectionTitle(
