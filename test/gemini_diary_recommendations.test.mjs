@@ -39,6 +39,22 @@ function fakeDatabase(tables, concurrentlyInserted = {}) {
 const word = (word, reading, pos) => ({ type: 'word', word, reading, pos });
 const grammar = word => ({ type: 'grammar', word, reading: '', pos: 'etc' });
 
+test('public Korean dictionary and multiple examples bypass generation', async () => {
+  const db = fakeDatabase({vocabulary: [], grammar: [], dictionary_lookup_entries: [{word:'経営者',reading:'けいえいしゃ',pos:'noun',entry:{
+    krdict:[{id:'1',sense:'1',ko:'경영자',definition:'기업을 운영하는 사람'}],jlpt:'N2',english:['manager'],
+    tatoeba_examples:[{ja:{id:1,text:'経営者です。'},en:{text:'I am a manager.'}},{ja:{id:2,text:'経営者に会った。'},ko:{id:3,text:'경영자를 만났다.'}}]
+  }}]});
+  await resolveRecommendations(db,[word('経営者','けいえいしゃ','noun')],()=>assert.fail('dictionary hit'));
+  const row = db.calls.find(c=>c[0]==='insert')[2][0];
+  assert.equal(row.meanings.ko,'경영자'); assert.deepEqual(row.level,['N2']); assert.equal(row.examples.length,2);
+});
+
+test('a unique spelling and part of speech can supply a missing reading without AI', async () => {
+  const db = fakeDatabase({vocabulary:[],grammar:[],dictionary_lookup_entries:[{word:'経営者',reading:'けいえいしゃ',pos:'noun',entry:{krdict:[{ko:'경영자'}]}}]});
+  await resolveRecommendations(db,[word('経営者','','noun')],()=>assert.fail('unambiguous dictionary hit'));
+  assert.equal(db.calls.find(c=>c[0]==='insert')[2][0].reading,'けいえいしゃ');
+});
+
 test('matches saved words and canonical grammar titles without enrichment or writes', async () => {
   const db = fakeDatabase({
     vocabulary: [{ id: 12, word: '会う', meanings: { ko: '만나다' } }],
@@ -131,4 +147,55 @@ test('allows no recommendations without padding the list', async () => {
     assert.fail('An empty diary result does not need filler');
   }), { wordIds: [], grammarIds: [] });
   assert.deepEqual(db.calls, []);
+});
+
+test('known library items use a single body-only RPC and skip generation', async () => {
+  const calls = [];
+  const db = {
+    async rpc(name, params) {
+      calls.push([name, params]);
+      return { data: { vocabulary: [{id:1,word:'雨'}], grammar:[{id:2,title:'〜そう'}], curated:[] } };
+    },
+  };
+  const result = await resolveRecommendations(db, [
+    word('雨','あめ','noun'), {type:'grammar',word:'〜そう',reading:'そう',pos:'etc'},
+  ], () => assert.fail('unneeded generation'));
+  assert.deepEqual(result,{wordIds:[1],grammarIds:[2]});
+  assert.deepEqual(calls,[['diary_library_lookup',{p_words:['雨'],p_titles:['〜そう']}]]);
+});
+
+import { localizedRecommendations } from '../supabase/functions/gemini-agent/diary-recommendations.ts';
+
+test('diary recommendations use the requested language for dictionary and grammar rows', async () => {
+  const db = fakeDatabase({
+    vocabulary: [{id:7,meanings:{ko:'가다',en:'go',_sources:{}},examples:[{jp:'行く。',ko:'간다.',en:'I go.'}]}],
+    grammar:[
+      {id:8,meaning:{en:'because'},examples:[{jp:'だから',en:'therefore'}]},
+      {id:9,meaning:{ko:'하지만',ja:'しかし'},examples:[{jp:'でも',en:'but'}]},
+      {id:10,meaning:{ko:'그리고'},examples:[]},
+    ]
+  });
+  const ids={wordIds:[7],grammarIds:[8,9,10]};
+  assert.deepEqual(await localizedRecommendations(db,ids,'ko'),{wordIds:[7],grammarIds:[10]});
+  assert.deepEqual(await localizedRecommendations(db,ids,'en'),{wordIds:[7],grammarIds:[8]});
+  assert.deepEqual(await localizedRecommendations(db,ids,'ja'),{wordIds:[],grammarIds:[9]});
+  assert.ok(db.calls.every(call=>call[0]==='lookup'));
+});
+
+test('a library outage does not trigger generation or fail the correction', async () => {
+  const db = {rpc: async () => ({data:null,error:new Error('Unavailable')})};
+  assert.deepEqual(await resolveRecommendations(db,[word('雨','あめ','noun')],async()=>assert.fail('generation')),
+    {wordIds:[],grammarIds:[]});
+});
+
+test('rejected generated grammar insert preserves existing localized recommendations', async () => {
+  const db = fakeDatabase({vocabulary:[{id:28,word:'雨',meanings:{ko:'비'}}]});
+  const from = db.from.bind(db);
+  db.from = table => table === 'grammar'
+    ? {...from(table), upsert(){throw Error('Insert failed');}}
+    : from(table);
+  const ids = await resolveRecommendations(db,[word('雨','あめ','noun'),grammar('〜なのに')],async()=>[
+    {index:0,meaning:{ko:'인데도'},example_jp:'雨なのに。',example_ko:'비가 오는데도.'}
+  ]);
+  assert.deepEqual(await localizedRecommendations(db,ids,'ko'),{wordIds:[28],grammarIds:[]});
 });
