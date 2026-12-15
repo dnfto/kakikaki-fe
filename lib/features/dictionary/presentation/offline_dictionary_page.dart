@@ -19,6 +19,8 @@ import 'package:kakikaki/features/dictionary/data/dictionary_lookup.dart';
 import 'package:kakikaki/features/dictionary/data/hidden_dictionary_words.dart';
 import 'package:kakikaki/features/dictionary/data/offline_dictionary.dart';
 import 'package:kakikaki/features/dictionary/presentation/dictionary_failure_message.dart';
+import 'package:kakikaki/features/dictionary/presentation/dictionary_examples.dart';
+import 'package:kakikaki/features/dictionary/presentation/dictionary_detail_page.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_entry.dart';
 import 'package:kakikaki/features/vocabulary/presentation/bloc/list/vocabulary_list_bloc.dart';
 import 'package:kakikaki/features/vocabulary/presentation/widget/vocabulary_list_item_card.dart';
@@ -49,6 +51,7 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
   final _bookmarks = <DictionaryBookmarkKey, bool>{};
   final _pendingBookmarks = <DictionaryBookmarkKey>{};
   String _query = '';
+  Future<List<Map<String, dynamic>>>? _semanticResults;
 
   @override
   void dispose() {
@@ -58,7 +61,11 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
 
   void _findEntries(String query) {
     final term = query.trim();
-    if (_query != term) setState(() => _query = term);
+    if (_query != term)
+      setState(() {
+        _query = term;
+        _semanticResults = null;
+      });
   }
 
   void _selectLevel(JLPTLevel? level, {bool hidden = false}) {
@@ -66,6 +73,7 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
     setState(() {
       _level = level;
       _query = '';
+      _semanticResults = null;
       _showingHidden = hidden;
     });
   }
@@ -196,35 +204,42 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
     final item = VocabularyEntry.fromDictionaryJson(entry);
     final changeVisibility =
         _savingVisibility ? null : () => _setVisibility(entry, !hidden);
-    return VocabularyListItemCard(
-      key: ValueKey(key),
-      item: item,
-      showLevel: item.level != JLPTLevel.etc,
-      isSelected: false,
-      isSelectionMode: false,
-      isBookmarked: _bookmarks[key] ?? false,
-      onTap: !hidden && widget.onWordSelected != null
-          ? () => widget.onWordSelected!(item.word)
-          : null,
-      showBookmarkAction: !hidden,
-      showKanjiPopup: widget.onWordSelected == null,
-      headerAction: IconButton(
-        tooltip: hidden
-            ? context.l10n.dictionary_show_word
-            : context.l10n.dictionary_hide_word,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 40, minHeight: 32),
-        visualDensity: VisualDensity.compact,
-        color: context.palette.primary,
-        iconSize: 20,
-        icon: Icon(
-            hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-        onPressed: changeVisibility,
-      ),
-      onBookmarkTapped: hidden || _pendingBookmarks.contains(key)
-          ? null
-          : () => _toggleBookmark(key),
-    );
+    return Column(
+        key: ValueKey(key),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          VocabularyListItemCard(
+            item: item,
+            showLevel: item.level != JLPTLevel.etc,
+            isSelected: false,
+            isSelectionMode: false,
+            isBookmarked: _bookmarks[key] ?? false,
+            onTap: !hidden && widget.onWordSelected != null
+                ? () => widget.onWordSelected!(item.word)
+                : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => DictionaryDetailPage(entry: entry))),
+            showBookmarkAction: !hidden,
+            showKanjiPopup: false,
+            headerAction: IconButton(
+              tooltip: hidden
+                  ? context.l10n.dictionary_show_word
+                  : context.l10n.dictionary_hide_word,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 32),
+              visualDensity: VisualDensity.compact,
+              color: context.palette.primary,
+              iconSize: 20,
+              icon: Icon(hidden
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined),
+              onPressed: changeVisibility,
+            ),
+            onBookmarkTapped: hidden || _pendingBookmarks.contains(key)
+                ? null
+                : () => _toggleBookmark(key),
+          ),
+          if (widget.onWordSelected != null) DictionaryExamples(entry: entry)
+        ]);
   }
 
   @override
@@ -320,7 +335,16 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
           }
           if (_showingHidden) return _buildHiddenWords();
           final level = _level;
-          return level == null ? _buildShelf() : _browse(level, version);
+          return level == null && version < OfflineDictionary.version
+              ? Column(children: [
+                  Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: _downloadControls()),
+                  Expanded(child: _buildShelf())
+                ])
+              : level == null
+                  ? _buildShelf()
+                  : _browse(level, version);
         },
       );
 
@@ -430,16 +454,67 @@ class _OfflineDictionaryPageState extends State<OfflineDictionaryPage> {
           onChanged: _findEntries,
         ),
       ),
+      if (query.length >= 2 && widget.onWordSelected == null)
+        Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(children: [
+              Expanded(
+                  child: TextButton.icon(
+                      icon: const Icon(Icons.travel_explore),
+                      label: Text(context.l10n.dictionary_semantic_search),
+                      onPressed: _semanticResults != null
+                          ? null
+                          : () {
+                              setState(() {
+                                _semanticResults = _dictionary
+                                    .semanticSearch(query, level)
+                                    .then((rows) {
+                                  if (mounted &&
+                                      _query == query &&
+                                      _level == level)
+                                    unawaited(_loadBookmarkStates(rows));
+                                  return rows;
+                                });
+                              });
+                            })),
+              if (_semanticResults != null)
+                TextButton(
+                    onPressed: () => setState(() => _semanticResults = null),
+                    child: Text(context.l10n.dictionary_keyword_search)),
+            ])),
       Expanded(
-        child: _DictionaryEntries(
-          key: ValueKey((query, level, version)),
-          load: (offset) => _search(query, level, offset),
-          hiddenKeys: _hiddenWords.keys.toSet(),
-          buildCard: _buildCard,
-          emptyMessage: query.isEmpty
-              ? context.l10n.dictionary_level_empty
-              : context.l10n.vocabulary_search_empty,
-        ),
+        child: _semanticResults != null
+            ? FutureBuilder<List<Map<String, dynamic>>>(
+                future: _semanticResults,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done)
+                    return const Center(child: CircularProgressIndicator());
+                  if (snapshot.hasError)
+                    return Center(
+                        child:
+                            Text(context.l10n.dictionary_semantic_unavailable));
+                  final rows = (snapshot.data ?? [])
+                      .where((entry) =>
+                          !_hiddenWords.containsKey(_entryKey(entry)))
+                      .toList();
+                  if (rows.isEmpty)
+                    return Center(
+                        child: Text(context.l10n.vocabulary_search_empty));
+                  return ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: rows.length,
+                      itemBuilder: (context, i) =>
+                          _buildCard(context, rows[i]));
+                })
+            : _DictionaryEntries(
+                key: ValueKey((query, level, version)),
+                load: (offset) => _search(query, level, offset),
+                hiddenKeys: _hiddenWords.keys.toSet(),
+                buildCard: _buildCard,
+                emptyMessage: query.isEmpty
+                    ? context.l10n.dictionary_level_empty
+                    : context.l10n.vocabulary_search_empty,
+              ),
       ),
     ]);
   }

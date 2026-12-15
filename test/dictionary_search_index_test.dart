@@ -16,6 +16,21 @@ Iterable<String> words(List<Map<String, dynamic>> matches) =>
     matches.map((match) => match['jmdict']['word'] as String);
 
 void main() {
+  test('finds public Korean equivalents and English terms without a wiki gloss',
+      () {
+    final index = DictionarySearchIndex([
+      jsonEncode({
+        'jmdict': {'word': '経営者', 'reading': 'けいえいしゃ', 'pos': 'noun'},
+        'krdict': [
+          {'ko': '경영자', 'definition': '기업을 경영하는 사람'}
+        ],
+        'english': ['manager']
+      })
+    ]);
+    for (final query in ['경영자', 'manager', 'ケイエイシャ', '기업을 경영하는']) {
+      expect(words(index.search(query, offset: 0, limit: 1)), ['経営者']);
+    }
+  });
   final index = DictionarySearchIndex([
     entry('子猫', 'こねこ', '아기 고양이'),
     entry('猫', 'ねこ', '고양이.', level: 'N5'),

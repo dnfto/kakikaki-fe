@@ -19,7 +19,8 @@ class HiddenDictionaryWords {
         if (entry is! Map<String, dynamic>) continue;
         final headword = entry['jmdict'];
         if (headword is! Map<String, dynamic> ||
-            entry['wiktionary'] is! Map<String, dynamic> ||
+            (entry['wiktionary'] is! Map<String, dynamic> &&
+                entry['krdict'] is! List) ||
             headword['word'] is! String ||
             headword['reading'] is! String ||
             headword['pos'] is! String) {
@@ -47,7 +48,9 @@ class HiddenDictionaryWords {
               'reading': item.key.reading,
               'pos': item.key.pos,
             },
-            'wiktionary': {'gloss': item.value['wiktionary']?['gloss']},
+            if (item.value['wiktionary'] != null)
+              'wiktionary': item.value['wiktionary'],
+            if (item.value['krdict'] != null) 'krdict': item.value['krdict'],
             if (item.value['jlpt'] case final String level) 'jlpt': level,
           }),
       ],

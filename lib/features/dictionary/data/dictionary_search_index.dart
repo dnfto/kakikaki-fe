@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:kakikaki/core/domain/model/jlpt_level.dart';
+import 'package:kakikaki/features/dictionary/data/dictionary_content.dart';
 
 /// Matches the folding and ranking in the server search_dictionary RPC.
 class DictionarySearchIndex {
@@ -23,6 +24,7 @@ class DictionarySearchIndex {
     final exact = <_SearchEntry>[];
     final prefixes = <_SearchEntry>[];
     final substrings = <_SearchEntry>[];
+    final definitions = <_SearchEntry>[];
     for (final entry in _entries) {
       if (level != null && entry.level != level) continue;
       if (term.isEmpty || entry.keys.contains(term)) {
@@ -31,9 +33,11 @@ class DictionarySearchIndex {
         prefixes.add(entry);
       } else if (entry.keys.any((key) => key.contains(term))) {
         substrings.add(entry);
+      } else if (entry.definitions.any((key) => key.contains(term))) {
+        definitions.add(entry);
       }
     }
-    return [...exact, ...prefixes, ...substrings]
+    return [...exact, ...prefixes, ...substrings, ...definitions]
         .skip(offset)
         .take(limit)
         .map((entry) => entry.toJson())
@@ -45,7 +49,6 @@ class _SearchEntry {
   _SearchEntry(this.json, Map<String, String> legacyLevels) {
     final entry = _decode(json);
     final jmdict = entry['jmdict'] as Map<String, dynamic>;
-    final wiktionary = entry['wiktionary'] as Map<String, dynamic>;
     final identity = [
       jmdict['id'],
       jmdict['word'],
@@ -57,13 +60,24 @@ class _SearchEntry {
     keys = [
       _searchKey(jmdict['word'] as String),
       _searchKey(jmdict['reading'] as String),
-      _searchKey(wiktionary['gloss'] as String),
+      _searchKey(dictionaryMeaning(entry)),
+      for (final term in (entry['krdict'] as List? ?? const []))
+        if (term is Map && term['ko'] is String)
+          _searchKey(term['ko'] as String),
+      for (final term in (entry['english'] as List? ?? const []))
+        if (term is String) _searchKey(term),
+    ];
+    definitions = [
+      for (final term in (entry['krdict'] as List? ?? const []))
+        if (term is Map && term['definition'] is String)
+          _searchKey(term['definition'] as String)
     ];
   }
 
   final String json;
   late final JLPTLevel level;
   late final List<String> keys;
+  late final List<String> definitions;
 
   Map<String, dynamic> toJson() {
     final entry = _decode(json);

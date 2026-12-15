@@ -30,6 +30,20 @@ class DictionaryLookup {
           {required JLPTLevel level, required int offset}) =>
       offline.search(query, level: level, offset: offset);
 
+  Future<List<Map<String, dynamic>>> semanticSearch(
+      String query, JLPTLevel level) async {
+    final client = _memberClient();
+    final response = await client.functions.invoke('dictionary-semantic',
+        body: {
+          'query': query,
+          'level': level.nameString
+        }).timeout(const Duration(seconds: 20));
+    if (response.data is! Map || response.data['entries'] is! List) {
+      throw DictionaryFailure.serverUnavailable;
+    }
+    return (response.data['entries'] as List).cast<Map<String, dynamic>>();
+  }
+
   /// Lists installed entries for the diary picker across all JLPT levels.
   /// The cursor advances over the raw dictionary rows, including filtered rows.
   Future<({List<Map<String, dynamic>> entries, int? nextOffset})>

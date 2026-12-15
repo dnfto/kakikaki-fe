@@ -12,7 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('a signed-in member can download published v3 and bookmark exact keys',
+  test('a signed-in member can download published v4 and bookmark exact keys',
       () async {
     SharedPreferences.setMockInitialValues({});
     var packStatus = 'not_published';
@@ -21,10 +21,10 @@ void main() {
     final client = MockClient((request) async {
       expect(request.headers['authorization'], 'Bearer test-session');
       if (request.url.path == '/rest/v1/rpc/dictionary_pack_status') {
-        expect(jsonDecode(request.body), {'p_version': 3});
+        expect(jsonDecode(request.body), {'p_version': 4});
       }
       if (request.url.path ==
-          '/storage/v1/object/dictionary-packs/jp-ko-v3.sqlite') {
+          '/storage/v1/object/dictionary-packs/jp-ko-v4.sqlite') {
         expect(request.method, 'GET');
         return http.Response('', 200);
       }

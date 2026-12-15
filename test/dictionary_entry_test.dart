@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kakikaki/features/dictionary/presentation/dictionary_entry.dart';
+import 'package:kakikaki/features/dictionary/presentation/dictionary_examples.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_entry.dart';
 import 'package:kakikaki/features/vocabulary/presentation/widget/vocabulary_list_item_card.dart';
 import 'package:kakikaki/l10n/app_localizations.dart';
@@ -11,8 +12,33 @@ const _entry = <String, dynamic>{
 };
 
 void main() {
-  testWidgets('shows an entry and its sources without a Tatoeba example',
+  testWidgets('shows one example and toggles the remaining reviewed examples',
       (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: Locale('ko'),
+      home: Scaffold(
+          body: SingleChildScrollView(
+              child: DictionaryExamples(entry: {
+        'jmdict': {'word': '公園', 'reading': 'こうえん', 'pos': 'noun'},
+      }))),
+    ));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('家の前は公園です。'), findsOneWidget);
+    expect(find.textContaining('Tatoeba'), findsNothing);
+    expect(find.text('夜に公園を散歩したらダメだよ！'), findsNothing);
+    await tester.tap(find.text('다른 예문들 (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('夜に公園を散歩したらダメだよ！'), findsOneWidget);
+    await tester.tap(find.text('다른 예문들 (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('夜に公園を散歩したらダメだよ！'), findsNothing);
+  });
+  testWidgets('shows an entry without source attribution', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
         body: DictionaryEntry(
@@ -23,7 +49,8 @@ void main() {
     ));
 
     expect(find.text('はな · 꽃'), findsOneWidget);
-    expect(find.textContaining('JMdict'), findsOneWidget);
+    expect(find.textContaining('JMdict'), findsNothing);
+    expect(find.textContaining('위키낱말사전'), findsNothing);
     expect(find.textContaining('Tatoeba'), findsNothing);
     expect(tester.takeException(), isNull);
   });

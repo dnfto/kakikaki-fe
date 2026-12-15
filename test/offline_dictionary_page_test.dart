@@ -8,12 +8,49 @@ import 'package:kakikaki/features/dictionary/data/dictionary_lookup.dart';
 import 'package:kakikaki/features/dictionary/data/hidden_dictionary_words.dart';
 import 'package:kakikaki/features/dictionary/data/offline_dictionary.dart';
 import 'package:kakikaki/features/dictionary/presentation/offline_dictionary_page.dart';
+import 'package:kakikaki/features/dictionary/presentation/dictionary_detail_page.dart';
 import 'package:kakikaki/features/vocabulary/presentation/widget/vocabulary_list_item_card.dart';
 import 'package:kakikaki/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+      'meaning search is explicit and returns to offline keyword search',
+      (tester) async {
+    final dictionary = _DictionaryFixture(version: OfflineDictionary.version);
+    final router = GoRouter(initialLocation: '/dictionary', routes: [
+      GoRoute(
+          path: '/dictionary',
+          builder: (_, __) => OfflineDictionaryPage(dictionary: dictionary))
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('ko')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('N5'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '고양이와 비슷한 표현');
+    await tester.pumpAndSettle();
+    expect(dictionary.semanticQueries, isEmpty);
+    await tester.tap(find.text('의미로 검색 (온라인)'));
+    await tester.pumpAndSettle();
+    expect(dictionary.semanticQueries, ['고양이와 비슷한 표현']);
+    expect(find.text('기본 검색'), findsOneWidget);
+    await tester.tap(find.byType(VocabularyListItemCard));
+    await tester.pumpAndSettle();
+    expect(find.byType(DictionaryDetailPage), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('기본 검색'), findsOneWidget);
+    await tester.tap(find.text('기본 검색'));
+    await tester.pumpAndSettle();
+    expect(find.text('기본 검색'), findsNothing);
+  });
 
   testWidgets('downloads and selects a word inside the dictionary sheet',
       (tester) async {
@@ -59,7 +96,7 @@ void main() {
   });
 
   testWidgets(
-      'opens the download screen from tab two and browses an inert card by level',
+      'opens the download screen from tab two and opens an offline word detail by level',
       (tester) async {
     final dictionary = _DictionaryFixture();
     final router = GoRouter(initialLocation: '/home', routes: [
@@ -101,13 +138,26 @@ void main() {
     expect(
         find.byType(VocabularyListItemCard).evaluate().single.widget,
         isA<VocabularyListItemCard>()
-            .having((card) => card.onTap, 'onTap', isNull));
+            .having((card) => card.onTap, 'onTap', isNotNull));
     await tester.tap(find.byType(VocabularyListItemCard));
     await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(DictionaryDetailPage), findsOneWidget);
+    expect(find.text('단어 상세'), findsOneWidget);
+    expect(find.text('고양이'), findsWidgets);
+    expect(find.text('고양잇과 동물.'), findsOneWidget);
+    expect(find.byType(ExpansionTile), findsNothing);
+    expect(find.text('猫が好きです。'), findsOneWidget);
+    expect(find.text('猫が寝ています。'), findsOneWidget);
+    expect(find.textContaining('JMdict'), findsNothing);
+    expect(find.textContaining('Tatoeba'), findsNothing);
+    expect(find.textContaining('위키낱말사전'), findsNothing);
+    expect(find.textContaining('다른 예문들'), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(VocabularyListItemCard), findsOneWidget);
   });
 
-  testWidgets('uses an installed older pack without offering a download',
+  testWidgets('uses an installed older pack while offering an update',
       (tester) async {
     final dictionary = _DictionaryFixture(version: 2);
     final router = GoRouter(initialLocation: '/dictionary', routes: [
@@ -125,7 +175,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('한일 사전 팩 다운로드'), findsNothing);
+    expect(find.text('한일 사전 팩 다운로드'), findsOneWidget);
     await tester.tap(find.text('N5'));
     await tester.pumpAndSettle();
     expect(dictionary.selectedLevel, JLPTLevel.n5);
@@ -250,6 +300,14 @@ class _DictionaryFixture extends Fake implements DictionaryLookup {
 
   final Map<int, List<Map<String, dynamic>>>? pages;
   final requestedOffsets = <int>[];
+  final semanticQueries = <String>[];
+  @override
+  Future<List<Map<String, dynamic>>> semanticSearch(
+      String query, JLPTLevel level) async {
+    semanticQueries.add(query);
+    return [_entry('猫')];
+  }
+
   bool bookmarksChanged = false;
   @override
   String get memberId => 'dictionary-account';
@@ -281,4 +339,16 @@ Map<String, dynamic> _entry(String word) => {
       'jmdict': {'word': word, 'reading': 'ねこ', 'pos': 'noun'},
       'wiktionary': {'gloss': '고양이'},
       'jlpt': 'N5',
+      'krdict': [
+        {'ko': '고양이', 'definition': '고양잇과 동물.'}
+      ],
+      'tatoeba_examples': [
+        {
+          'ja': {'id': 1, 'text': '猫が好きです。'},
+          'ko': {'text': '고양이를 좋아합니다.'}
+        },
+        {
+          'ja': {'id': 2, 'text': '猫が寝ています。'}
+        },
+      ],
     };

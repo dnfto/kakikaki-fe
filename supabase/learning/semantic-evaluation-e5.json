@@ -1,0 +1,467 @@
+{
+  "model": "intfloat/multilingual-e5-large",
+  "document_mode": "ko",
+  "documents": 1058,
+  "evaluated": 20,
+  "lexical_hits": 0,
+  "semantic_hits": 20,
+  "cases": [
+    {
+      "query": "일을 그만두고 직장을 떠나다",
+      "expected": [
+        "辞める",
+        "辞職",
+        "退職"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "退職",
+        "リタイヤ",
+        "辞める",
+        "就職",
+        "辞職",
+        "立退き",
+        "就業",
+        "引き下がる",
+        "たびだつ",
+        "中止"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "돈을 미리 모아서 나중에 쓰기",
+      "expected": [
+        "貯蓄",
+        "貯金"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "積立金",
+        "貯蓄",
+        "貯金",
+        "手付け金",
+        "払い戻し",
+        "支度",
+        "予知",
+        "消耗",
+        "保険",
+        "もぉ"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "몸이 아파서 병원에서 치료받다",
+      "expected": [
+        "診察"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "治る",
+        "患部",
+        "診察",
+        "ぶり返す",
+        "疥癬",
+        "げんき",
+        "気にする",
+        "ひ弱い",
+        "虐待",
+        "つまる"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "서로 약속한 시간을 지키지 않다",
+      "expected": [
+        "破る",
+        "約束",
+        "遅刻"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "間に合せる",
+        "遅延",
+        "厭う",
+        "約束",
+        "遅刻",
+        "行き違う",
+        "気障っぽい",
+        "まやかす",
+        "中止",
+        "延期"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "다른 사람의 기분을 생각해 주다",
+      "expected": [
+        "思いやり",
+        "気遣い",
+        "配慮"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "情け深い",
+        "気にする",
+        "思いやり",
+        "相互主義",
+        "慰労",
+        "甘心",
+        "万感",
+        "語り合う",
+        "変心",
+        "気障っぽい"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "앞으로 어떻게 될지 예상하다",
+      "expected": [
+        "予想",
+        "予測",
+        "見込む",
+        "見通し"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "予見",
+        "予想",
+        "見通し",
+        "予定",
+        "見込む",
+        "早晩",
+        "おもいがけず",
+        "予測",
+        "もぉ",
+        "おそろしい"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "모든 사람이 의견을 하나로 모으다",
+      "expected": [
+        "一致",
+        "合意",
+        "賛成"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "空洞",
+        "合意",
+        "ともに",
+        "討論者",
+        "議決",
+        "手を組む",
+        "何よりも",
+        "万感",
+        "語り合う",
+        "散"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "물건을 원래 상태로 되돌려 놓다",
+      "expected": [
+        "復元",
+        "戻す"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "復元",
+        "払い戻し",
+        "回帰",
+        "手を入れる",
+        "収去",
+        "模擬",
+        "温故知新",
+        "遠回り",
+        "すり替える",
+        "戻す"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "회사에 들어가 일하기 시작하다",
+      "expected": [
+        "入社",
+        "就職"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "入社",
+        "就職",
+        "就業",
+        "手を組む",
+        "出馬",
+        "立会",
+        "作業着",
+        "みせ",
+        "コマーシャル",
+        "お先に失礼します"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "여러 가지 중에서 하나를 고르다",
+      "expected": [
+        "選ぶ",
+        "選定",
+        "選択"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "択一",
+        "選択",
+        "選定",
+        "選ぶ",
+        "何よりも",
+        "残り滓",
+        "厳選",
+        "散",
+        "彼方此方",
+        "厭う"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "갈 곳을 미리 정해 두다",
+      "expected": [
+        "予定",
+        "予約",
+        "計画"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "支度",
+        "予知",
+        "予定",
+        "彼方此方",
+        "予約",
+        "きりつただしい",
+        "予見",
+        "択一",
+        "おくりとどける",
+        "間に合せる"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "어려운 상황에서 서로 도움을 주다",
+      "expected": [
+        "助け合う",
+        "協力",
+        "援助"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "手を組む",
+        "努める",
+        "ともに",
+        "助け合う",
+        "協力",
+        "相互主義",
+        "語り合う",
+        "助け出す",
+        "なかま",
+        "立会"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "끝까지 포기하지 않고 계속하다",
+      "expected": [
+        "努力",
+        "忍耐",
+        "粘る",
+        "継続"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "継続",
+        "遺恨",
+        "保全",
+        "長期化",
+        "努める",
+        "コンプリート",
+        "手を組む",
+        "不死身",
+        "たのもしい",
+        "やっと"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "물건이 가짜인지 진짜인지 확인하다",
+      "expected": [
+        "真偽",
+        "確認",
+        "鑑定"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "偽造",
+        "真偽",
+        "鑑定",
+        "アンティーク",
+        "鑑別",
+        "確かめる",
+        "模擬",
+        "エクスペリメント",
+        "残り滓",
+        "証"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "생각이 서로 달라서 말다툼을 하다",
+      "expected": [
+        "口論",
+        "喧嘩",
+        "対立",
+        "議論"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "口論",
+        "語り合う",
+        "対立",
+        "討論者",
+        "行き違う",
+        "いざこざ",
+        "どうこう言う",
+        "議論",
+        "謳う",
+        "角逐"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "갑자기 일이 생겨 계획을 바꾸다",
+      "expected": [
+        "中止",
+        "変更",
+        "延期"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "おもいがけず",
+        "急造",
+        "口走る",
+        "彼方此方",
+        "絶え間",
+        "変心",
+        "中止",
+        "破れかぶれ",
+        "すり替える",
+        "遠回り"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "설명 없이도 쉽게 이해할 수 있다",
+      "expected": [
+        "明快",
+        "簡単"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "簡単",
+        "与し易い",
+        "紛らわしい",
+        "それとなく",
+        "何しろ",
+        "おもいがけず",
+        "明快",
+        "なにぶん",
+        "いずれ",
+        "認容"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "지나간 일을 다시 생각하다",
+      "expected": [
+        "反省",
+        "回想",
+        "思い出す"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "思い出す",
+        "昨日",
+        "回想",
+        "温故知新",
+        "むかし",
+        "先刻",
+        "駅舎",
+        "創意",
+        "遺恨",
+        "万感"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "환경에 해를 끼치지 않게 보호하다",
+      "expected": [
+        "保全",
+        "保護",
+        "環境"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "保全",
+        "保護",
+        "駆除",
+        "予防法",
+        "気にする",
+        "薬剤",
+        "合法",
+        "消耗",
+        "確かめる",
+        "間に合せる"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "새로운 것을 처음 만들어 내다",
+      "expected": [
+        "創造",
+        "発明",
+        "開発"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "発明",
+        "創造",
+        "創意",
+        "最初",
+        "あらためて",
+        "温故知新",
+        "作曲",
+        "アイデア",
+        "独創性",
+        "新学期"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    }
+  ]
+}

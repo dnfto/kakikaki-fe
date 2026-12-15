@@ -1,0 +1,466 @@
+{
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "documents": 3058,
+  "evaluated": 20,
+  "lexical_hits": 0,
+  "semantic_hits": 2,
+  "cases": [
+    {
+      "query": "일을 그만두고 직장을 떠나다",
+      "expected": [
+        "辞める",
+        "辞職",
+        "退職"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "委嘱",
+        "出切る",
+        "うしなう",
+        "到来",
+        "たびだつ",
+        "きえる",
+        "確定",
+        "辞意",
+        "誤伝",
+        "あらためて"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "돈을 미리 모아서 나중에 쓰기",
+      "expected": [
+        "貯蓄",
+        "貯金"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "うけわたし",
+        "時価",
+        "到来",
+        "確定",
+        "あらためて",
+        "正子",
+        "みなす",
+        "誤伝",
+        "延期",
+        "街路灯"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "몸이 아파서 병원에서 치료받다",
+      "expected": [
+        "診察"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "正子",
+        "誤伝",
+        "延期",
+        "外来種",
+        "到来",
+        "確定",
+        "街路灯",
+        "所",
+        "みなす",
+        "サブカルチャー"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "서로 약속한 시간을 지키지 않다",
+      "expected": [
+        "破る",
+        "約束",
+        "遅刻"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "到来",
+        "延期",
+        "正子",
+        "外来種",
+        "誤伝",
+        "街路灯",
+        "所",
+        "確定",
+        "とどける",
+        "あらためて"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "다른 사람의 기분을 생각해 주다",
+      "expected": [
+        "思いやり",
+        "気遣い",
+        "配慮"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "他意",
+        "懐中",
+        "ふくらます",
+        "思惑",
+        "心立て",
+        "おくりとどける",
+        "呼び止める",
+        "自己中心",
+        "そなた",
+        "心根"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "앞으로 어떻게 될지 예상하다",
+      "expected": [
+        "予想",
+        "予測",
+        "見込む",
+        "見通し"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "到来",
+        "あらためて",
+        "誤伝",
+        "確定",
+        "とどける",
+        "街路灯",
+        "みなす",
+        "確かめる",
+        "満期日",
+        "延期"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "모든 사람이 의견을 하나로 모으다",
+      "expected": [
+        "一致",
+        "合意",
+        "賛成"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "他意",
+        "一群",
+        "ともに",
+        "懐中",
+        "まあ",
+        "うけわたし",
+        "ふくらます",
+        "思惑",
+        "呼び止める",
+        "前項"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "물건을 원래 상태로 되돌려 놓다",
+      "expected": [
+        "復元",
+        "戻す"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "到来",
+        "あらためて",
+        "誤伝",
+        "確定",
+        "延期",
+        "外来種",
+        "とどける",
+        "みなす",
+        "街路灯",
+        "所"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "회사에 들어가 일하기 시작하다",
+      "expected": [
+        "入社",
+        "就職"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "前借り",
+        "開始日",
+        "到来",
+        "はじめる",
+        "案内係",
+        "確定",
+        "呼び付ける",
+        "あらためて",
+        "時価",
+        "延期"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "여러 가지 중에서 하나를 고르다",
+      "expected": [
+        "選ぶ",
+        "選定",
+        "選択"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "散",
+        "種種",
+        "一種",
+        "懐中",
+        "浮き彫り",
+        "連れ合い",
+        "うけわたし",
+        "ふた",
+        "輩出",
+        "一群"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "갈 곳을 미리 정해 두다",
+      "expected": [
+        "予定",
+        "予約",
+        "計画"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "到来",
+        "延期",
+        "外来種",
+        "確定",
+        "とどける",
+        "誤伝",
+        "街路灯",
+        "所",
+        "来訪",
+        "正子"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "어려운 상황에서 서로 도움을 주다",
+      "expected": [
+        "助け合う",
+        "協力",
+        "援助"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "ふくらます",
+        "懐中",
+        "うけわたし",
+        "手蔓",
+        "論題",
+        "他意",
+        "壇上",
+        "ともに",
+        "思惑",
+        "有り難い"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "끝까지 포기하지 않고 계속하다",
+      "expected": [
+        "努力",
+        "忍耐",
+        "粘る",
+        "継続"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "出切る",
+        "委嘱",
+        "到来",
+        "誤伝",
+        "あらためて",
+        "はじめる",
+        "確定",
+        "うけわたし",
+        "みなす",
+        "をも"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "물건이 가짜인지 진짜인지 확인하다",
+      "expected": [
+        "真偽",
+        "確認",
+        "鑑定"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "誤伝",
+        "なぜか",
+        "到来",
+        "確認",
+        "あらためて",
+        "確定",
+        "確かめる",
+        "みなす",
+        "時価",
+        "街路灯"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "생각이 서로 달라서 말다툼을 하다",
+      "expected": [
+        "口論",
+        "喧嘩",
+        "対立",
+        "議論"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "他意",
+        "思惑",
+        "謀",
+        "拠り所",
+        "論題",
+        "ごまかす",
+        "ふくらます",
+        "復唱",
+        "言及",
+        "懐中"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "갑자기 일이 생겨 계획을 바꾸다",
+      "expected": [
+        "中止",
+        "変更",
+        "延期"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "委嘱",
+        "思惑",
+        "ふくらます",
+        "懐中",
+        "呼び付ける",
+        "他意",
+        "なぜか",
+        "といただす",
+        "口走る",
+        "あらためて"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "설명 없이도 쉽게 이해할 수 있다",
+      "expected": [
+        "明快",
+        "簡単"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "なぜか",
+        "予知",
+        "他意",
+        "確認",
+        "誤伝",
+        "うけわたし",
+        "ふくらます",
+        "をも",
+        "懐中",
+        "はじめる"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "지나간 일을 다시 생각하다",
+      "expected": [
+        "反省",
+        "回想",
+        "思い出す"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "あらためて",
+        "到来",
+        "他意",
+        "誤伝",
+        "うけわたし",
+        "みなす",
+        "確定",
+        "なぜか",
+        "はじめる",
+        "懐中"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    },
+    {
+      "query": "환경에 해를 끼치지 않게 보호하다",
+      "expected": [
+        "保全",
+        "保護",
+        "環境"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "保全",
+        "安全地帯",
+        "生息地",
+        "駆除",
+        "街路灯",
+        "保護",
+        "それとなく",
+        "壇上",
+        "品",
+        "確かめる"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": true
+    },
+    {
+      "query": "새로운 것을 처음 만들어 내다",
+      "expected": [
+        "創造",
+        "発明",
+        "開発"
+      ],
+      "lexical_top10": [],
+      "semantic_top10": [
+        "あらためて",
+        "到来",
+        "うけわたし",
+        "確定",
+        "はじめる",
+        "時価",
+        "誤伝",
+        "みなす",
+        "かものはし",
+        "他意"
+      ],
+      "lexical_hit": false,
+      "semantic_hit": false
+    }
+  ]
+}

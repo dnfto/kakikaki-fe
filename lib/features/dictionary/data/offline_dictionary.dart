@@ -11,11 +11,12 @@ import 'package:sqflite/sqflite.dart';
 
 class OfflineDictionary {
   static const _bucket = 'dictionary-packs';
-  static const _filename = 'jp-ko-v3.sqlite';
+  static const _filename = 'jp-ko-v4.sqlite';
+  static const _v3Filename = 'jp-ko-v3.sqlite';
   static const _previousFilename = 'jp-ko-v2.sqlite';
   static const _pilotFilename = 'jp-ko-pilot-v1.sqlite';
-  static const version = 3;
-  static const _maxBytes = 16 * 1024 * 1024;
+  static const version = 4;
+  static const _maxBytes = 64 * 1024 * 1024;
   static const pageSize = 40;
   final _searchIndexes = <String, Future<DictionarySearchIndex>>{};
 
@@ -35,6 +36,7 @@ class OfflineDictionary {
   Future<int?> installedVersion() async {
     if (!isSupported) return null;
     if (await (await _pack()).exists()) return version;
+    if (await (await _pack(_v3Filename)).exists()) return 3;
     if (await (await _pack(_previousFilename)).exists()) return 2;
     return await (await _pack(_pilotFilename)).exists() ? 1 : null;
   }
@@ -89,7 +91,7 @@ class OfflineDictionary {
       final bytes = await client.storage
           .from(_bucket)
           .download(_filename)
-          .timeout(const Duration(seconds: 30));
+          .timeout(const Duration(seconds: 90));
       if (bytes.isEmpty || bytes.length > _maxBytes) {
         throw DictionaryFailure.invalidPack;
       }
@@ -166,12 +168,13 @@ class OfflineDictionary {
   Future<File> _packForVersion(int installed) => _pack(switch (installed) {
         1 => _pilotFilename,
         2 => _previousFilename,
+        3 => _v3Filename,
         _ => _filename,
       });
 
   Future<DictionarySearchIndex> _searchIndex(File pack, int installed) async {
     final pending = _searchIndexes.putIfAbsent(pack.path, () async {
-      final legacyLevels = installed < version
+      final legacyLevels = installed < 3
           ? (jsonDecode(await rootBundle
                       .loadString('assets/data/dictionary_jlpt_levels.json'))
                   as Map<String, dynamic>)
