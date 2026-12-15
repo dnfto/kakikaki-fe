@@ -191,169 +191,197 @@ class _VocabularyDetailPageState extends BaseScaffoldPageState<
               style: context.h6_400Style, textAlign: TextAlign.center));
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(20),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight - 40),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Builder(
-                          builder: (context) {
-                            final vocabularyBloc = getIt<VocabularyListBloc>();
-                            return CommonChip(
-                              label: vocabularyBloc.state.folders.getFolderName(
-                                  state.folderId,
-                                  context.l10n.folder_uncategorized),
-                              icon: Icons.folder_rounded,
-                            );
-                          },
-                        ),
-                        const SizedBox(width: 6),
-                        CommonChip(
-                            label: state.type == 'grammar'
-                                ? context.l10n.diary_feedback_chip_grammar
-                                : context
-                                    .l10n.vocabulary_detail_vocabulary_label),
-                        const SizedBox(width: 6),
-                        if (state.level != null)
-                          CommonChip(label: state.level!.nameString),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Builder(
-                      builder: (context) {
-                        final vocabularyBloc = getIt<VocabularyListBloc>();
-                        final list = vocabularyBloc.state.filteredItems;
-                        final hasPrevious = state.currentIndex > 0;
-                        final hasNext = state.currentIndex < list.length - 1;
-                        final prevItem =
-                            hasPrevious ? list[state.currentIndex - 1] : null;
-                        final nextItem =
-                            hasNext ? list[state.currentIndex + 1] : null;
+    final hasDiary = state.diaryId?.isNotEmpty ?? false;
+    return Column(children: [
+      Expanded(child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints:
+                  BoxConstraints(minHeight: constraints.maxHeight - 40),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Builder(
+                            builder: (context) {
+                              final vocabularyBloc =
+                                  getIt<VocabularyListBloc>();
+                              return CommonChip(
+                                label: vocabularyBloc.state.folders
+                                    .getFolderName(state.folderId,
+                                        context.l10n.folder_uncategorized),
+                                icon: Icons.folder_rounded,
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 6),
+                          CommonChip(
+                              label: state.type == 'grammar'
+                                  ? context.l10n.diary_feedback_chip_grammar
+                                  : context
+                                      .l10n.vocabulary_detail_vocabulary_label),
+                          const SizedBox(width: 6),
+                          if (state.level != null)
+                            CommonChip(label: state.level!.nameString),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Builder(
+                        builder: (context) {
+                          final vocabularyBloc = getIt<VocabularyListBloc>();
+                          final list = vocabularyBloc.state.filteredItems;
+                          final hasPrevious = state.currentIndex > 0;
+                          final hasNext = state.currentIndex < list.length - 1;
+                          final prevItem =
+                              hasPrevious ? list[state.currentIndex - 1] : null;
+                          final nextItem =
+                              hasNext ? list[state.currentIndex + 1] : null;
 
-                        return Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            CommonIconButton(
-                              icon: const Icon(Icons.chevron_left, size: 32),
-                              primary: hasPrevious
-                                  ? context.palette.primary
-                                  : Palette.gray30,
-                              onPressed: prevItem != null
-                                  ? () => bloc.add(
-                                      VocabularyDetailEvent.detailLoaded(
-                                          prevItem.id,
-                                          type: prevItem.type,
-                                          showLoading: false))
-                                  : null,
-                            ),
-                            Expanded(
-                              child: Center(
-                                child: (state.ruby != null &&
-                                        state.ruby!.isNotEmpty)
-                                    ? RubyText(
-                                        text: state.ruby!,
-                                        baseStyle: context.h2_700Style)
-                                    : RubyText(
-                                        text: state.word,
-                                        baseStyle: context.h2_700Style),
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              CommonIconButton(
+                                icon: const Icon(Icons.chevron_left, size: 32),
+                                primary: hasPrevious
+                                    ? context.palette.primary
+                                    : Palette.gray30,
+                                onPressed: prevItem != null
+                                    ? () => bloc.add(
+                                        VocabularyDetailEvent.detailLoaded(
+                                            prevItem.id,
+                                            type: prevItem.type,
+                                            showLoading: false))
+                                    : null,
                               ),
-                            ),
-                            CommonIconButton(
-                              icon: const Icon(Icons.chevron_right, size: 32),
-                              primary: hasNext
-                                  ? context.palette.primary
-                                  : Palette.gray30,
-                              onPressed: nextItem != null
-                                  ? () => bloc.add(
-                                      VocabularyDetailEvent.detailLoaded(
-                                          nextItem.id,
-                                          type: nextItem.type,
-                                          showLoading: false))
-                                  : null,
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                    Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: const KanjiAnnai()),
-                    if (state.meaningTranslated.isNotEmpty) ...[
-                      Text(context.l10n.study_label_meaning,
-                          style: context.h5_600Style),
-                      const SizedBox(height: 4),
-                      RubyText(
-                          text: state.meaningTranslated,
-                          baseStyle: context.h6_400Style
-                              .copyWith(color: Palette.gray70)),
-                      const SizedBox(height: 20),
-                    ],
-                    if (state.exampleJp.isNotEmpty ||
-                        state.exampleTranslated.isNotEmpty ||
-                        state.exampleEn.isNotEmpty) ...[
-                      Text(context.l10n.study_label_example,
-                          style: context.h5_600Style),
-                      const SizedBox(height: 8),
-                      if (state.exampleJp.isNotEmpty)
+                              Expanded(
+                                child: Center(
+                                  child: (state.ruby != null &&
+                                          state.ruby!.isNotEmpty)
+                                      ? RubyText(
+                                          text: state.ruby!,
+                                          baseStyle: context.h2_700Style)
+                                      : RubyText(
+                                          text: state.word,
+                                          baseStyle: context.h2_700Style),
+                                ),
+                              ),
+                              CommonIconButton(
+                                icon: const Icon(Icons.chevron_right, size: 32),
+                                primary: hasNext
+                                    ? context.palette.primary
+                                    : Palette.gray30,
+                                onPressed: nextItem != null
+                                    ? () => bloc.add(
+                                        VocabularyDetailEvent.detailLoaded(
+                                            nextItem.id,
+                                            type: nextItem.type,
+                                            showLoading: false))
+                                    : null,
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                      Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: const KanjiAnnai()),
+                      if (state.meaningTranslated.isNotEmpty) ...[
+                        Text(context.l10n.study_label_meaning,
+                            style: context.h5_600Style),
+                        const SizedBox(height: 4),
                         RubyText(
-                            text: state.exampleJp,
+                            text: state.meaningTranslated,
                             baseStyle: context.h6_400Style
                                 .copyWith(color: Palette.gray70)),
-                      if (state.exampleTranslated.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(state.exampleTranslated,
-                            style: context.h6_400Style
-                                .copyWith(color: Palette.gray60))
+                        const SizedBox(height: 20),
                       ],
-                      if (state.exampleEn.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(state.exampleEn,
-                            style: context.h6_400Style
-                                .copyWith(color: Palette.gray50))
+                      if (state.exampleJp.isNotEmpty ||
+                          state.exampleTranslated.isNotEmpty ||
+                          state.exampleEn.isNotEmpty) ...[
+                        Text(context.l10n.study_label_example,
+                            style: context.h5_600Style),
+                        const SizedBox(height: 8),
+                        if (state.exampleJp.isNotEmpty)
+                          RubyText(
+                              text: state.exampleJp,
+                              baseStyle: context.h6_400Style
+                                  .copyWith(color: Palette.gray70)),
+                        if (state.exampleTranslated.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(state.exampleTranslated,
+                              style: context.h6_400Style
+                                  .copyWith(color: Palette.gray60))
+                        ],
+                        if (state.exampleEn.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(state.exampleEn,
+                              style: context.h6_400Style
+                                  .copyWith(color: Palette.gray50))
+                        ],
+                        ...[
+                          for (final example in state.examples.skip(1))
+                            Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 8),
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      RubyText(
+                                          text:
+                                              (example['jp'] ?? '').toString(),
+                                          baseStyle: context.h6_400Style),
+                                      for (final lang in ['ko', 'en'])
+                                        if ((example[lang] ?? '')
+                                            .toString()
+                                            .isNotEmpty)
+                                          Text(example[lang].toString()),
+                                    ]))
+                        ],
                       ],
                     ],
-                    if (state.diaryId != null && state.diaryId!.isNotEmpty) ...[
-                      const SizedBox(height: 32),
-                      CommonElevatedButton(
-                        text: state.isDiaryProcessing
-                            ? context.l10n.diary_card_status_analyzing
-                            : context.l10n.vocabulary_view_diary,
-                        isLoading:
-                            state.isDiaryFetching || state.isDiaryProcessing,
-                        backgroundColor: Palette.black,
-                        enabledTextColor: Palette.white,
-                        onPressed:
-                            (state.isDiaryFetching || state.isDiaryProcessing)
-                                ? null
-                                : () => bloc.add(const VocabularyDetailEvent
-                                    .diaryFeedbackRequested()),
-                      ),
-                    ],
-                  ],
-                ),
-                Center(
-                  child: Text(
-                      '${state.currentIndex + 1} / ${state.wordIds.length}',
-                      style:
-                          context.h7_400Style.copyWith(color: Palette.gray50)),
-                ),
-              ],
+                  ),
+                  Center(
+                    child: Text(
+                        '${state.currentIndex + 1} / ${state.wordIds.length}',
+                        style: context.h7_400Style
+                            .copyWith(color: Palette.gray50)),
+                  ),
+                ],
+              ),
             ),
+          );
+        },
+      )),
+      if (hasDiary)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: CommonElevatedButton(
+            text: state.isDiaryProcessing
+                ? context.l10n.diary_card_status_analyzing
+                : context.l10n.vocabulary_view_diary,
+            isLoading: state.isDiaryFetching || state.isDiaryProcessing,
+            backgroundColor: Palette.black,
+            enabledTextColor: Palette.white,
+            boxShadow: const [
+              BoxShadow(
+                  color: Colors.black26, blurRadius: 12, offset: Offset(0, 4)),
+            ],
+            onPressed: (state.isDiaryFetching || state.isDiaryProcessing)
+                ? null
+                : () => bloc
+                    .add(const VocabularyDetailEvent.diaryFeedbackRequested()),
           ),
-        );
-      },
-    );
+        ),
+    ]);
   }
 }

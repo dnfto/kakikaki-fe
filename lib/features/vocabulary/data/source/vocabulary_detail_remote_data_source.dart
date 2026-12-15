@@ -7,6 +7,7 @@ import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/vocabulary/domain/enum/vocabulary_type.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_detail_info.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_entry.dart';
+import 'package:kakikaki/features/dictionary/data/dictionary_content.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// 단어/문법 상세 Supabase 통신 DataSource
@@ -61,6 +62,11 @@ class VocabularyDetailRemoteDataSource {
       exampleJp: item.exampleJp,
       exampleTranslated: item.exampleTranslated,
       exampleEn: item.exampleEn,
+      examples: dictionaryEntry is Map<String, dynamic>
+          ? dictionaryExampleRows(dictionaryEntry)
+          : (json['examples'] as List? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .toList(),
       level: item.level,
       diaryId: dictionaryEntry == null
           ? await _fetchBookmarkedDiary(client, userId, 'word_id', id)
@@ -105,6 +111,7 @@ class VocabularyDetailRemoteDataSource {
       exampleJp: (firstExample['jp'] ?? '').toString(),
       exampleTranslated: (firstExample['ko'] ?? '').toString(),
       exampleEn: (firstExample['en'] ?? '').toString(),
+      examples: examples.whereType<Map<String, dynamic>>().toList(),
       level: JLPTLevel.fromString(level),
       diaryId: diaryId,
       type: 'grammar',
@@ -153,11 +160,9 @@ String _extractLocalizedMeaning(dynamic raw) {
     final code = locale.languageCode;
     final map = raw.cast<String, dynamic>();
 
-    String? value = map[code]?.toString();
-    value ??= map['ko']?.toString();
-    value ??= map['en']?.toString();
-    value ??= map['ja']?.toString();
-    return value ?? '';
+    return [map[code], map['ko'], map['en'], map['ja']]
+        .whereType<String>()
+        .firstWhere((s) => s.trim().isNotEmpty, orElse: () => '');
   }
 
   if (raw is List) {

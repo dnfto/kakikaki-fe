@@ -15,6 +15,7 @@ class VocabularyDetailState with _$VocabularyDetailState {
     @Default('') String exampleJp,
     @Default('') String exampleTranslated,
     @Default('') String exampleEn,
+    @Default([]) List<Map<String, dynamic>> examples,
     String? diaryId,
     @Default('word') String type,
     @Default(true) bool isInitialLoad,

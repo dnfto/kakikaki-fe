@@ -138,6 +138,7 @@ class VocabularyDetailBloc
           exampleJp: detail.exampleJp,
           exampleTranslated: detail.exampleTranslated,
           exampleEn: detail.exampleEn,
+          examples: detail.examples,
           level: detail.level,
           diaryId: detail.diaryId,
           type: detail.type,

@@ -4,6 +4,7 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 import 'package:kakikaki/core/domain/model/part_of_speech.dart';
 import 'package:kakikaki/features/vocabulary/domain/enum/vocabulary_type.dart';
+import 'package:kakikaki/features/dictionary/data/dictionary_content.dart';
 
 part 'vocabulary_entry.freezed.dart';
 
@@ -60,10 +61,8 @@ class VocabularyEntry with _$VocabularyEntry {
       'phrase' => PartOfSpeech.expression,
       _ => PartOfSpeech.etc,
     };
-    final meaning = entry['wiktionary'] as Map?;
-    final examples = entry['tatoeba'] as Map?;
-    final exampleJp = examples?['ja'] as Map?;
-    final exampleKo = examples?['ko'] as Map?;
+    final examples = dictionaryExampleRows(entry);
+    final example = examples.firstOrNull;
 
     return VocabularyEntry(
       id: id,
@@ -71,10 +70,10 @@ class VocabularyEntry with _$VocabularyEntry {
       reading: reading,
       ruby: RegExp(r'[一-龯々〆]').hasMatch(word) ? '[$word]($reading)' : word,
       pos: partOfSpeech,
-      meaningTranslated: (meaning?['gloss'] ?? '').toString(),
-      exampleJp: (exampleJp?['text'] ?? '').toString(),
-      exampleTranslated: (exampleKo?['text'] ?? '').toString(),
-      exampleEn: '',
+      meaningTranslated: dictionaryMeaning(entry),
+      exampleJp: (example?['jp'] ?? '').toString(),
+      exampleTranslated: (example?['ko'] ?? '').toString(),
+      exampleEn: (example?['en'] ?? '').toString(),
       level: switch (entry['jlpt']) {
         final String tag => JLPTLevel.fromString(tag),
         _ => level,
@@ -177,16 +176,11 @@ String _extractLocalizedMeaning(dynamic raw) {
     final code = locale.languageCode;
     final map = raw.cast<String, dynamic>();
 
-    String? value = map[code]?.toString();
-    value ??= map['ko']?.toString();
-    value ??= map['en']?.toString();
-    value ??= map['ja']?.toString();
+    final value = [map[code], map['ko'], map['en'], map['ja']]
+        .whereType<String>()
+        .firstWhere((s) => s.trim().isNotEmpty, orElse: () => '');
 
-    if (value != null) {
-      return value;
-    } else {
-      return '';
-    }
+    return value;
   }
 
   // 이전 구조: 리스트 또는 단일 문자열

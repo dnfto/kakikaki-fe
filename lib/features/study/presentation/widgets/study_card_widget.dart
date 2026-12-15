@@ -296,7 +296,8 @@ class _StudyCardBackState extends State<_StudyCardBack> {
                           const SizedBox(height: 16),
                           if (entry.type == 'grammar' &&
                               entry.connection.isNotEmpty) ...[
-                            Text(context.l10n.study_label_connection, style: context.h5_600Style),
+                            Text(context.l10n.study_label_connection,
+                                style: context.h5_600Style),
                             const SizedBox(height: 8),
                             Text(entry.connection,
                                 style: context.h6_400Style
@@ -411,54 +412,57 @@ class _StudyCardBackState extends State<_StudyCardBack> {
 
     return [
       const SizedBox(height: 16),
-      Text(
-        context.l10n.study_card_other_examples_title,
-        style: context.h5_600Style,
-      ),
-      const SizedBox(height: 8),
-      ...uniqueExamples.map((example) {
-        final jp = (example['jp'] ?? example['example_jp'] ?? '').toString();
+      Material(
+          color: Colors.transparent,
+          child: ExpansionTile(
+            key: ValueKey(entry.id),
+            title: Text(context.l10n.study_card_other_examples_title,
+                style: context.h5_600Style),
+            children: uniqueExamples.map((example) {
+              final jp =
+                  (example['jp'] ?? example['example_jp'] ?? '').toString();
 
-        // 수정된 부분: 언어 설정이 'ja'(일본어)일 때는 번역을 빈 문자열로 강제 처리합니다.
-        String translation = '';
-        if (currentLanguageCode != 'ja') {
-          translation = (example[currentLanguageCode] ??
-                  example['ko'] ??
-                  example['en'] ??
-                  example['example_translated'] ??
-                  '')
-              .toString();
-        }
+              // 수정된 부분: 언어 설정이 'ja'(일본어)일 때는 번역을 빈 문자열로 강제 처리합니다.
+              String translation = '';
+              if (currentLanguageCode != 'ja') {
+                translation = (example[currentLanguageCode] ??
+                        example['ko'] ??
+                        example['en'] ??
+                        example['example_translated'] ??
+                        '')
+                    .toString();
+              }
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Palette.gray10,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RubyText(
-                  text: '"$jp"',
-                  baseStyle:
-                      context.h7_400Style.copyWith(color: Palette.gray70),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Palette.gray10,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RubyText(
+                        text: '"$jp"',
+                        baseStyle:
+                            context.h7_400Style.copyWith(color: Palette.gray70),
+                      ),
+                      // translation이 빈 문자열이 되므로 이 아래 번역 텍스트 위젯은 아예 렌더링되지 않습니다.
+                      if (translation.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(translation,
+                            style: context.h8_400Style
+                                .copyWith(color: Palette.gray60)),
+                      ]
+                    ],
+                  ),
                 ),
-                // translation이 빈 문자열이 되므로 이 아래 번역 텍스트 위젯은 아예 렌더링되지 않습니다.
-                if (translation.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(translation,
-                      style:
-                          context.h8_400Style.copyWith(color: Palette.gray60)),
-                ]
-              ],
-            ),
-          ),
-        );
-      }),
+              );
+            }).toList(),
+          )),
     ];
   }
 

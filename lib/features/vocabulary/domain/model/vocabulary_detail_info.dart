@@ -15,6 +15,7 @@ class VocabularyDetailInfo with _$VocabularyDetailInfo {
     required String exampleJp,
     required String exampleTranslated,
     required String exampleEn,
+    @Default([]) List<Map<String, dynamic>> examples,
     required JLPTLevel level,
     required String type,
     required String? diaryId,
