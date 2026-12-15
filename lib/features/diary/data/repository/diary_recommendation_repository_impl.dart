@@ -6,6 +6,7 @@ import 'package:kakikaki/core/domain/model/part_of_speech.dart';
 import 'package:kakikaki/core/network/base_repository.dart';
 import 'package:kakikaki/features/diary/data/source/diary_recommendation_remote_data_source.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_recommendation_language.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_recommendation_repository.dart';
 
 @Injectable(as: DiaryRecommendationRepository)
@@ -38,7 +39,9 @@ class DiaryRecommendationRepositoryImpl extends BaseRepository
     DiaryRecommendationRawData raw,
     bool forOfflineFeedback,
   ) {
-    // [Guideline 4] 빈 리스트 만들어놓고 for문 돌리며 add() 하던 구조를 map + whereType으로 100% 함수형으로 대체
+    final code = getIt.isRegistered<GlobalBloc>()
+        ? getIt<GlobalBloc>().state.languageCode
+        : 'ko';
     final recommendations = raw.uniqueRows
         .map((rec) {
           final wordId = rec['word_id'] as int?;
@@ -54,11 +57,9 @@ class DiaryRecommendationRepositoryImpl extends BaseRepository
             if (level == null) return null;
             final posList =
                 (item['pos'] as List?)?.map((e) => e.toString()).toList() ?? [];
-            final examples = (item['examples'] as List?) ?? [];
+            final examples = diaryExamples(item['examples'], code);
             final firstExample =
-                (examples.isNotEmpty && examples.first is Map<String, dynamic>)
-                    ? examples.first as Map<String, dynamic>
-                    : <String, dynamic>{};
+                examples.firstOrNull ?? const <String, dynamic>{};
             return DiaryRecommendationItem(
               type: 'word',
               word: (item['word'] ?? '').toString(),
@@ -68,11 +69,12 @@ class DiaryRecommendationRepositoryImpl extends BaseRepository
                   : null,
               pos: PartOfSpeech.fromString(
                   posList.isNotEmpty ? posList.first : ''),
-              meaningTranslated: _extractLocalizedMeaning(item['meanings']),
+              meaningTranslated: diaryTranslation(item['meanings'], code),
               connection: '',
               exampleJp: (firstExample['jp'] ?? '').toString(),
               exampleTranslated: (firstExample['ko'] ?? '').toString(),
               exampleEn: (firstExample['en'] ?? '').toString(),
+              examples: examples,
               level: level,
             );
           } else if (grammarId != null &&
@@ -83,11 +85,9 @@ class DiaryRecommendationRepositoryImpl extends BaseRepository
               forOfflineFeedback,
             );
             if (level == null) return null;
-            final examples = (item['examples'] as List?) ?? [];
+            final examples = diaryExamples(item['examples'], code);
             final firstExample =
-                (examples.isNotEmpty && examples.first is Map<String, dynamic>)
-                    ? examples.first as Map<String, dynamic>
-                    : <String, dynamic>{};
+                examples.firstOrNull ?? const <String, dynamic>{};
             return DiaryRecommendationItem(
               type: 'grammar',
               word: (item['title'] ?? '').toString(),
@@ -96,11 +96,12 @@ class DiaryRecommendationRepositoryImpl extends BaseRepository
                   ? item['ruby'] as String?
                   : null,
               pos: PartOfSpeech.etc,
-              meaningTranslated: _extractLocalizedMeaning(item['meaning']),
+              meaningTranslated: diaryTranslation(item['meaning'], code),
               connection: (item['connection'] ?? '').toString(),
               exampleJp: (firstExample['jp'] ?? '').toString(),
               exampleTranslated: (firstExample['ko'] ?? '').toString(),
               exampleEn: (firstExample['en'] ?? '').toString(),
+              examples: examples,
               level: level,
             );
           }
@@ -130,26 +131,4 @@ JLPTLevel? _recommendationLevel(
 ) {
   if (!forOfflineFeedback) return levels.firstOrNull ?? JLPTLevel.etc;
   return _offlineLevelPriority.where(levels.contains).firstOrNull;
-}
-
-String _extractLocalizedMeaning(dynamic raw) {
-  if (raw == null) return '';
-
-  if (raw is Map) {
-    final locale = getIt<GlobalBloc>().state.locale;
-    final code = locale.languageCode;
-    final map = raw.cast<String, dynamic>();
-
-    String? value = map[code]?.toString();
-    value ??= map['ko']?.toString();
-    value ??= map['en']?.toString();
-    value ??= map['ja']?.toString();
-    return value ?? '';
-  }
-
-  if (raw is List) {
-    return raw.isNotEmpty ? raw.first.toString() : '';
-  }
-
-  return raw.toString();
 }

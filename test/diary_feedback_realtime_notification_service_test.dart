@@ -20,16 +20,16 @@ void main() {
     const nextOwner = '00000000-0000-0000-0000-000000000002';
     const locale = Locale('ko');
     SharedPreferences.setMockInitialValues({});
-    final supabase = await Supabase.initialize(
-      url: 'https://example.test',
-      anonKey: 'test-anon-key',
-      debug: false,
-      authOptions: const FlutterAuthClientOptions(
-        autoRefreshToken: false,
-        detectSessionInUri: false,
-        localStorage: EmptyLocalStorage(),
-      ),
-    );
+    final supabase = (await tester.runAsync(() => Supabase.initialize(
+          url: 'https://example.test',
+          anonKey: 'test-anon-key',
+          debug: false,
+          authOptions: const FlutterAuthClientOptions(
+            autoRefreshToken: false,
+            detectSessionInUri: false,
+            localStorage: EmptyLocalStorage(),
+          ),
+        )))!;
     final auth = supabase.client.auth;
     Future<void> signIn(String userId) => auth.setInitialSession(jsonEncode({
           'access_token': 'test-session',

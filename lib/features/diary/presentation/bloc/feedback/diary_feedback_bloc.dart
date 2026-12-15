@@ -33,6 +33,8 @@ class DiaryFeedbackBloc
   final BookmarkRepository _bookmarkRepository;
   final DiaryRepository _diaryRepository;
   final Map<String, Set<int>> _bookmarkedIndicesCache = {};
+  final _pendingBookmarks = <int>{};
+  bool _loadingBookmarks = false;
 
   String? get _userId =>
       getIt<GlobalBloc>().state.user?.id ??
@@ -51,21 +53,26 @@ class DiaryFeedbackBloc
       return;
     }
 
-    await runBlocCatching(
-      handleLoading: false,
-      action: () async {
-        return await _bookmarkRepository.fetchBookmarkedIndices(
-          userId: userId,
-          diaryId: event.diaryId,
-          recommendations: event.recommendations,
-        );
-      },
-      doOnSuccess: (indices) {
-        final resultSet = Set<int>.from(indices);
-        _bookmarkedIndicesCache[cacheKey] = resultSet;
-        emit(state.copyWith(bookmarkedIndices: resultSet));
-      },
-    );
+    _loadingBookmarks = true;
+    try {
+      await runBlocCatching(
+        handleLoading: false,
+        action: () async {
+          return await _bookmarkRepository.fetchBookmarkedIndices(
+            userId: userId,
+            diaryId: event.diaryId,
+            recommendations: event.recommendations,
+          );
+        },
+        doOnSuccess: (indices) {
+          final resultSet = Set<int>.from(indices);
+          _bookmarkedIndicesCache[cacheKey] = resultSet;
+          emit(state.copyWith(bookmarkedIndices: resultSet));
+        },
+      );
+    } finally {
+      _loadingBookmarks = false;
+    }
   }
 
   Future<void> _onBookmarkToggled(DiaryFeedbackBookmarkToggled event,
@@ -77,56 +84,73 @@ class DiaryFeedbackBloc
       return;
     }
 
-    final isCurrentlyBookmarked = state.bookmarkedIndices.contains(event.index);
-    final isPremium = getIt<GlobalBloc>().state.isPremium;
+    if (_loadingBookmarks || !_pendingBookmarks.add(event.index)) return;
+    try {
+      final isCurrentlyBookmarked =
+          state.bookmarkedIndices.contains(event.index);
+      final isPremium = getIt<GlobalBloc>().state.isPremium;
 
-    if (!isCurrentlyBookmarked && !isPremium) {
-      final client = SupabaseUtils.getClientOrNull();
-      if (client != null) {
-        // select() 대신 count()를 사용해 데이터 알맹이는 빼고 '숫자'만 초고속으로 세어서 int 타입으로 바로 반환
-        final currentWordCount = await client
-            .from('study_items')
-            .count(CountOption.exact)
-            .eq('user_id', userId);
+      if (!event.shared && !isCurrentlyBookmarked && !isPremium) {
+        final client = SupabaseUtils.getClientOrNull();
+        if (client != null) {
+          // select() 대신 count()를 사용해 데이터 알맹이는 빼고 '숫자'만 초고속으로 세어서 int 타입으로 바로 반환
+          final currentWordCount = await client
+              .from('study_items')
+              .count(CountOption.exact)
+              .eq('user_id', userId);
 
-        if (currentWordCount >= 50) {
-          emit(state.copyWith(isPremiumLimitReached: true));
-          return;
+          if (currentWordCount >= 50) {
+            emit(state.copyWith(isPremiumLimitReached: true));
+            return;
+          }
         }
       }
+
+      final cacheKey = '$userId:${event.diaryId}';
+
+      // 1. 낙관적 UI 업데이트
+      final updatedIndices = Set<int>.from(state.bookmarkedIndices);
+      isCurrentlyBookmarked
+          ? updatedIndices.remove(event.index)
+          : updatedIndices.add(event.index);
+      emit(state.copyWith(
+          bookmarkedIndices: updatedIndices, hasBookmarkChanged: true));
+
+      await runBlocCatching(
+        handleLoading: false,
+        handleToast: true,
+        action: () async {
+          await _bookmarkRepository.toggleBookmark(
+            item: event.item,
+            userId: userId,
+            diaryId: event.diaryId,
+            currentStatus: isCurrentlyBookmarked,
+            shared: event.shared,
+          );
+        },
+        doOnSuccess: (_) {
+          _bookmarkedIndicesCache[cacheKey] =
+              Set<int>.from(state.bookmarkedIndices);
+          try {
+            getIt<VocabularyListBloc>()
+                .add(const VocabularyListEvent.refresh());
+          } catch (_) {}
+        },
+        doOnError: (error) {
+          final rollback = Set<int>.from(state.bookmarkedIndices);
+          isCurrentlyBookmarked
+              ? rollback.add(event.index)
+              : rollback.remove(event.index);
+          emit(state.copyWith(
+            bookmarkedIndices: rollback,
+            isPremiumLimitReached: error is PostgrestException &&
+                error.message == 'dictionary_bookmark_limit',
+          ));
+        },
+      );
+    } finally {
+      _pendingBookmarks.remove(event.index);
     }
-
-    final cacheKey = '$userId:${event.diaryId}';
-
-    // 1. 낙관적 UI 업데이트
-    final updatedIndices = Set<int>.from(state.bookmarkedIndices);
-    isCurrentlyBookmarked
-        ? updatedIndices.remove(event.index)
-        : updatedIndices.add(event.index);
-    emit(state.copyWith(
-        bookmarkedIndices: updatedIndices, hasBookmarkChanged: true));
-
-    await runBlocCatching(
-      handleLoading: false,
-      handleToast: true,
-      action: () async {
-        await _bookmarkRepository.toggleBookmark(
-          item: event.item,
-          userId: userId,
-          diaryId: event.diaryId,
-          currentStatus: isCurrentlyBookmarked,
-        );
-      },
-      doOnSuccess: (_) {
-        _bookmarkedIndicesCache[cacheKey] = updatedIndices;
-        try {
-          getIt<VocabularyListBloc>().add(const VocabularyListEvent.refresh());
-        } catch (_) {}
-      },
-      doOnError: (_) {
-        emit(state.copyWith(bookmarkedIndices: state.bookmarkedIndices)); // 롤백
-      },
-    );
   }
 
   Future<void> _onDeleteRequested(DiaryFeedbackDeleteRequested event,

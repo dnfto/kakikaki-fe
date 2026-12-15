@@ -13,6 +13,7 @@ class DiaryFeedbackResult with _$DiaryFeedbackResult {
     required String originalText,
     required String correctedText,
     @Default(false) bool analysisFailed,
+    @Default(false) bool feedbackSkipped,
     @Default(false) bool generatedOffline,
     @Default(false) bool recommendationsUnavailable,
     @Default('') String contentFurigana,

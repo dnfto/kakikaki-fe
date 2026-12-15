@@ -22,21 +22,52 @@ class GetDiaryFeedbackUseCase {
   final DiaryRepository _diaryRepository;
 
   static FeedbackProcessStatus statusFor(DiaryListItem diary) =>
-      switch (diary.feedbackStatus) {
-        'pending' || 'processing' => FeedbackProcessStatus.processing,
-        'completed' ||
-        null when diary.correctedContent?.trim().isNotEmpty == true =>
-          FeedbackProcessStatus.completed,
-        _ => FeedbackProcessStatus.failed,
-      };
+      diary.feedbackSource == 'none' && diary.feedbackStatus == 'completed'
+          ? FeedbackProcessStatus.completed
+          : switch (diary.feedbackStatus) {
+              'pending' || 'processing' => FeedbackProcessStatus.processing,
+              'completed' ||
+              null when diary.correctedContent?.trim().isNotEmpty == true =>
+                FeedbackProcessStatus.completed,
+              _ => FeedbackProcessStatus.failed,
+            };
 
-  Future<FeedbackProcessResponse> call(String diaryId) async {
-    final diary = await _diaryRepository.getDiary(diaryId);
+  Future<FeedbackProcessResponse> call(String diaryId) =>
+      fromUpdate(diaryId, null);
+
+  Future<FeedbackProcessResponse> fromUpdate(
+      String diaryId, DiaryListItem? snapshot) async {
+    // watchUpdates filters on owner and diary. Only reuse complete rows from
+    // an atomic completion. A reconnect or truncated payload needs a fresh read.
+    final diary = snapshot != null &&
+            snapshot.id == diaryId &&
+            snapshot.feedbackStatus == 'completed' &&
+            snapshot.content.isNotEmpty &&
+            snapshot.correctedContent?.trim().isNotEmpty == true &&
+            snapshot.correctionNotes is List &&
+            snapshot.contentFurigana != null &&
+            snapshot.correctedContentFurigana != null
+        ? snapshot
+        : await _diaryRepository.getDiary(diaryId);
     final status = statusFor(diary);
     if (status == FeedbackProcessStatus.processing) {
       return FeedbackProcessResponse(status: status);
     }
 
+    if (diary.feedbackSource == 'none' &&
+        status == FeedbackProcessStatus.completed) {
+      return FeedbackProcessResponse(
+          status: status,
+          result: DiaryFeedbackResult(
+            diaryId: diary.id,
+            date: diary.createdAt,
+            originalText: diary.content,
+            correctedText: diary.content,
+            feedbackSkipped: true,
+            spellingFeedback: const [],
+            recommendations: const [],
+          ));
+    }
     final result = await _buildResultUseCase.call(
       diaryId: diary.id,
       createdAt: diary.createdAt,

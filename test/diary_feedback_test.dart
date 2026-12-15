@@ -29,6 +29,50 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  test('skipped feedback is completed without loading recommendations',
+      () async {
+    final diaries = _DiaryRepository();
+    diaries.diary = diaries.diary.copyWith(
+      feedbackStatus: 'completed',
+      feedbackSource: 'none',
+    );
+    final recommendations = _Recommendations();
+    final load = GetDiaryFeedbackUseCase(
+      BuildDiaryFeedbackResultUseCase(recommendations),
+      diaries,
+    );
+    final response = await load('diary');
+    expect(response.status, FeedbackProcessStatus.completed);
+    expect(response.result!.feedbackSkipped, isTrue);
+    expect(response.result!.analysisFailed, isFalse);
+    expect(response.result!.originalText, diaries.diary.content);
+    expect(recommendations.reads, 0);
+  });
+
+  test(
+      'old feedback removes orphan kanji brackets without changing authored text or valid readings',
+      () async {
+    const input = '[日記] 今日は学校で本を読む。';
+    final result = await BuildDiaryFeedbackResultUseCase(_Recommendations())(
+      diaryId: 'diary',
+      createdAt: DateTime(2026),
+      content: input,
+      correctedContent: '[日記] [今日]は［学校］で[本]を[読]む。',
+      contentFurigana: '[日記] [今日](きょう)は[学校]で本を読む。',
+      correctedContentFurigana: '[日記] [今日](きょう)は［学校］で[本]()を[読](よ)む。',
+      correctionNotes: [
+        {'original': '学校', 'corrected': '[学校]', 'reason': 'markup only'},
+        {'original': '本', 'corrected': '本', 'reason': '[本]을 읽다'},
+      ],
+      analysisFailed: false,
+    );
+    expect(result.originalText, input);
+    expect(result.correctedText, input);
+    expect(result.contentFurigana, '[日記] [今日](きょう)は学校で本を読む。');
+    expect(result.correctedContentFurigana, '[日記] [今日](きょう)は学校で本を[読](よ)む。');
+    expect(result.spellingFeedback.single.reason, '本을 읽다');
+  });
+
   test('limits count supplementary kanji as single characters', () {
     expect(DiaryLengthLimit.maximum(hasPremiumAccess: false), 100);
     expect(DiaryLengthLimit.maximum(hasPremiumAccess: true), 1000);
@@ -461,6 +505,27 @@ End.
     expect(failed.result?.correctedText, diaryRepository.diary.content);
     expect(failed.result?.analysisFailed, true);
     expect(recommendations.reads, 1);
+  });
+
+  test('partial and mismatched updates fall back to the current database row',
+      () async {
+    final repo = _DiaryRepository();
+    final get = GetDiaryFeedbackUseCase(
+        BuildDiaryFeedbackResultUseCase(_Recommendations()), repo);
+    final partial = repo.diary.copyWith(
+      feedbackStatus: 'completed',
+      correctedContent: '今日は暑かった。',
+    );
+    final unrelated = partial.copyWith(
+      id: 'other',
+      correctionNotes: const [],
+      contentFurigana: '',
+      correctedContentFurigana: '',
+    );
+    for (final update in [partial, unrelated]) {
+      final response = await get.fromUpdate('diary', update);
+      expect(response.status, FeedbackProcessStatus.processing);
+    }
   });
 
   test('feedback requires a completed status and usable correction', () {

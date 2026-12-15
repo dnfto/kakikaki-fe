@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/app/constants/constants.dart';
 import 'package:kakikaki/app/router/router.dart';
 import 'package:kakikaki/app/widget/dialogue/premium_dialog_hleper.dart';
@@ -14,6 +13,7 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/core/utils/weekday_utils.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_flow_models.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_recommendation_language.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/feedback/diary_feedback_bloc.dart';
 import 'package:kakikaki/features/diary/presentation/widgets/ruby_text_with_highlights.dart';
@@ -48,6 +48,7 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
 
   bool _showCorrected = false;
   bool _showFurigana = true;
+  final _expandedExamples = <(String, String, String)>{};
   late final _diaryRepository = getIt<DiaryRepository>();
   String? _sharingOwner;
   bool? _shared;
@@ -75,17 +76,16 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
     _showCorrected = _hasCorrection;
 
     if (!widget.readOnly &&
+        !widget.result.feedbackSkipped &&
         !_isFailed &&
         widget.result.correctedText.trim().isNotEmpty) {
       _sharingOwner = _diaryRepository.currentUserId;
       if (_sharingOwner != null) unawaited(_loadSharing());
     }
 
-    if (!widget.readOnly) {
-      bloc.add(DiaryFeedbackEvent.loadBookmarksRequested(
-          diaryId: widget.result.diaryId,
-          recommendations: widget.result.recommendations));
-    }
+    bloc.add(DiaryFeedbackEvent.loadBookmarksRequested(
+        diaryId: widget.result.diaryId,
+        recommendations: widget.result.recommendations));
   }
 
   @override
@@ -248,7 +248,14 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
 
   @override
   Widget buildPage(BuildContext context, DiaryFeedbackState state) {
-    if (widget.readOnly) return _buildGrammarTab(state);
+    if (widget.readOnly) {
+      return CommonTabWidget(tabs: [
+        TabItem(title: context.l10n.feedback, content: _buildGrammarTab(state)),
+        TabItem(
+            title: context.l10n.diary_feedback_tab_recommendation,
+            content: _buildRecommendationTab(state)),
+      ], tabController: _tabController);
+    }
     return PopScope(
       canPop: _canPop,
       onPopInvokedWithResult: (didPop, result) async {
@@ -340,8 +347,9 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
     final generatedOffline = widget.result.generatedOffline;
     final canManageSharing = _canManageSharing;
     final controls = [
-      _buildFeedbackToggle(l10n.diary_feedback_furigana, _showFurigana,
-          (value) => safeSetState(() => _showFurigana = value)),
+      if (!widget.result.feedbackSkipped)
+        _buildFeedbackToggle(l10n.diary_feedback_furigana, _showFurigana,
+            (value) => safeSetState(() => _showFurigana = value)),
       if (_hasCorrection || generatedOffline)
         _buildFeedbackToggle(
           l10n.diary_feedback_corrected,
@@ -460,14 +468,16 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
                               baseStyle: context.h5_400Style,
                               isFuriganaVisible: _showFurigana,
                             ),
-                            const SizedBox(height: 6),
-                            RubyTextWithHighlights(
-                              originalText: spelling.original,
-                              text: spelling.corrected,
-                              baseStyle: context.h5_400Style,
-                              highlightColor: context.palette.error,
-                              isFuriganaVisible: _showFurigana,
-                            ),
+                            if (spelling.original != spelling.corrected) ...[
+                              const SizedBox(height: 6),
+                              RubyTextWithHighlights(
+                                originalText: spelling.original,
+                                text: spelling.corrected,
+                                baseStyle: context.h5_400Style,
+                                highlightColor: context.palette.error,
+                                isFuriganaVisible: _showFurigana,
+                              ),
+                            ],
                             const Divider(height: 22),
                             RubyText(
                               text: spelling.reason,
@@ -487,7 +497,9 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
                     child: Text(
                       _isFailed
                           ? context.l10n.diary_feedback_no_feedback
-                          : context.l10n.diary_feedback_no_error_found,
+                          : widget.result.feedbackSkipped
+                              ? context.l10n.diary_feedback_skipped
+                              : context.l10n.diary_feedback_no_error_found,
                       style: context.h6_400Style,
                     ),
                   ),
@@ -500,7 +512,7 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
   }
 
   Widget _buildRecommendationTab(DiaryFeedbackState state) {
-    final languageCode = getIt<GlobalBloc>().state.languageCode;
+    final languageCode = Localizations.localeOf(context).languageCode;
     final recommendations = widget.result.recommendations;
 
     // 💡 변경: Column과 Expanded를 제거하고 순수 ListView만 반환합니다.
@@ -511,6 +523,17 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
         ...recommendations.asMap().entries.map((entry) {
           final index = entry.key;
           final item = entry.value;
+          final examples = diaryExamples(item.examples, languageCode);
+          final first = examples.firstOrNull;
+          final exampleJp =
+              first == null ? item.exampleJp : (first['jp'] ?? '').toString();
+          final translated = first == null
+              ? diaryTranslation(
+                  {'ko': item.exampleTranslated, 'en': item.exampleEn},
+                  languageCode)
+              : diaryTranslation(first, languageCode);
+          final exampleKey = (item.type, item.word, item.reading);
+          final examplesExpanded = _expandedExamples.contains(exampleKey);
           final isBookmarked = state.bookmarkedIndices.contains(index);
           return Container(
             key: ValueKey('diary_feedback_rec_${widget.result.diaryId}_$index'),
@@ -542,7 +565,8 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
                           DiaryFeedbackEvent.bookmarkToggled(
                               index: index,
                               item: item,
-                              diaryId: widget.result.diaryId)),
+                              diaryId: widget.result.diaryId,
+                              shared: widget.readOnly)),
                     ),
                   ],
                 ),
@@ -572,21 +596,51 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
                   ),
                   const SizedBox(height: 8),
                 ],
-                if (item.exampleJp.isNotEmpty)
-                  RubyText(
-                      text: item.exampleJp,
-                      baseStyle:
-                          context.h6_400Style.copyWith(color: Palette.gray70)),
-                if (item.exampleTranslated.isNotEmpty &&
-                    languageCode == 'ko') ...[
-                  Text(item.exampleTranslated,
+                if (exampleJp.isNotEmpty || examples.length > 1)
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                        child: RubyText(
+                            text: exampleJp,
+                            baseStyle: context.h6_400Style
+                                .copyWith(color: Palette.gray70))),
+                    if (examples.length > 1)
+                      IconButton(
+                        tooltip: context.l10n.study_card_other_examples_title,
+                        isSelected: examplesExpanded,
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                        selectedIcon:
+                            const Icon(Icons.keyboard_arrow_up_rounded),
+                        color: context.palette.primary,
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        onPressed: () => setState(() {
+                          if (examplesExpanded) {
+                            _expandedExamples.remove(exampleKey);
+                          } else {
+                            _expandedExamples.add(exampleKey);
+                          }
+                        }),
+                      ),
+                  ]),
+                if (languageCode != 'ja' && translated.isNotEmpty)
+                  Text(translated,
                       style:
                           context.h7_400Style.copyWith(color: Palette.gray60)),
+                if (examplesExpanded) ...[
+                  for (final ex in examples.skip(1))
+                    Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              RubyText(
+                                  text: (ex['jp'] ?? '').toString(),
+                                  baseStyle: context.h6_400Style),
+                              if (languageCode != 'ja' &&
+                                  diaryTranslation(ex, languageCode).isNotEmpty)
+                                Text(diaryTranslation(ex, languageCode))
+                            ])),
                 ],
-                if (item.exampleEn.isNotEmpty && languageCode == 'en')
-                  Text(item.exampleEn,
-                      style:
-                          context.h7_400Style.copyWith(color: Palette.gray50)),
               ],
             ),
           );
@@ -598,6 +652,8 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
             shrinkWrap: true,
             icon: Icons.lightbulb_outline,
             text: switch (widget.result) {
+              DiaryFeedbackResult(feedbackSkipped: true) =>
+                context.l10n.diary_feedback_skipped,
               DiaryFeedbackResult(analysisFailed: true) =>
                 context.l10n.diary_feedback_no_recommendation_failed,
               DiaryFeedbackResult(recommendationsUnavailable: true) =>

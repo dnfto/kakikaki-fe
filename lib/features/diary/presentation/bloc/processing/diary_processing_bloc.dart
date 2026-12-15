@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart' show WidgetsBinding, debugPrint;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -32,8 +35,13 @@ class DiaryProcessingBloc
       : super(const DiaryProcessingState()) {
     onWithoutAutoLoading<DiaryProcessingStarted>(_onStarted);
     onWithoutAutoLoading<DiaryProcessingWatchRequested>(_onWatchRequested);
-    onWithoutAutoLoading<DiaryProcessingCompleted>((event, emit) =>
-        emit(DiaryProcessingState(isDone: true, result: event.result)));
+    onWithoutAutoLoading<DiaryProcessingCompleted>((event, emit) {
+      emit(DiaryProcessingState(isDone: true, result: event.result));
+      if (_timer != null) {
+        WidgetsBinding.instance
+            .addPostFrameCallback((_) => _mark('done_frame'));
+      }
+    });
     onWithoutAutoLoading<DiaryProcessingFailed>((event, emit) => emit(
         state.copyWith(
             isDone: false, isError: true, errorMessage: event.errorMessage)));
@@ -47,6 +55,18 @@ class DiaryProcessingBloc
   String? _localRequestId;
   String? _unsavedLocalFeedbackLanguageCode;
   String? _onlineRequestId;
+  Stopwatch? _timer;
+  void _mark(String stage) {
+    final timer = _timer;
+    if (timer == null) return;
+    debugPrint(jsonEncode({
+      'event': 'diary_timing',
+      'requestId': _onlineRequestId,
+      'stage': stage,
+      'elapsedMs': timer.elapsedMilliseconds,
+    }));
+  }
+
   String? _onlineLanguageCode;
   String? _userId;
   String? _savedLocalDiaryId;
@@ -108,11 +128,17 @@ class DiaryProcessingBloc
       action: () async {
         final String diaryId;
         try {
+          _onlineRequestId ??= newRequestId();
+          if (const bool.fromEnvironment('DIARY_TIMING')) {
+            _timer = Stopwatch()..start();
+            _mark('submit');
+          }
           diaryId = await _diaryRepository.submitForFeedback(
             payload,
             languageCode: _onlineLanguageCode ??= global.languageCode,
-            requestId: _onlineRequestId ??= newRequestId(),
+            requestId: _onlineRequestId!,
           );
+          _mark('submit_ack');
         } on DiaryFeedbackCostChanged {
           if (emit.isDone) return;
           emit(DiaryProcessingState(
@@ -130,6 +156,10 @@ class DiaryProcessingBloc
             errorMessage: l10n.diary_points_insufficient_title,
           ));
           return;
+        } catch (_) {
+          // DB errors can contain submitted values. Keep them out of global reporters.
+          _mark('submit_failed');
+          throw Exception('Diary submission failed');
         }
         if (_diaryRepository.currentUserId == userId) {
           unawaited(DiaryDraftStore.instance.discardSubmitted(userId, payload));
@@ -178,18 +208,23 @@ class DiaryProcessingBloc
     void finish(DiaryProcessingEvent event) {
       if (finished || isClosed) return;
       finished = true;
+      _mark(event is DiaryProcessingCompleted ? 'result_ready' : 'failed');
       unawaited(_diaryUpdates?.cancel());
       add(event);
     }
 
-    Future<void> checkFeedback() async {
+    Future<void> checkFeedback([DiaryListItem? snapshot]) async {
       if (finished || isClosed) return;
       if (_diaryRepository.currentUserId != userId) {
         finish(failure);
         return;
       }
       try {
-        final response = await _getDiaryFeedback(diaryId);
+        _mark(snapshot == null ? 'read_start' : 'snapshot_start');
+        final response = snapshot == null
+            ? await _getDiaryFeedback(diaryId)
+            : await _getDiaryFeedback.fromUpdate(diaryId, snapshot);
+        _mark('read_end');
         if (_diaryRepository.currentUserId != userId) {
           finish(failure);
           return;
@@ -207,10 +242,11 @@ class DiaryProcessingBloc
 
     _diaryUpdates = _diaryRepository.watchUpdates(diaryId: diaryId).listen(
       (diary) {
+        _mark(diary == null ? 'subscribed' : 'realtime');
         if (diary == null ||
             GetDiaryFeedbackUseCase.statusFor(diary) !=
                 FeedbackProcessStatus.processing) {
-          unawaited(checkFeedback());
+          unawaited(checkFeedback(diary));
         }
       },
       onError: (Object _) => finish(failure),

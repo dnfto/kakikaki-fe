@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 import 'package:kakikaki/core/error/error_reporter.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_markup.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
 import 'package:kakikaki/features/diary/domain/model/spelling_feedback_item.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_recommendation_repository.dart';
@@ -35,33 +36,38 @@ class BuildDiaryFeedbackResultUseCase {
             .timeout(const Duration(seconds: 8));
       } on Exception catch (error) {
         recommendationsUnavailable = true;
-        ErrorReporter.ignoreExpected(error,
+        ErrorReporter.ignoreExpected(error.runtimeType,
             context: 'load feedback recommendations');
       }
     }
 
-    // [Guideline 4 & 3 적용] 무식한 for문 파싱 대신, List map과 fromJson 팩토리를 이용해 깔끔하게 맵핑
-    final spellings = (correctionNotes is List)
-        ? correctionNotes
-            .whereType<Map<String, dynamic>>()
-            .map((note) => SpellingFeedbackItem.fromJson({
-                  'original': note['original']?.toString() ?? '',
-                  'corrected': note['corrected']?.toString() ?? '',
-                  'reason': note['reason']?.toString() ?? '',
-                }))
-            .toList()
-        : <SpellingFeedbackItem>[];
+    String clean(String text) => cleanDiaryMarkup(text, content);
+    final spellings = <SpellingFeedbackItem>[];
+    if (correctionNotes is List) {
+      for (final note in correctionNotes.whereType<Map<String, dynamic>>()) {
+        final from = note['original']?.toString() ?? '';
+        final to = note['corrected']?.toString() ?? '';
+        final before = clean(from);
+        final after = clean(to);
+        if (from != to && before == after) continue;
+        spellings.add(SpellingFeedbackItem(
+          original: before,
+          corrected: after,
+          reason: clean(note['reason']?.toString() ?? ''),
+        ));
+      }
+    }
 
     return DiaryFeedbackResult(
       diaryId: diaryId,
       date: createdAt,
       originalText: content,
-      correctedText: correctedContent,
+      correctedText: clean(correctedContent),
       analysisFailed: analysisFailed,
       generatedOffline: generatedOffline,
       recommendationsUnavailable: recommendationsUnavailable,
-      contentFurigana: contentFurigana,
-      correctedContentFurigana: correctedContentFurigana,
+      contentFurigana: clean(contentFurigana),
+      correctedContentFurigana: clean(correctedContentFurigana),
       spellingFeedback: spellings,
       recommendations: recommendations,
     );

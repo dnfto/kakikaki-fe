@@ -3,6 +3,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 import 'package:kakikaki/core/domain/model/part_of_speech.dart';
 
+import 'package:kakikaki/features/diary/domain/model/diary_recommendation_language.dart';
+
 part 'diary_recommendation_item.freezed.dart';
 part 'diary_recommendation_item.g.dart';
 
@@ -41,18 +43,20 @@ class DiaryRecommendationItem with _$DiaryRecommendationItem {
     required String exampleJp,
     required String exampleTranslated,
     required String exampleEn,
+    @Default([]) List<Map<String, dynamic>> examples,
     @_JLPTLevelConverter() required JLPTLevel level,
   }) = _DiaryRecommendationItem;
 
   factory DiaryRecommendationItem.fromJson(Map<String, dynamic> json) =>
       _$DiaryRecommendationItemFromJson(json);
 
-  factory DiaryRecommendationItem.fromJoinedData(Map<String, dynamic> map) {
+  factory DiaryRecommendationItem.fromJoinedData(Map<String, dynamic> map,
+      {String languageCode = 'ko'}) {
     // 1. 'word' 혹은 'grammar' 알맹이 데이터 추출
     final type = map['item_type']?.toString() ?? 'word';
     final data = (type == 'word') ? map['word'] : map['grammar'];
 
-    if (data == null)
+    if (data == null) {
       return const DiaryRecommendationItem(
           word: '',
           reading: '',
@@ -63,13 +67,12 @@ class DiaryRecommendationItem with _$DiaryRecommendationItem {
           exampleTranslated: '',
           exampleEn: '',
           level: JLPTLevel.etc);
+    }
 
     // 2. 의미 추출 (Map 구조 대응)
     final meaningMap = data['meanings'] ?? data['meaning'] ?? {};
-    final String meaning = meaningMap['ko']?.toString() ?? '';
-
-    // 3. 예문 추출 (리스트의 첫 번째 항목)
-    final List examples = data['examples'] as List? ?? [];
+    final meaning = diaryTranslation(meaningMap, languageCode);
+    final examples = diaryExamples(data['examples'], languageCode);
     final firstEx = examples.isNotEmpty ? examples.first : {};
 
     return DiaryRecommendationItem(
@@ -86,6 +89,7 @@ class DiaryRecommendationItem with _$DiaryRecommendationItem {
       exampleJp: firstEx['jp']?.toString() ?? '',
       exampleTranslated: firstEx['ko']?.toString() ?? '',
       exampleEn: firstEx['en']?.toString() ?? '',
+      examples: examples,
       level: JLPTLevel.fromString(data['level']?.toString() ?? 'ETC'),
     );
   }

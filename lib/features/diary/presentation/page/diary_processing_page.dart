@@ -1,3 +1,4 @@
+import 'package:kakikaki/app/service/analytics_service.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -44,6 +45,7 @@ class _DiaryProcessingState extends BaseScaffoldPageState<DiaryProcessingPage,
         );
 
   DiaryProcessingState? _announcedFailure;
+  bool _completionLogged = false;
 
   bool get _usesLocalAi => widget.payload?.useLocalAi ?? false;
 
@@ -54,6 +56,17 @@ class _DiaryProcessingState extends BaseScaffoldPageState<DiaryProcessingPage,
   void handleBlocStateListener(
       BuildContext context, DiaryProcessingState state) {
     super.handleBlocStateListener(context, state);
+    if (!_completionLogged &&
+        state.isDone &&
+        !state.isError &&
+        widget.payload != null) {
+      _completionLogged = true;
+      unawaited(AnalyticsService.event('diary_created', {
+        'editor_variant':
+            AnalyticsService.compactEditor ? 'compact' : 'control',
+        'feedback_mode': _usesLocalAi ? 'offline' : 'online',
+      }));
+    }
     if (!_usesLocalAi ||
         !state.isError ||
         ModalRoute.of(context)?.isCurrent == false ||

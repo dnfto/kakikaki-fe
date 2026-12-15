@@ -12,6 +12,7 @@ class DiaryFeedbackEvent with _$DiaryFeedbackEvent {
     required int index,
     required DiaryRecommendationItem item,
     required String diaryId,
+    @Default(false) bool shared,
   }) = DiaryFeedbackBookmarkToggled;
 
   const factory DiaryFeedbackEvent.deleteRequested({

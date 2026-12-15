@@ -42,6 +42,29 @@ void main() {
   });
   tearDownAll(() => Supabase.instance.dispose());
 
+  testWidgets('online submission reaches a complete frame without refetching',
+      (tester) async {
+    final updates = StreamController<DiaryListItem?>.broadcast();
+    addTearDown(updates.close);
+    final repository = _DiaryRepository()
+      ..feedbackStatus = 'pending'
+      ..diaryUpdates = updates.stream;
+    await _openPage(tester, repository);
+    await tester.pump();
+    expect(repository.onlineRequestIds.single, hasLength(36));
+    final snapshot = repository.diary('diary').copyWith(
+          feedbackStatus: 'completed',
+          correctedContent: _DiaryRepository.correction,
+          correctionNotes: const [],
+          contentFurigana: '',
+          correctedContentFurigana: '',
+        );
+    updates.add(snapshot);
+    await tester.pumpAndSettle();
+    expect(repository.reads, 1);
+    expect(find.text('피드백 분석 완료!'), findsOneWidget);
+  });
+
   testWidgets('a failed online analysis does not show the success screen',
       (tester) async {
     final repository = _DiaryRepository();
@@ -74,11 +97,16 @@ void main() {
         note: find.textContaining('다른 화면에 계셔도 피드백이 진행됩니다'));
 
     repository.feedbackStatus = 'completed';
-    updates.add(repository.diary(diaryId));
+    updates.add(repository.diary(diaryId).copyWith(
+      contentFurigana: 'original',
+      correctedContentFurigana: 'corrected',
+      correctionNotes: const [],
+    ));
     await tester.pumpAndSettle();
     expect(find.text('피드백 분석 완료!'), findsOneWidget);
     expect(find.text('피드백 보러가기'), findsOneWidget);
     expect(repository.onlineRequests, 0);
+    expect(repository.reads, 1);
     expect(repository.localRequests, isEmpty);
   });
 
@@ -494,8 +522,12 @@ class _DiaryRepository extends Fake implements DiaryRepository {
     return 'diary';
   }
 
+  int reads = 0;
   @override
-  Future<DiaryListItem> getDiary(String diaryId) async => diary(diaryId);
+  Future<DiaryListItem> getDiary(String diaryId) async {
+    reads++;
+    return diary(diaryId);
+  }
 
   DiaryListItem diary(String diaryId) {
     final status = feedbackStatus ?? (canSave ? 'completed' : 'failed');
