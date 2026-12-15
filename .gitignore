@@ -217,8 +217,17 @@ lib/l10n/ko.arb
 assets/data/*
 !assets/data/kanji.db
 !assets/data/KanjiVG-NOTICE.md
+!assets/data/dictionary_examples.json
 
 # 로컬/실수로 생성된 파일
 nul
 **/project.pbxproj.bak
 android/local copy.properties
+
+# Opt-in synthetic model reviews and local runs
+*.review.json
+/benchmark/diary/results/
+
+# Local iOS environment settings and editor backups
+/ios/Env.*.xcconfig
+/ios/Env.*.xcconfig.save

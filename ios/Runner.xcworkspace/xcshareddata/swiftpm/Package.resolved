@@ -1,5 +1,4 @@
 {
-  "originHash" : "b2814a787346c7b5bda62850a6639c271338ce63e3e5ae438b72bf9ca82608f8",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -26,6 +25,15 @@
       "state" : {
         "revision" : "2781038865a80e2c425a1da12cc1327bcd56501f",
         "version" : "1.7.6"
+      }
+    },
+    {
+      "identity" : "cwlcatchexception",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/mattgallagher/CwlCatchException.git",
+      "state" : {
+        "revision" : "07b2ba21d361c223e25e3c1e924288742923f08c",
+        "version" : "2.2.1"
       }
     },
     {
@@ -155,5 +163,5 @@
       }
     }
   ],
-  "version" : 3
+  "version" : 2
 }

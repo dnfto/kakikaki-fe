@@ -67,6 +67,8 @@ dependencies:
   firebase_messaging: ^16.1.2
   firebase_analytics: ^12.1.3
   tutorial_coach_mark: ^1.3.3
+  speech_to_text: ^7.5.0
+  firebase_remote_config: ^6.7.1
 
 dev_dependencies:
   flutter_test:
@@ -105,3 +107,4 @@ flutter:
     - assets/data/kanji.db
     - assets/data/dictionary_jlpt_levels.json
     - assets/data/jmdict_frequency.json
+    - assets/data/dictionary_examples.json
