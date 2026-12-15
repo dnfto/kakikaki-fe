@@ -10,6 +10,9 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/features/diary/data/source/diary_draft_store.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_draft.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_feedback_result.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
+import 'package:kakikaki/core/domain/model/part_of_speech.dart';
+import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/shared_diary.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
@@ -33,10 +36,12 @@ void main() {
     final repository = _DiaryRepository();
     final homeBloc = HomeBloc(repository, _FeedbackUseCase());
     getIt.registerSingleton<HomeBloc>(homeBloc);
-    getIt.registerSingleton<GlobalBloc>(_GlobalBloc());
+    getIt.registerSingleton<GlobalBloc>(
+        _GlobalBloc(user: const User(id: "signed-in-user")));
     getIt.registerSingleton<DiaryRepository>(repository);
+    final bookmarks = _Bookmarks();
     getIt.registerFactory<DiaryFeedbackBloc>(
-        () => DiaryFeedbackBloc(_Bookmarks(), repository));
+        () => DiaryFeedbackBloc(bookmarks, repository));
     addTearDown(() async {
       await getIt.unregister<DiaryFeedbackBloc>();
       await getIt.unregister<DiaryRepository>();
@@ -104,6 +109,24 @@ void main() {
     expect(find.text('※ 이 피드백은 오프라인 AI를 통해 생성되었습니다.'), findsOneWidget);
     expect(find.byIcon(Icons.edit), findsNothing);
     expect(find.byIcon(Icons.delete), findsNothing);
+    await tester.tap(find.text('추천표현'));
+    await tester.pumpAndSettle();
+    expect(find.text('공유 추천 표현'), findsOneWidget);
+    expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.bookmark_border));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.bookmark), findsOneWidget);
+    expect(bookmarks.saved, isTrue);
+    expect(bookmarks.lastUser, 'signed-in-user');
+    expect(bookmarks.lastShared, isTrue);
+    await tester.tap(find.byIcon(Icons.bookmark));
+    await tester.pumpAndSettle();
+    expect(bookmarks.saved, isFalse);
+    expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+    expect(find.text('두 번째 예문'), findsNothing);
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('두 번째 예문'), findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
 
@@ -359,7 +382,30 @@ class _PendingFeedbackUseCase extends Fake implements GetDiaryFeedbackUseCase {
   }
 }
 
-class _Bookmarks extends Fake implements BookmarkRepository {}
+class _Bookmarks extends Fake implements BookmarkRepository {
+  bool saved = false;
+  String? lastUser;
+  bool? lastShared;
+  @override
+  Future<Set<int>> fetchBookmarkedIndices({
+    required String userId,
+    required String diaryId,
+    required List<DiaryRecommendationItem> recommendations,
+  }) async =>
+      saved ? {0} : {};
+  @override
+  Future<void> toggleBookmark({
+    required DiaryRecommendationItem item,
+    required String userId,
+    required String diaryId,
+    required bool currentStatus,
+    bool shared = false,
+  }) async {
+    lastUser = userId;
+    lastShared = shared;
+    saved = !currentStatus;
+  }
+}
 
 class _DiaryRepository extends Fake implements DiaryRepository {
   final limits = <int?>[];
@@ -377,7 +423,22 @@ class _DiaryRepository extends Fake implements DiaryRepository {
         correctedContentFurigana: ' [日記](にっき)を書きました。\r\n明日も書きます。 ',
         generatedOffline: true,
         spellingFeedback: [],
-        recommendations: [],
+        recommendations: const [
+          DiaryRecommendationItem(
+              word: '日記',
+              reading: 'にっき',
+              pos: PartOfSpeech.noun,
+              meaningTranslated: '공유 추천 표현',
+              connection: '',
+              exampleJp: '最初の例文。',
+              exampleTranslated: '첫 예문',
+              exampleEn: '',
+              level: JLPTLevel.n5,
+              examples: [
+                {'jp': '最初の例文。', 'ko': '첫 예문'},
+                {'jp': '二つ目の例文。', 'ko': '두 번째 예문'}
+              ])
+        ],
       );
 
   @override

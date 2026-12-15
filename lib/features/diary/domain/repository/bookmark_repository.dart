@@ -15,5 +15,6 @@ abstract class BookmarkRepository {
     required String userId,
     required String diaryId,
     required bool currentStatus,
+    bool shared = false,
   });
 }

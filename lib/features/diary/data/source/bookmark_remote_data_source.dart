@@ -32,7 +32,7 @@ class BookmarkRemoteDataSource {
     final uniqueTitles = grammarToIndices.keys.toList();
 
     // [Guideline 4] 순차적으로 5번 기다리던 DB 조회를 Future.wait으로 병렬 처리! (속도 5배 향상)
-    final futures = await Future.wait([
+    final catalog = await Future.wait([
       uniqueWords.isNotEmpty
           ? client
               .from('vocabulary')
@@ -45,85 +45,42 @@ class BookmarkRemoteDataSource {
               .select('id, title')
               .inFilter('title', uniqueTitles)
           : Future.value([]),
-      client
-          .from('user_recommendations')
-          .select('item_type, word_id, grammar_id')
-          .eq('user_id', userId)
-          .eq('diary_id', diaryId)
-          .eq('is_bookmarked', true),
-      uniqueWords.isNotEmpty
-          ? client
-              .from('study_items')
-              .select('word')
-              .eq('user_id', userId)
-              .eq('type', 'word')
-              .inFilter('word', uniqueWords)
-          : Future.value([]),
-      uniqueTitles.isNotEmpty
-          ? client
-              .from('study_items')
-              .select('word')
-              .eq('user_id', userId)
-              .eq('type', 'grammar')
-              .inFilter('word', uniqueTitles)
-          : Future.value([]),
     ]);
-
-    // [Guideline 4] 무식한 for문 + add() 방식을 Dart의 Map/Set 컴프리헨션으로 우아하게 최적화!
     final wordIdByWord = {
-      for (final row in futures[0])
-        if (row['word'] != null && row['id'] != null)
-          row['word'].toString(): row['id'] as int
+      for (final row in catalog[0]) row['word'].toString(): row['id'] as int,
     };
-
     final grammarIdByTitle = {
-      for (final row in futures[1])
-        if (row['title'] != null && row['id'] != null)
-          row['title'].toString(): row['id'] as int
+      for (final row in catalog[1]) row['title'].toString(): row['id'] as int,
     };
-
-    final bookmarkedWordIds = (futures[2])
-        .where((r) => r['item_type'] == 'word' && r['word_id'] != null)
-        .map((r) => r['word_id'] as int)
-        .toSet();
-
-    final bookmarkedGrammarIds = (futures[2])
-        .where((r) => r['item_type'] == 'grammar' && r['grammar_id'] != null)
-        .map((r) => r['grammar_id'] as int)
-        .toSet();
-
-    final expressionsInVocabulary = {
-      ...(futures[3])
-          .map((r) => (r['word'] ?? '').toString())
-          .where((w) => w.isNotEmpty),
-      ...(futures[4])
-          .map((r) => (r['word'] ?? '').toString())
-          .where((w) => w.isNotEmpty),
+    final saved = await Future.wait([
+      wordIdByWord.isEmpty
+          ? Future.value([])
+          : client
+              .from('user_recommendations')
+              .select('word_id')
+              .eq('user_id', userId)
+              .eq('item_type', 'word')
+              .eq('is_bookmarked', true)
+              .inFilter('word_id', wordIdByWord.values.toList()),
+      grammarIdByTitle.isEmpty
+          ? Future.value([])
+          : client
+              .from('user_recommendations')
+              .select('grammar_id')
+              .eq('user_id', userId)
+              .eq('item_type', 'grammar')
+              .eq('is_bookmarked', true)
+              .inFilter('grammar_id', grammarIdByTitle.values.toList()),
+    ]);
+    final savedWordIds = saved[0].map((row) => row['word_id']).toSet();
+    final savedGrammarIds = saved[1].map((row) => row['grammar_id']).toSet();
+    final bookmarkedIndices = <int>{
+      for (final entry in wordIdByWord.entries)
+        if (savedWordIds.contains(entry.value)) ...wordToIndices[entry.key]!,
+      for (final entry in grammarIdByTitle.entries)
+        if (savedGrammarIds.contains(entry.value))
+          ...grammarToIndices[entry.key]!,
     };
-
-    final bookmarkedIndices = <int>{};
-
-    for (final entry in wordIdByWord.entries) {
-      if (bookmarkedWordIds.contains(entry.value) ||
-          expressionsInVocabulary.contains(entry.key)) {
-        bookmarkedIndices.addAll(wordToIndices[entry.key] ?? const <int>[]);
-      }
-    }
-
-    for (final entry in grammarIdByTitle.entries) {
-      if (bookmarkedGrammarIds.contains(entry.value) ||
-          expressionsInVocabulary.contains(entry.key)) {
-        bookmarkedIndices.addAll(grammarToIndices[entry.key] ?? const <int>[]);
-      }
-    }
-
-    for (final word in expressionsInVocabulary) {
-      if (!wordIdByWord.containsKey(word) &&
-          !grammarIdByTitle.containsKey(word)) {
-        bookmarkedIndices.addAll(
-            wordToIndices[word] ?? grammarToIndices[word] ?? const <int>[]);
-      }
-    }
 
     return bookmarkedIndices;
   }
@@ -134,6 +91,7 @@ class BookmarkRemoteDataSource {
     required String userId,
     required String? diaryId,
     required bool currentStatus,
+    bool shared = false,
   }) async {
     final client = SupabaseUtils.getClientOrNull();
     if (client == null) {
@@ -141,6 +99,19 @@ class BookmarkRemoteDataSource {
     }
 
     try {
+      if (shared) {
+        if (client.auth.currentUser?.id != userId) {
+          throw Exception('Bookmark account changed');
+        }
+        await client.rpc('set_shared_diary_bookmark', params: {
+          'p_diary_id': diaryId,
+          'p_type': item.type,
+          'p_word': item.word,
+          'p_bookmarked': !currentStatus,
+        });
+        VocabularyListRemoteDataSource.invalidateBookmarksFor(userId);
+        return;
+      }
       int? itemId;
       final table = item.type == 'word' ? 'vocabulary' : 'grammar';
       final column = item.type == 'word' ? 'word' : 'title';
@@ -270,13 +241,11 @@ class BookmarkRemoteDataSource {
               .eq('id', existingStudyItem['id']);
         }
       } else {
-        final existingRec = await query.limit(1).maybeSingle();
-        if (existingRec != null) {
-          await client
-              .from('user_recommendations')
-              .update({'is_bookmarked': false}).eq('id', existingRec['id']);
-          VocabularyListRemoteDataSource.invalidateBookmarksFor(userId);
-        }
+        await client.rpc('remove_vocabulary_bookmarks', params: {
+          'p_word_ids': item.type == 'word' ? [itemId] : <int>[],
+          'p_grammar_ids': item.type == 'grammar' ? [itemId] : <int>[],
+        });
+        VocabularyListRemoteDataSource.invalidateBookmarksFor(userId);
       }
     } catch (e, stackTrace) {
       Log.e('Bookmark Error',

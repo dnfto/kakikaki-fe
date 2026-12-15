@@ -29,11 +29,13 @@ class BookmarkRepositoryImpl extends BaseRepository
     required String userId,
     required String diaryId,
     required bool currentStatus,
+    bool shared = false,
   }) =>
       _dataSource.toggleBookmark(
         item: item,
         userId: userId,
         diaryId: diaryId,
         currentStatus: currentStatus,
+        shared: shared,
       );
 }
