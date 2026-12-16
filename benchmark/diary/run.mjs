@@ -14,11 +14,11 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { summarize, quality, sum, compare, mismatch } from './metrics.mjs';
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const src = dir + '../../supabase/functions/gemini-agent/';
-const dataset = JSON.parse(read(dir + 'cases.json'));
 const { values: v, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     'legacy-timeouts': { type: 'boolean' },
+    'legacy-enrichment': { type: 'boolean' },
     trial: { type: 'boolean' },
     baseline: { type: 'boolean' },
     compact: { type: 'boolean' },
@@ -36,6 +36,11 @@ const { values: v, positionals } = parseArgs({
   },
 });
 const hash = (x) => createHash('sha256').update(x).digest();
+// Keep the six historical cases and their comparison hash unchanged.
+const singleCase = v.cases === 'recovery' || v.cases === 'coverage';
+const datasetBytes = read(dir + (singleCase ? v.cases + '.json' : 'cases.json'));
+const parsed = JSON.parse(datasetBytes);
+const dataset = singleCase ? { version: parsed.version, cases: [parsed] } : parsed;
 const models = {
   groq120: ['groq', 'openai/gpt-oss-120b'],
   groq20: ['groq', 'openai/gpt-oss-20b'],
@@ -65,6 +70,7 @@ if (v.cases && v.cases.split(',').some((id) => !dataset.cases.some((c) => c.id =
   throw Error('Unknown synthetic case');
 if (v.targets.includes('lookup') && (!v.live || v.targets !== 'lookup' || v.workflow || v.cases))
   throw Error('Use --live --targets lookup alone');
+if (v['legacy-enrichment'] && !v.workflow) throw Error('Use --legacy-enrichment only with --workflow');
 const cases =
   v.targets === 'lookup'
     ? [{ id: 'missing', text: '' }]
@@ -105,6 +111,7 @@ if ([v.baseline, v.trial, v.compact].filter(Boolean).length > 1)
 const config = {
   harnessSha256,
   legacyTimeouts: !!v['legacy-timeouts'],
+  legacyEnrichment: !!v['legacy-enrichment'],
   trial: !!v.trial,
   compact: !!v.compact,
   baseline: !!v.baseline,
@@ -118,7 +125,7 @@ const config = {
   language: 'ko',
   caseIds: cases.map((x) => x.id),
   sourceSha256: rev,
-  datasetSha256: hash(read(dir + 'cases.json')).toString('hex'),
+  datasetSha256: hash(datasetBytes).toString('hex'),
 };
 const report = { timestamp, dataset: dataset.version, config, rows: [], summary: {} };
 const project = process.env.BENCH_PROJECT_REF;
@@ -172,6 +179,7 @@ function deploy() {
   );
   const plan = {
     legacyTimeouts: config.legacyTimeouts,
+    legacyEnrichment: config.legacyEnrichment,
     trial: config.trial,
     targets,
     cases: cases.map(({ id, text }) => ({ id, text })),
@@ -214,6 +222,7 @@ async function one(item, target, iteration) {
 
   const attempts = trace?.attempts ?? [];
   const corrections = attempts.filter((a) => a.task === 'diary');
+  const primary = corrections.filter((a) => !a.validation?.audit).at(-1);
   const mismatched = v.live && base.ok && mismatch(target, attempts);
   const row = {
     ...base,
@@ -226,9 +235,12 @@ async function one(item, target, iteration) {
     attempts,
     totalMs,
     ok: !!base.ok && !mismatched,
-    fallback: ['diary', 'grammar', 'enrichment'].some((t) => attempts.filter((a) => a.task === t).length > 1),
-    model: corrections.at(-1)?.reportedModel ?? corrections.at(-1)?.model ?? null,
-    provider: corrections.at(-1)?.provider ?? null,
+    fallback: ['diary', 'grammar', 'enrichment'].some(
+      (t) => attempts.filter((a) => a.task === t && !a.validation?.audit).length > 1,
+    ),
+    audit: corrections.some((a) => a.validation?.audit),
+    model: primary?.reportedModel ?? primary?.model ?? null,
+    provider: primary?.provider ?? null,
     discoveryMs: trace?.discoveryMs,
     quotaMs: trace?.quotaMs,
     accountingMs: trace?.accountingMs,

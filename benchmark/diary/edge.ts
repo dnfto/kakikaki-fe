@@ -14,7 +14,7 @@ import {
   extractRecommendationKeys,
   resolveRecommendations,
 } from './diary-recommendations.ts';
-import { legacyTimeouts, trial, cases, targets, proof, expires, workflow } from './plan.ts';
+import { legacyEnrichment, legacyTimeouts, trial, cases, targets, proof, expires, workflow } from './plan.ts';
 
 const init = performance.now();
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -24,7 +24,7 @@ const env = (k: string) => (k.startsWith('GEMINI') ? undefined : Deno.env.get(k)
 const store = healthStore(db, env);
 // The pre-handoff store had no ability to return an unused reservation.
 if (legacyTimeouts) delete store.release;
-// Benchmark-only experiment. Production uses the original reasoning settings.
+// Historical short-prompt experiment. Long production prompts set their own effort.
 const transport: typeof fetch = (url, options) => {
   if (trial && options?.method === 'POST' && String(url).startsWith('https://api.groq.com/')) {
     const body = JSON.parse(String(options.body));
@@ -33,12 +33,26 @@ const transport: typeof fetch = (url, options) => {
   }
   return fetch(url, options);
 };
+// Exercise the same bounded reading lookup for long, compiled fixtures.
+// The six historical cases keep their original benchmark configuration.
+const readingLookup = cases.some((c) => c.id === 'coverage' || c.id === 'recovery')
+  ? async (words: string[]) => {
+      const { data, error } = await db
+        .rpc('diary_readings', { p_words: words })
+        .abortSignal(AbortSignal.timeout(1200));
+      return !error && Array.isArray(data) ? data : [];
+    }
+  : undefined;
 const routes = new Map(
-  targets.map((t) => [t.key, createAiProvider(env, store, transport, t.selection, legacyTimeouts)]),
+  targets.map((t) => [
+    t.key,
+    createAiProvider(env, store, transport, t.selection, legacyTimeouts, readingLookup),
+  ]),
 );
 const initMs = performance.now() - init;
 let cold = true;
 Deno.serve(async (req) => {
+  const serverStartedAt = Date.now();
   const start = performance.now();
   if (req.method !== 'POST' || Date.now() > expires) return new Response(null, { status: 403 });
   const token = new TextEncoder().encode(req.headers.get('x-check') ?? '');
@@ -87,7 +101,7 @@ Deno.serve(async (req) => {
       return Response.json({ requestId, ok: false, error: 'lookup_failed' });
     }
   }
-  const trace = newTrace(requestId);
+  const trace = newTrace(requestId, serverStartedAt);
   let result,
     ok = false,
     postMs: number | null = null,
@@ -121,23 +135,29 @@ Deno.serve(async (req) => {
         }),
       };
       const lookup = performance.now();
-      const saved = await resolveRecommendations(fixture, keys, async (missing) => {
-        missingCount = missing.length;
-        const task = missing.some((x) => x.type === 'grammar') ? 'grammar' : 'enrichment';
-        const details = JSON.parse(
-          await ai(task)(
-            enrichmentPrompt(missing),
-            enrichmentSchema,
-            undefined,
-            undefined,
-            undefined,
-            trace,
-            legacyTimeouts ? undefined : diaryEnrichmentBudgetMs,
-          ),
-        );
+      const saved = await resolveRecommendations(
+        fixture,
+        keys,
+        legacyEnrichment
+          ? async (missing) => {
+              missingCount = missing.length;
+              const task = missing.some((x) => x.type === 'grammar') ? 'grammar' : 'enrichment';
+              const details = JSON.parse(
+                await ai(task)(
+                  enrichmentPrompt(missing),
+                  enrichmentSchema,
+                  undefined,
+                  undefined,
+                  undefined,
+                  trace,
+                  legacyTimeouts ? undefined : diaryEnrichmentBudgetMs,
+                ),
+              );
 
-        return details;
-      });
+              return details;
+            }
+          : undefined,
+      );
       enriched = missingCount > 0 && saved.wordIds.length + saved.grammarIds.length === missingCount;
       recommendationMs = performance.now() - lookup;
     }

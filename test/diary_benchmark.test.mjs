@@ -93,8 +93,19 @@ test('offline runner repeats all synthetic cases without secrets, overwrites or 
     assert.equal(result.rows.length, 12);
     assert.equal(result.summary.route.totalMs, null);
     assert.equal(result.summary.route.missed, 0);
+    assert.equal(result.config.legacyEnrichment, false);
+    assert.throws(() => cli('--legacy-enrichment'), /only with --workflow/);
     assert.doesNotMatch(JSON.stringify(result), /corrected_text|公園|x-check/);
     assert.match(cli('--compare', ...files), /Matched/);
+    cli('--cases', 'recovery', '--targets', 'groq120', '--workflow', '--label', 'recovery');
+    const smoke = JSON.parse(
+      readFileSync(dir + '/' + readdirSync(dir).find((f) => f.includes('-recovery-'))),
+    );
+    assert.equal(smoke.dataset, 'ja-recovery-1');
+    assert.equal(smoke.rows.length, 1);
+    assert.equal(smoke.summary.groq120.missed, 0);
+    assert.equal(smoke.summary.groq120.meaningFlags, 0);
+    assert.throws(() => compare(smoke, result), /Incompatible/);
     assert.throws(() => cli('--targets', 'gemini'));
     assert.throws(() => cli('--concurrency', '5'));
   } finally {
@@ -154,4 +165,40 @@ test('live benchmarks refuse the app project before deploying anything', () => {
       }),
     /Production benchmarks disabled/,
   );
+});
+
+test('the coverage case scores missed fixes and explanations separately from raw note count', () => {
+  const c = JSON.parse(readFileSync('benchmark/diary/coverage.json'));
+  assert.equal(Array.from(c.text).length, 785);
+  const edits = c.edits.map((n) => ({ ...n, reason: '문법 설명' }));
+  assert.equal(
+    edits.reduce((s, n) => s.replace(n.original, n.corrected), c.text),
+    c.reference,
+  );
+  const partial = quality(c, { corrected_text: c.reference, spelling_feedback: edits.slice(0, 3) });
+  assert.equal(partial.targets, 8);
+  assert.equal(partial.targetHits, 8);
+  assert.equal(partial.explainedTargets, 3);
+  assert.equal(quality(c, { corrected_text: c.text, spelling_feedback: edits }).targetHits, 0);
+  const all = quality(c, { corrected_text: c.reference, spelling_feedback: edits });
+  assert.equal(all.explainedTargets, 8);
+  assert.equal(all.anchorsLost, 0);
+  assert.equal(all.nonReferenceChanges, false);
+  assert.equal(all.readingsMatch, false);
+  const text = edits.slice(0, 5).reduce((s, n) => s.replace(n.original, n.corrected), c.text);
+  const marked = (s) => s.replace('昨日', '[昨日](きのう)');
+  const answer = {
+    corrected_text: text,
+    content_furigana: marked(c.text),
+    corrected_content_furigana: marked(text),
+    spelling_feedback: edits.slice(0, 5),
+  };
+  const scored = quality(c, answer);
+  assert.equal(scored.targetHits, 5);
+  assert.equal(scored.nonReferenceChanges, false);
+  assert.equal(scored.readingsMatch, true);
+  const lost = quality(c, { ...answer, corrected_text: text.replace('よく', '') });
+  assert.equal(lost.nonReferenceChanges, true);
+  assert.equal(lost.readingsMatch, false);
+  assert.equal(lost.anchorsLost, 0);
 });

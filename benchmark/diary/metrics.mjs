@@ -15,9 +15,44 @@ export function stats(values) {
 export function quality(c, result) {
   if (!result) return null;
   const text = result.corrected_text;
-  const missing = c.fix.filter((x) => !new RegExp(x, 'u').test(text)).length;
+  const found = c.fix.map((x) => new RegExp(x, 'u').test(text));
+  const missing = found.filter((hit) => !hit).length;
+  const readingsMatch = (marked, plain) => {
+    if (!marked) return false;
+    const reading = /\[([^\]\n]+)\]\([ぁ-ゖー]+\)/gu;
+    return reading.test(marked) && marked.replace(reading, '$1') === plain;
+  };
   return {
     missing,
+    ...(c.edits
+      ? {
+          targets: c.fix.length,
+          targetHits: c.fix.length - missing,
+          // Flag alternative corrections for human review as well as omissions
+          // or extra changes. A partial answer can still be free of rewrites.
+          nonReferenceChanges:
+            text !==
+            c.edits.reduce((copy, e, i) => (found[i] ? copy.replace(e.original, e.corrected) : copy), c.text),
+          readingsMatch:
+            readingsMatch(result.content_furigana, c.text) &&
+            (text === c.text || readingsMatch(result.corrected_content_furigana, text)),
+          explainedTargets: c.edits.filter(
+            ({ original, corrected }, i) =>
+              found[i] &&
+              result.spelling_feedback.some(
+                (n) =>
+                  n.original &&
+                  n.corrected &&
+                  n.original !== n.corrected &&
+                  n.reason?.trim() &&
+                  c.text.includes(n.original) &&
+                  text.includes(n.corrected) &&
+                  (n.original.includes(original) || original.includes(n.original)) &&
+                  (n.corrected.includes(corrected) || corrected.includes(n.corrected)),
+              ),
+          ).length,
+        }
+      : {}),
     anchorsLost: c.anchors.filter((x) => !new RegExp(x, 'u').test(text)).length,
     languageFlags: result.spelling_feedback.filter((n) => !/[가-힣]/u.test(n.reason)).length,
     originalHasRuby: /\[.+?\]\(.+?\)/u.test(result.content_furigana ?? ''),
@@ -38,7 +73,9 @@ export function summarize(rows) {
   const rate = (count) => (n ? count / n : null);
   const timing = {};
   for (const k of [
-    'legacyMs', 'combinedMs', 'totalMs',
+    'legacyMs',
+    'combinedMs',
+    'totalMs',
     'transportMs',
     'initMs',
     'serverMs',
@@ -66,6 +103,11 @@ export function summarize(rows) {
     successRate: rate(ok.length),
     errorRate: rate(n - ok.length),
     fallbackRate: rate(rows.filter((r) => r.fallback).length),
+    audits: rows.filter((r) => r.audit).length,
+    addedEdits: rows.flatMap((r) => r.attempts).reduce((s, a) => s + (a.validation?.addedEdits ?? 0), 0),
+    targets: q.reduce((s, v) => s + (v.targets ?? 0), 0),
+    targetHits: q.reduce((s, v) => s + (v.targetHits ?? 0), 0),
+    explainedTargets: q.reduce((s, v) => s + (v.explainedTargets ?? 0), 0),
     failedLatency: stats(rows.filter((r) => !r.ok).map((r) => r.totalMs)),
     exact: q.filter((v) => v.exact).length,
     missed: q.reduce((s, v) => s + v.missing, 0),
