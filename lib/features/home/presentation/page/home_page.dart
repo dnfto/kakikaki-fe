@@ -21,8 +21,8 @@ import 'package:kakikaki/features/admin/presentation/admin_member_entry.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
-import 'package:kakikaki/features/diary/presentation/bloc/processing/diary_processing_bloc.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/processing/retained_diary_job.dart';
+import 'package:kakikaki/features/diary/presentation/widgets/retained_diary_status.dart';
 import 'package:kakikaki/features/diary/presentation/widgets/shared_diary_card.dart';
 import 'package:kakikaki/features/home/presentation/widgets/home_drafts.dart';
 import 'package:kakikaki/features/points/data/points_repository.dart';
@@ -316,9 +316,19 @@ class _HomePageState
 
   @override
   Widget buildPage(BuildContext context, HomeState state) {
+    return RetainedDiaryBuilder(
+      builder: (context, job) => _buildHome(context, state, job),
+    );
+  }
+
+  Widget _buildHome(
+      BuildContext context, HomeState state, RetainedDiaryJob? job) {
     final isWithinWritableWeekWindow =
         _isDateWithinWritableWeekWindow(state.selectedDay);
     final selectedDiary = state.selectedDateDiary;
+    final selectedJob =
+        job != null && job.isForDay(state.selectedDay) ? job : null;
+    final hasDiary = selectedDiary != null || selectedJob != null;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -336,28 +346,37 @@ class _HomePageState
               focusedDay: state.selectedDay,
               selectedDay: state.selectedDay,
               today: DateTime.now(),
-              writtenDates: state.writtenDates,
+              writtenDates: job == null
+                  ? state.writtenDates
+                  : {
+                      ...state.writtenDates,
+                      DateUtils.dateOnly(job.payload.date.toLocal())
+                    },
               onDaySelected: (date) {
                 bloc.add(HomeEvent.dateChanged(date));
                 bloc.add(HomeEvent.loadDiaryForDate(date, false));
               },
             ),
           ),
-          if (state.isDateSelected) _buildSelectedDateRow(context, state),
+          if (state.isDateSelected)
+            _buildSelectedDateRow(context, state, hasDiary),
           const SizedBox(height: 12),
-          if (state.selectedDateDiary == null) ...[
+          if (selectedJob != null) ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: RetainedDiaryCard(job: selectedJob),
+            ),
+          ] else if (selectedDiary != null) ...[
+            const SizedBox(height: 12),
+            _buildDiaryCard(context, selectedDiary),
+          ] else ...[
             if (!isWithinWritableWeekWindow)
               _buildDateRangeNotice(context)
             else
               _buildDiaryWriteButton(context),
             const SizedBox(height: 8),
           ],
-          if (selectedDiary != null) ...[
-            const SizedBox(height: 12),
-            _buildDiaryCard(context, selectedDiary),
-          ],
-          if (RetainedDiaryProcessing.isSupported)
-            _buildLocalProcessingStatus(context),
           BlocSelector<GlobalBloc, GlobalState, String?>(
             bloc: getIt<GlobalBloc>(),
             selector: (state) => state.isLoggedIn ? state.user?.id : null,
@@ -366,6 +385,7 @@ class _HomePageState
                 : HomeDrafts(
                     key: ValueKey(userId),
                     userId: userId,
+                    processing: job?.payload,
                     onDiarySaved: () =>
                         bloc.add(const HomeEvent.refreshDiary()),
                   ),
@@ -382,11 +402,12 @@ class _HomePageState
     );
   }
 
-  Widget _buildSelectedDateRow(BuildContext context, HomeState state) {
+  Widget _buildSelectedDateRow(
+      BuildContext context, HomeState state, bool hasDiary) {
     final date = state.selectedDay;
     final l10n = context.l10n;
     final weekday = WeekdayUtils.getFullWeekdayNameSync(date.weekday, l10n);
-    final showDeadline = state.selectedDateDiary == null &&
+    final showDeadline = !hasDiary &&
         !_isFutureDate(date) &&
         !getIt<GlobalBloc>().state.isPremium;
     final hours = _remainingHoursForSelectedDate(date);
@@ -497,12 +518,6 @@ class _HomePageState
         backgroundColor: Palette.black,
         enabledTextColor: Colors.white,
         onPressed: () async {
-          final userId = _signedInAccount(getIt<GlobalBloc>().state);
-          final job = RetainedDiaryProcessing.instance.forUser(userId);
-          if (job != null && job.isProcessing) {
-            await context.push<bool>('/diary/processing', extra: job);
-            return;
-          }
           final saved = await DiaryWriteRoute(
             dateMillis: bloc.state.selectedDay.millisecondsSinceEpoch,
           ).push<bool>(context);
@@ -512,39 +527,6 @@ class _HomePageState
         },
         textStyle: context.h5_700Style.copyWith(color: Colors.white),
       ),
-    );
-  }
-
-  Widget _buildLocalProcessingStatus(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: RetainedDiaryProcessing.instance.current,
-      builder: (context, job, _) {
-        final userId = _signedInAccount(getIt<GlobalBloc>().state);
-        if (job == null ||
-            job.owner != userId ||
-            !RetainedDiaryProcessing.instance.canOpen(job)) {
-          return const SizedBox.shrink();
-        }
-        return StreamBuilder<DiaryProcessingState>(
-          stream: job.bloc.stream,
-          initialData: job.bloc.state,
-          builder: (context, snapshot) {
-            if (snapshot.data?.isDone == true) return const SizedBox.shrink();
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: CommonOutlinedButton(
-                label: context.l10n.diary_processing_local_status,
-                isExpandedWidth: true,
-                onPressed: () {
-                  if (RetainedDiaryProcessing.instance.canOpen(job)) {
-                    context.push<bool>('/diary/processing', extra: job);
-                  }
-                },
-              ),
-            );
-          },
-        );
-      },
     );
   }
 

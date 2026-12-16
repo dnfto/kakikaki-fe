@@ -31,7 +31,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Supabase.initialize(
       url: 'https://example.test',
-      anonKey: 'test-anon-key',
+      publishableKey: 'test-anon-key',
       authOptions: const FlutterAuthClientOptions(
         autoRefreshToken: false,
         detectSessionInUri: false,
@@ -63,6 +63,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.reads, 1);
     expect(find.text('피드백 분석 완료!'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a missed realtime completion and a failed read recover without resubmitting',
+      (tester) async {
+    final updates = StreamController<DiaryListItem?>.broadcast();
+    addTearDown(updates.close);
+    final repository = _DiaryRepository()
+      ..feedbackStatus = 'processing'
+      ..diaryUpdates = updates.stream
+      ..readFailures = 1;
+    await _openPage(tester, repository);
+    await tester.pump();
+    updates.addError(TimeoutException('Disconnected'));
+    await tester.pump(const Duration(seconds: 2));
+    expect(repository.reads, 2);
+    expect(find.text('피드백을 완료하지 못했어요'), findsNothing);
+    repository.feedbackStatus = 'completed';
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(find.text('피드백 분석 완료!'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
+    expect(repository.reads, 3);
+    expect(repository.onlineRequests, 1);
+    expect(updates.hasListener, isFalse);
+  });
+
+  testWidgets(
+      'persistent read outage offers status-only retry and cannot charge twice',
+      (tester) async {
+    final repository = _DiaryRepository()
+      ..feedbackStatus = 'completed'
+      ..readFailures = 5;
+    await _openPage(tester, repository);
+    await tester.pump();
+    for (final seconds in [2, 4, 8, 16]) {
+      await tester.pump(Duration(seconds: seconds));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('네트워크 오류'), findsOneWidget);
+    expect(find.text('피드백을 완료하지 못했어요'), findsNothing);
+    await tester.tap(find.text('재시도'));
+    await tester.pumpAndSettle();
+    expect(find.text('피드백 분석 완료!'), findsOneWidget);
+    expect(repository.reads, 6);
+    expect(repository.onlineRequests, 1);
+    expect(repository.watchedDiaryIds, ['diary', 'diary']);
+  });
+
+  testWidgets('switching accounts while waiting cannot reveal feedback',
+      (tester) async {
+    final repository = _DiaryRepository()..feedbackStatus = 'processing';
+    await _openPage(tester, repository);
+    await tester.pump();
+    repository.member = 'other';
+    repository.feedbackStatus = 'completed';
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(repository.reads, 1);
+    expect(find.text('피드백 분석 완료!'), findsNothing);
+    expect(repository.onlineRequests, 1);
   });
 
   testWidgets('a failed online analysis does not show the success screen',
@@ -523,9 +584,14 @@ class _DiaryRepository extends Fake implements DiaryRepository {
   }
 
   int reads = 0;
+  int readFailures = 0;
   @override
   Future<DiaryListItem> getDiary(String diaryId) async {
     reads++;
+    if (readFailures > 0) {
+      readFailures--;
+      throw TimeoutException('Disconnected');
+    }
     return diary(diaryId);
   }
 

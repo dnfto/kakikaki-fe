@@ -12,6 +12,8 @@ import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_length_limit.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
+import 'package:kakikaki/features/diary/presentation/bloc/processing/retained_diary_job.dart';
+import 'package:kakikaki/features/diary/presentation/widgets/retained_diary_status.dart';
 import 'package:kakikaki/features/points/presentation/feedback_points_dialog.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/list/diary_list_bloc.dart';
 
@@ -111,7 +113,16 @@ class _DiaryListPageState
 
   @override
   Widget buildPage(BuildContext context, DiaryListState state) {
-    if (!commonState.isLoading &&
+    return RetainedDiaryBuilder(
+      onSaved: () => bloc.add(const DiaryListEvent.loadRequested()),
+      builder: (context, job) => _buildList(context, state, job),
+    );
+  }
+
+  Widget _buildList(
+      BuildContext context, DiaryListState state, RetainedDiaryJob? job) {
+    if (job == null &&
+        !commonState.isLoading &&
         state.diaries.isEmpty &&
         !commonState.isError) {
       return EmptyStateWidget(
@@ -121,11 +132,28 @@ class _DiaryListPageState
       );
     }
 
+    final diaries = job == null
+        ? state.diaries
+        : state.diaries.where((diary) => !job.replaces(diary)).toList();
+    // The repository returns the newest entries first, including future dates.
+    final position = job == null
+        ? -1
+        : diaries
+            .takeWhile((diary) => diary.createdAt.isAfter(job.payload.date))
+            .length;
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: state.diaries.length,
-      itemBuilder: (context, index) =>
-          _buildDiaryCard(context, state.diaries[index]),
+      itemCount: diaries.length + (job == null ? 0 : 1),
+      itemBuilder: (context, index) {
+        if (job != null && index == position) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: RetainedDiaryCard(job: job),
+          );
+        }
+        final offset = job != null && index > position ? 1 : 0;
+        return _buildDiaryCard(context, diaries[index - offset]);
+      },
     );
   }
 

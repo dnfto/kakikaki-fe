@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/widgets.dart' show WidgetsBinding, debugPrint;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -35,6 +37,10 @@ class DiaryProcessingBloc
       : super(const DiaryProcessingState()) {
     onWithoutAutoLoading<DiaryProcessingStarted>(_onStarted);
     onWithoutAutoLoading<DiaryProcessingWatchRequested>(_onWatchRequested);
+    onWithoutAutoLoading<DiaryProcessingWatchInterrupted>((event, emit) {
+      emit(DiaryProcessingState(
+          isError: true, interruptedDiaryId: event.diaryId));
+    });
     onWithoutAutoLoading<DiaryProcessingCompleted>((event, emit) {
       emit(DiaryProcessingState(isDone: true, result: event.result));
       if (_timer != null) {
@@ -51,6 +57,8 @@ class DiaryProcessingBloc
   final GetDiaryFeedbackUseCase _getDiaryFeedback;
   final _localAi = LocalDiaryAi();
   StreamSubscription<DiaryListItem?>? _diaryUpdates;
+  Timer? _feedbackPoll;
+  bool _closing = false;
   String? _systemTaskId;
   String? _localRequestId;
   String? _unsavedLocalFeedbackLanguageCode;
@@ -82,6 +90,8 @@ class DiaryProcessingBloc
 
   @override
   Future<void> close() async {
+    _closing = true;
+    _feedbackPoll?.cancel();
     final closing = super.close();
     if (_systemTaskId case final id?) {
       await _finishSystemTask(id, success: false);
@@ -99,7 +109,14 @@ class DiaryProcessingBloc
             (!payload.useLocalAi && !state.canRetryOnlineSubmission))) {
       return;
     }
-    if (!_started) _userId = _diaryRepository.currentUserId;
+    if (!_started) {
+      _userId = _diaryRepository.currentUserId;
+      // Select a diary opened from a draft or the list once, before the user
+      // can browse another day while the device is working.
+      if (_retainedForLocalJob && _userId != null) {
+        getIt<HomeBloc>().add(HomeEvent.dateChanged(payload.date));
+      }
+    }
     _started = true;
 
     final global = getIt<GlobalBloc>().state;
@@ -188,69 +205,124 @@ class DiaryProcessingBloc
 
   Future<void> _onWatchRequested(DiaryProcessingWatchRequested event,
       Emitter<DiaryProcessingState> emit) async {
-    if (_started) return;
+    if (_started && state.interruptedDiaryId != event.diaryId) return;
+    if (!_started) _userId = _diaryRepository.currentUserId;
     _started = true;
     final l10n = lookupAppLocalizations(getIt<GlobalBloc>().state.locale);
     final userId = _diaryRepository.currentUserId;
-    if (userId == null) {
+    if (userId == null || userId != _userId) {
       emit(DiaryProcessingState(
           isError: true, errorMessage: l10n.diary_processing_error));
       return;
     }
+    emit(const DiaryProcessingState());
     await _watchFeedback(event.diaryId, userId, l10n);
   }
 
   Future<void> _watchFeedback(
       String diaryId, String userId, AppLocalizations l10n) async {
     var finished = false;
+    var reading = false;
+    var refresh = false;
+    DiaryListItem? queued;
+    var failures = 0;
+    var checks = 0;
+    bool stopped() => finished || _closing || isClosed;
     final failure = DiaryProcessingEvent.failed(l10n.diary_processing_error);
 
     void finish(DiaryProcessingEvent event) {
-      if (finished || isClosed) return;
+      if (stopped()) return;
       finished = true;
-      _mark(event is DiaryProcessingCompleted ? 'result_ready' : 'failed');
+      _feedbackPoll?.cancel();
+      _mark(event is DiaryProcessingCompleted
+          ? 'result_ready'
+          : event is DiaryProcessingWatchInterrupted
+              ? 'watch_interrupted'
+              : 'failed');
       unawaited(_diaryUpdates?.cancel());
+      _diaryUpdates = null;
       add(event);
     }
 
     Future<void> checkFeedback([DiaryListItem? snapshot]) async {
-      if (finished || isClosed) return;
+      if (stopped()) return;
+      if (reading) {
+        // A completion may arrive during the initial read or a reconnect.
+        refresh = true;
+        queued = snapshot ?? queued;
+        return;
+      }
+      _feedbackPoll?.cancel();
       if (_diaryRepository.currentUserId != userId) {
         finish(failure);
         return;
       }
+      reading = true;
       try {
         _mark(snapshot == null ? 'read_start' : 'snapshot_start');
-        final response = snapshot == null
-            ? await _getDiaryFeedback(diaryId)
-            : await _getDiaryFeedback.fromUpdate(diaryId, snapshot);
+        final response = await (snapshot == null
+                ? _getDiaryFeedback(diaryId)
+                : _getDiaryFeedback.fromUpdate(diaryId, snapshot))
+            .timeout(const Duration(seconds: 16));
+        if (stopped()) return;
+        failures = 0;
+        checks++;
         _mark('read_end');
         if (_diaryRepository.currentUserId != userId) {
           finish(failure);
           return;
         }
-        if (response.status == FeedbackProcessStatus.processing) return;
-        final result = response.result;
-        final succeeded = response.status == FeedbackProcessStatus.completed &&
-            result != null &&
-            !result.analysisFailed;
-        finish(succeeded ? DiaryProcessingEvent.completed(result) : failure);
+        if (response.status != FeedbackProcessStatus.processing) {
+          final result = response.result;
+          final succeeded =
+              response.status == FeedbackProcessStatus.completed &&
+                  result != null &&
+                  !result.analysisFailed;
+          finish(succeeded ? DiaryProcessingEvent.completed(result) : failure);
+        }
       } catch (_) {
+        _mark('read_unavailable');
+        failures++;
+      } finally {
+        reading = false;
+      }
+      if (stopped()) return;
+      if (_diaryRepository.currentUserId != userId) {
         finish(failure);
+      } else if (refresh && (queued != null || failures == 0)) {
+        final next = queued;
+        refresh = false;
+        queued = null;
+        unawaited(checkFeedback(next));
+      } else if (failures >= 5) {
+        finish(DiaryProcessingEvent.watchInterrupted(diaryId));
+      } else {
+        refresh = false;
+        // Poll only this existing row. Never resubmit or charge on a lost
+        // realtime notification, timeout or temporary network error.
+        final seconds = failures > 0 ? 1 << failures : (checks < 4 ? 8 : 20);
+        _feedbackPoll = Timer(Duration(seconds: seconds), () {
+          unawaited(checkFeedback());
+        });
       }
     }
 
-    _diaryUpdates = _diaryRepository.watchUpdates(diaryId: diaryId).listen(
-      (diary) {
-        _mark(diary == null ? 'subscribed' : 'realtime');
-        if (diary == null ||
-            GetDiaryFeedbackUseCase.statusFor(diary) !=
-                FeedbackProcessStatus.processing) {
-          unawaited(checkFeedback(diary));
-        }
-      },
-      onError: (Object _) => finish(failure),
-    );
+    if (stopped()) return;
+    try {
+      _diaryUpdates = _diaryRepository.watchUpdates(diaryId: diaryId).listen(
+        (diary) {
+          _mark(diary == null ? 'subscribed' : 'realtime');
+          if (diary == null ||
+              GetDiaryFeedbackUseCase.statusFor(diary) !=
+                  FeedbackProcessStatus.processing) {
+            unawaited(checkFeedback(diary));
+          }
+        },
+        onError: (Object _) => _mark('realtime_unavailable'),
+      );
+    } catch (_) {
+      _mark('realtime_unavailable');
+    }
     await checkFeedback();
   }
 
@@ -263,7 +335,7 @@ class DiaryProcessingBloc
     final previous = state.unsavedLocalFeedback;
     emit(const DiaryProcessingState());
     String? systemTaskId;
-    if (_retainedForLocalJob) {
+    if (_retainedForLocalJob && defaultTargetPlatform == TargetPlatform.iOS) {
       final id = newRequestId();
       if (await _localAi.startBackgroundTask(
         id: id,

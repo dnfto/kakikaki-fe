@@ -10,6 +10,8 @@ import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 import 'package:kakikaki/features/diary/domain/usecase/get_diary_feedback_usecase.dart';
+import 'package:kakikaki/features/diary/presentation/bloc/processing/diary_processing_bloc.dart';
+import 'package:kakikaki/features/diary/presentation/bloc/processing/retained_diary_job.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// 앱 전역에서 일기 피드백 완료/실패를 감지해 스낵바를 표시한다.
@@ -23,6 +25,7 @@ class DiaryFeedbackRealtimeNotificationService {
   String? _subscribedUserId;
   GlobalKey<ScaffoldMessengerState>? _messengerKey;
   StreamSubscription<DiaryListItem?>? _diaryUpdates;
+  StreamSubscription<DiaryProcessingState>? _localUpdates;
   StreamSubscription<AuthState>? _authStateSub;
 
   void start({
@@ -32,6 +35,8 @@ class DiaryFeedbackRealtimeNotificationService {
     if (_started) return;
     _started = true;
 
+    RetainedDiaryProcessing.instance.current.addListener(_watchLocalJob);
+    _watchLocalJob();
     _bindRealtimeChannelForCurrentUser();
 
     final client = SupabaseUtils.getClientOrNull();
@@ -43,12 +48,34 @@ class DiaryFeedbackRealtimeNotificationService {
   }
 
   void stop() {
+    RetainedDiaryProcessing.instance.current.removeListener(_watchLocalJob);
+    unawaited(_localUpdates?.cancel());
+    _localUpdates = null;
     _authStateSub?.cancel();
     _authStateSub = null;
     unawaited(_diaryUpdates?.cancel());
     _diaryUpdates = null;
     _subscribedUserId = null;
     _started = false;
+  }
+
+  // A local correction is saved in one step, so Realtime never sees a
+  // pending -> completed transition. Listen only to new transitions here.
+  void _watchLocalJob() {
+    unawaited(_localUpdates?.cancel());
+    final jobs = RetainedDiaryProcessing.instance;
+    final job = jobs.current.value;
+    _localUpdates = job?.bloc.stream.listen((state) {
+      if (!state.isDone && !state.isError) return;
+      final account = getIt<GlobalBloc>().state;
+      if (!account.isLoggedIn ||
+          account.user?.id != job.owner ||
+          !jobs.canOpen(job)) {
+        return;
+      }
+      _showResult(state.isDone && !state.isError,
+          saveFailed: state.unsavedLocalFeedback != null);
+    });
   }
 
   void _bindRealtimeChannelForCurrentUser() {
@@ -108,24 +135,23 @@ class DiaryFeedbackRealtimeNotificationService {
         return;
       }
       final status = GetDiaryFeedbackUseCase.statusFor(diary);
-      final l10n = lookupAppLocalizations(getIt<GlobalBloc>().state.locale);
-      final completed = status == FeedbackProcessStatus.completed;
-      _showSnackBar(
-        SnackBar(
-          content: Text(completed
-              ? l10n.diary_feedback_realtime_completed
-              : l10n.diary_feedback_realtime_failed),
-          backgroundColor: Palette.black,
-          duration: const Duration(seconds: 4),
-        ),
-      );
+      _showResult(status == FeedbackProcessStatus.completed);
     });
   }
 
-  void _showSnackBar(SnackBar snackBar) {
+  void _showResult(bool completed, {bool saveFailed = false}) {
     final messenger = _messengerKey?.currentState;
     if (messenger == null) return;
+    final l10n = lookupAppLocalizations(getIt<GlobalBloc>().state.locale);
     messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(snackBar);
+    messenger.showSnackBar(SnackBar(
+      content: Text(saveFailed
+          ? l10n.diary_processing_local_save_failed
+          : completed
+              ? l10n.diary_feedback_realtime_completed
+              : l10n.diary_feedback_realtime_failed),
+      backgroundColor: Palette.black,
+      duration: const Duration(seconds: 4),
+    ));
   }
 }

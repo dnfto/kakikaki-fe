@@ -1044,7 +1044,11 @@ class _DiaryWritePageState extends BaseScaffoldPageState<DiaryWritePage,
         final running = jobs.forUser(owner);
         if (RetainedDiaryProcessing.isSupported &&
             running?.isProcessing == true) {
-          await context.push<bool>('/diary/processing', extra: running);
+          if (running!.payload == payload) {
+            await context.push<bool>('/diary/processing', extra: running);
+          } else {
+            _showDraftMessage(context.l10n.diary_ai_local_busy);
+          }
           return;
         }
         try {

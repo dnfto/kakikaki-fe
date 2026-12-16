@@ -10,16 +10,19 @@ import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/features/diary/data/source/diary_draft_store.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_draft.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 
 class HomeDrafts extends StatefulWidget {
   const HomeDrafts({
     super.key,
     required this.userId,
     required this.onDiarySaved,
+    this.processing,
   });
 
   final String userId;
   final VoidCallback onDiarySaved;
+  final DiaryWritePayload? processing;
 
   @override
   State<HomeDrafts> createState() => _HomeDraftsState();
@@ -93,7 +96,12 @@ class _HomeDraftsState extends State<HomeDrafts> {
     return FutureBuilder<List<DiaryDraft>>(
       future: _drafts,
       builder: (context, snapshot) {
-        final entries = snapshot.data;
+        final processing = widget.processing;
+        final entries = snapshot.data?.where((draft) =>
+            processing == null ||
+            draft.id !=
+                DiaryDraftStore.idFor(processing.date, processing.diaryId) ||
+            draft.content.trim() != processing.content.trim());
         if (!snapshot.hasError && (entries == null || entries.isEmpty)) {
           return const SizedBox.shrink();
         }

@@ -107,6 +107,8 @@ void main() {
     expect(
         tester.widget<Text>(reading).style?.color, isNot(Colors.transparent));
     expect(find.text('※ 이 피드백은 오프라인 AI를 통해 생성되었습니다.'), findsOneWidget);
+    expect(find.text('문법·표현 피드백'), findsOneWidget);
+    expect(find.text('문법·표현 피드백 0개'), findsNothing);
     expect(find.byIcon(Icons.edit), findsNothing);
     expect(find.byIcon(Icons.delete), findsNothing);
     await tester.tap(find.text('추천표현'));

@@ -18,6 +18,8 @@ import 'package:kakikaki/features/diary/data/source/diary_draft_store.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_list_item.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_write_payload.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
+import 'package:kakikaki/features/diary/presentation/bloc/processing/diary_processing_bloc.dart';
+import 'package:kakikaki/features/diary/presentation/bloc/processing/retained_diary_job.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/write/diary_write_bloc.dart';
 import 'package:kakikaki/features/diary/presentation/page/diary_write_page.dart';
 import 'package:kakikaki/features/points/presentation/feedback_points_dialog.dart';
@@ -73,6 +75,7 @@ void main() {
 
   testWidgets('shows a recommendation and two opt-in diary options',
       (tester) async {
+    _registerLocalProcessing('diary-writer');
     FlutterSecureStorage.setMockInitialValues({});
     final bloc = DiaryWriteBloc();
     getIt.registerSingleton<GlobalBloc>(_GlobalBloc(const GlobalState(
@@ -111,8 +114,7 @@ void main() {
       GoRoute(
         path: '/diary/processing',
         builder: (_, state) {
-          processingArgs =
-              jsonDecode(state.extra as String) as Map<String, dynamic>;
+          processingArgs = (state.extra! as RetainedDiaryJob).payload.toJson();
           return const Scaffold(body: Text('Processing'));
         },
       ),
@@ -446,6 +448,7 @@ void main() {
   testWidgets('shows the online cost and never charges for offline feedback',
       (tester) async {
     const userId = '00000000-0000-0000-0000-000000000001';
+    _registerLocalProcessing(userId);
     final bloc = DiaryWriteBloc();
     getIt.registerSingleton<GlobalBloc>(_GlobalBloc(
       const GlobalState(
@@ -490,8 +493,10 @@ void main() {
       GoRoute(
         path: '/diary/processing',
         builder: (_, state) {
-          processingArgs =
-              jsonDecode(state.extra as String) as Map<String, dynamic>;
+          final extra = state.extra;
+          processingArgs = extra is RetainedDiaryJob
+              ? extra.payload.toJson()
+              : jsonDecode(extra as String) as Map<String, dynamic>;
           return const Scaffold(body: Text('Processing'));
         },
       ),
@@ -694,6 +699,30 @@ Future<void> _mockPointBalance(WidgetTester tester, String userId,
       'created_at': '2026-12-03T00:00:00Z',
     },
   }));
+}
+
+void _registerLocalProcessing(String owner) {
+  getIt.registerFactory<DiaryProcessingBloc>(() => _PendingCorrection(owner));
+  addTearDown(() => getIt.unregister<DiaryProcessingBloc>());
+}
+
+class _PendingCorrection extends Fake implements DiaryProcessingBloc {
+  _PendingCorrection(this.owner);
+  final String owner;
+
+  @override
+  bool isCurrentUser(String userId) => owner == userId;
+  @override
+  void retainForLocalJob() {}
+  @override
+  void add(DiaryProcessingEvent event) {
+    expect(event, isA<DiaryProcessingStarted>());
+  }
+
+  @override
+  DiaryProcessingState get state => const DiaryProcessingState();
+  @override
+  Future<void> close() async {}
 }
 
 class _DiaryRepository extends Fake implements DiaryRepository {

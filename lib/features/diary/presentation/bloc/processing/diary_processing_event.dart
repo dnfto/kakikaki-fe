@@ -10,4 +10,6 @@ class DiaryProcessingEvent with _$DiaryProcessingEvent {
       DiaryProcessingCompleted;
   const factory DiaryProcessingEvent.failed(String errorMessage) =
       DiaryProcessingFailed;
+  const factory DiaryProcessingEvent.watchInterrupted(String diaryId) =
+      DiaryProcessingWatchInterrupted;
 }

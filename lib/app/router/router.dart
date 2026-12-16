@@ -389,7 +389,11 @@ class DiaryProcessingRoute extends GoRouteData with FadeTransitionRouteMixin {
         RetainedDiaryProcessing.instance.canOpen(extra)) {
       return buildWithFadeTransition(
         context,
-        DiaryProcessingPage(payload: extra.payload, retainedBloc: extra.bloc),
+        DiaryProcessingPage(
+          payload: extra.payload,
+          retainedBloc: extra.bloc,
+          fromStatusCard: state.uri.queryParameters['watch'] == 'true',
+        ),
       );
     }
     if (extra is! String) {
