@@ -9,6 +9,13 @@ import {
   singleCopyPrompt,
   singleCopySchema,
   applyReview,
+  reconcileDiaryCopy,
+  checkEndingReason,
+  type ReviewNote,
+  mergeReviewedEdits,
+  auditSchema,
+  type ReviewRejections,
+  reasonInstruction,
   reviewPrompt,
   correctionPrompt,
   dictionaryRuby,
@@ -36,11 +43,17 @@ type Schema = {
 };
 export type RouteTrace = {
   requestId: string;
+  serverStartedAt: number;
+  captureTickets?: boolean;
+  routeError?: 'health_unavailable' | 'reservation_error';
   discoveryMs: number;
   quotaMs: number;
   accountingMs: number;
   skipped: Array<{ task: AiTask; provider: Provider; reason: string }>;
   attempts: Array<{
+    ticket?: string;
+    httpStatus: number | null;
+    accountingPending?: boolean;
     task: AiTask;
     provider: Provider;
     model: string;
@@ -61,8 +74,16 @@ export type RouteTrace = {
     cost: number | null;
   }>;
 };
-export function newTrace(requestId: string): RouteTrace {
-  return { requestId, discoveryMs: 0, quotaMs: 0, accountingMs: 0, skipped: [], attempts: [] };
+export function newTrace(requestId: string, serverStartedAt = Date.now()): RouteTrace {
+  return {
+    requestId,
+    serverStartedAt,
+    discoveryMs: 0,
+    quotaMs: 0,
+    accountingMs: 0,
+    skipped: [],
+    attempts: [],
+  };
 }
 type Generate = (
   prompt: string,
@@ -110,6 +131,7 @@ export type HealthStore = {
     reason: string | null,
   ): Promise<string | null>;
   release?(id: string): Promise<void>;
+  groqWindow?(models: string[]): Promise<Array<{ model: string; wait_ms: number }>>;
   finish(id: string, result: Record<string, unknown>): Promise<void>;
 };
 
@@ -212,8 +234,15 @@ type ValidationStats = {
   structured?: number;
   contextualized?: number;
   retained?: number;
+  usageNotes?: number;
+  audit?: boolean;
+  addedEdits?: number;
+  restoredChars?: number;
+  rebuiltCopy?: boolean;
   changed?: boolean;
   review?: boolean;
+  reviewRejected?: ReviewRejections;
+  thinReview?: boolean;
   reusedReadings?: boolean;
   localeRejected?: number;
   dictionaryMs?: number;
@@ -247,13 +276,32 @@ function contextualize(from: string, to: string, source: string, corrected: stri
 }
 
 // Scoped to one run. Never include this object in logs, attempts or health.
-type Recovery = { annotatedSource?: string; language?: RegExp; lookup?: ReadingLookup };
+type Recovery = {
+  annotatedSource?: string;
+  language?: ReturnType<typeof reviewLanguage>;
+  lookup?: ReadingLookup;
+};
+
+const hasReading = (value: string) => /\[[^\]\n]*\p{Script=Han}[^\]\n]*\]\([ぁ-ゖァ-ヺー]+\)/u.test(value);
+
+// A rejected generation cannot contribute any text. Establish verified
+// readings independently so the next model can concentrate on edits.
+async function prepareReview(original: string, recovery: Recovery, stats: ValidationStats) {
+  if (recovery.annotatedSource || !recovery.lookup || !recovery.language) return;
+  const lookup = recovery.lookup;
+  recovery.lookup = undefined;
+  const start = performance.now();
+  const source = await dictionaryRuby(original, lookup).catch(() => null);
+  stats.dictionaryMs = performance.now() - start;
+  stats.dictionaryRuby = !!source && hasReading(source) && stripReadings(source) === original;
+  if (source && stats.dictionaryRuby) recovery.annotatedSource = source;
+}
 
 // Match the trusted production prompt, never text inside the diary.
 function reviewLanguage(prompt: string, source: string) {
-  if (prompt === correctionPrompt(source, 'ko')) return /[가-힣]/u;
-  if (prompt === correctionPrompt(source, 'ja')) return /[ぁ-ゖァ-ヺ]/u;
-  if (prompt === correctionPrompt(source, 'en')) return /[a-z]{2,}/iu;
+  if (prompt === correctionPrompt(source, 'ko')) return { name: '한국어', script: /[가-힣]/u };
+  if (prompt === correctionPrompt(source, 'ja')) return { name: '日本語', script: /[ぁ-ゖァ-ヺ]/u };
+  if (prompt === correctionPrompt(source, 'en')) return { name: 'English', script: /[a-z]{2,}/iu };
 }
 
 async function decode(
@@ -282,6 +330,7 @@ async function decode(
         )
       : raw;
   if (schema.type.toLowerCase() === 'array' && !Array.isArray(data)) data = data?.items;
+  let lostAllEdits = false;
   // Recommendation keys are optional. Recover valid keys before validating the
   // correction so a missing dictionary suggestion cannot invalidate the diary.
   if (schema === correctionSchema && data && typeof data === 'object' && !Array.isArray(data))
@@ -297,6 +346,15 @@ async function decode(
       valid(n, correctionSchema.properties.spelling_feedback.items),
     );
     stats.structured = items.length;
+    const usage = items.filter(
+      (n: Record<string, string>) => n.original.trim() === n.corrected.trim(),
+    ).length;
+    if (usage) stats.usageNotes = usage;
+    // Even an edit missing its explanation is evidence against an
+    // unchanged review. Never save usage notes alone in its place.
+    const changedPair = (n: Record<string, unknown> | null) =>
+      typeof n?.original === 'string' && typeof n.corrected === 'string' && n.original !== n.corrected;
+    lostAllEdits = items.length < rawNotes.length && rawNotes.some(changedPair) && !items.some(changedPair);
     if (rawNotes.length && !items.length) {
       stats.noteFailure = 'malformed';
       throw new CorrectionError('notes');
@@ -335,19 +393,61 @@ async function decode(
       : original;
   }
   if (singleCopy) {
-    // A reviewer can also return the original full schema. Only synthesize a
-    // copy when it omitted the field or echoed the unannotated input.
-    const readingSource = recovery?.annotatedSource;
+    // An echoed original can still carry valid readings. Its actual edits
+    // may be present only in the feedback, including on the first pass.
+    let echoed: string | undefined;
+    if (
+      original &&
+      recovery &&
+      typeof data?.corrected_content_furigana === 'string' &&
+      data.spelling_feedback?.some((note: Record<string, string>) => note.original !== note.corrected)
+    ) {
+      if (data.corrected_content_furigana === original) await prepareReview(original, recovery, stats);
+      else if (
+        !stats.review &&
+        hasReading(data.corrected_content_furigana) &&
+        stripReadings(data.corrected_content_furigana) === original &&
+        data.spelling_feedback.some(
+          (n: Record<string, string>) =>
+            stripReadings(canonicalDiaryRuby(n.original, original)) !==
+            stripReadings(canonicalDiaryRuby(n.corrected, original)),
+        )
+      ) {
+        echoed = data.corrected_content_furigana;
+      }
+    }
+    // A reviewer can also return the full schema. If it returned a plain
+    // correction, require the exact edits to reproduce that correction.
+    const readingSource = echoed ?? recovery?.annotatedSource;
+    // An explicit empty list is valid for an edit-only request with verified readings.
+    // Never let that erase the first answer or mark a model unhealthy.
+    if (
+      stats.review &&
+      stats.received === 0 &&
+      readingSource &&
+      data.corrected_content_furigana === undefined
+    )
+      data.corrected_content_furigana = readingSource;
+    const copy = data?.corrected_content_furigana;
+    if (stats.review && copy !== undefined && typeof copy !== 'string') throw new CorrectionError('notes');
     if (
       original &&
       readingSource &&
       data?.spelling_feedback?.length &&
-      (data.corrected_content_furigana === undefined || data.corrected_content_furigana === original)
+      (echoed ||
+        stats.review ||
+        copy === undefined ||
+        copy === original ||
+        (typeof copy === 'string' && !hasReading(copy)))
     ) {
+      if (lostAllEdits) {
+        stats.noteFailure = 'malformed';
+        throw new CorrectionError('notes');
+      }
       const language = recovery?.language;
       if (language) {
         const usable = data.spelling_feedback.filter((note: Record<string, string>) =>
-          language.test(note.reason),
+          language.script.test(note.reason),
         );
         stats.localeRejected = data.spelling_feedback.length - usable.length;
         // Dropping an edit must never reclassify a correction as a clean diary.
@@ -359,12 +459,22 @@ async function decode(
           throw new CorrectionError('language');
         data.spelling_feedback = usable;
       }
-      data.spelling_feedback = data.spelling_feedback.map((n: Record<string, string>) => ({
-        original: canonicalDiaryRuby(n.original, original),
-        corrected: canonicalDiaryRuby(n.corrected, original),
-        reason: n.reason,
-      }));
-      data.corrected_content_furigana = applyReview(original, readingSource, data.spelling_feedback);
+      stats.reviewRejected = {};
+      const { annotated: rebuilt, notes } = applyReview(
+        original,
+        readingSource,
+        data.spelling_feedback,
+        stats.reviewRejected,
+      );
+      if (
+        !echoed &&
+        copy &&
+        copy !== original &&
+        stripReadings(rebuilt) !== stripReadings(canonicalDiaryRuby(copy, original))
+      )
+        throw new CorrectionError('text');
+      data.corrected_content_furigana = rebuilt;
+      data.spelling_feedback = notes;
       stats.reusedReadings = true;
     }
     if (!original || !data || typeof data.corrected_content_furigana !== 'string')
@@ -424,6 +534,7 @@ async function decode(
       throw new CorrectionError('language');
     }
     // Never let annotations silently rewrite the original.
+    const echoedSource = data.content_furigana === original;
     if (plain(data.content_furigana) !== plain(original)) data.content_furigana = original;
     if (
       data.corrected_content_furigana &&
@@ -434,8 +545,6 @@ async function decode(
     if (schema === correctionSchema) {
       const changed = plain(original) !== plain(data.corrected_text);
       stats.changed = changed;
-      const hasReading = (value: string) =>
-        /\[[^\]\n]*\p{Script=Han}[^\]\n]*\]\([ぁ-ゖァ-ヺー]+\)/u.test(value);
       // For unchanged short entries accept readings in either field before storage.
       if (
         !changed &&
@@ -454,18 +563,26 @@ async function decode(
           note.corrected.trim() &&
           note.reason.trim() &&
           (changed
-            ? plain(note.original) !== plain(note.corrected)
+            ? plain(note.original) !== plain(note.corrected) &&
+              (!singleCopy ||
+                (original.includes(note.original) && data.corrected_text.includes(note.corrected)))
             : plain(note.original) === plain(note.corrected) &&
               plain(original).includes(plain(note.original))),
       );
+      stats.retained = notes.length;
       if (needsReading) {
         const grounded = notes.filter(
           (note: Record<string, string>) =>
             original.includes(note.original) &&
             data.corrected_text.includes(note.corrected) &&
-            (!recovery?.language || recovery.language.test(note.reason)),
+            (!recovery?.language || recovery.language.script.test(note.reason)),
         );
-        if (!recovery?.lookup || !grounded.length || grounded.length !== notes.length)
+        const cleanEcho =
+          !changed &&
+          stats.received === 0 &&
+          data.corrected_text === original &&
+          (singleCopy || echoedSource);
+        if (!recovery?.lookup || (!grounded.length && !cleanEcho) || grounded.length !== notes.length)
           throw new CorrectionError('missing_ruby');
         // One bounded POST for the entire task, including fallback attempts.
         const lookup = recovery.lookup;
@@ -481,7 +598,6 @@ async function decode(
         data.corrected_content_furigana = expanded.corrected_content_furigana;
         stats.dictionaryRuby = true;
       }
-      stats.retained = notes.length;
       if (changed && !notes.length) {
         // Keep only readings proven to refer to the original. Discard the
         // proposed rewrite, explanations and recommendations.
@@ -511,6 +627,34 @@ async function decode(
           ]),
         ).values(),
       ];
+      if (singleCopy && changed && !stats.reusedReadings && hasReading(data.corrected_content_furigana)) {
+        const restored = reconcileDiaryCopy(
+          original,
+          data.corrected_text,
+          data.corrected_content_furigana,
+          data.spelling_feedback,
+        );
+        if (restored) {
+          const delta = restored.text.length - data.corrected_text.length;
+          if (delta > 0) stats.restoredChars = delta;
+          if (restored.text !== data.corrected_text) stats.rebuiltCopy = true;
+          data.corrected_text = restored.text;
+          data.corrected_content_furigana = restored.marked;
+          data.spelling_feedback = restored.notes;
+        }
+      }
+      const language = recovery?.language?.name;
+      if (singleCopy && changed && language)
+        data.spelling_feedback = data.spelling_feedback.map((note: ReviewNote) =>
+          checkEndingReason(note, language),
+        );
+      // Keep old usage notes as internal evidence for disagreement checks only.
+      // Never include unchanged examples in the saved feedback.
+      if (!changed) {
+        if (stats.usageNotes) stats.usageNotes = data.spelling_feedback.length;
+        data.spelling_feedback = [];
+      }
+      stats.retained = data.spelling_feedback.length;
     }
   }
   if (Array.isArray(data)) {
@@ -554,6 +698,7 @@ function request(model: Model, task: AiTask, prompt: string, schema?: Schema, sy
   const max_tokens = Math.min(
     remaining,
     model.limit,
+    schema === auditSchema ? 6000 : Infinity,
     reserve + { diary: 8192, enrichment: 3072, grammar: 4096, chat: 1024 }[task],
   );
   if (!Number.isSafeInteger(max_tokens) || max_tokens < 512) return null;
@@ -606,6 +751,32 @@ const unavailable = () => Object.assign(new Error('AI temporarily unavailable'),
 const accountKey = (provider: Provider) => (provider === 'openrouter' ? '@account' : '@' + provider);
 const modelKey = (provider: Provider, id: string) => (provider === 'openrouter' ? id : provider + ':' + id);
 
+// Only arm this timer once a validated result exists. It also bounds the
+// caller's wait for catalog, quota and accounting I/O around the review.
+type KeepAnswer = (answer: string, deadline: number) => void;
+function withReviewDeadline(route: (keep: KeepAnswer) => Promise<string>) {
+  return new Promise<string>((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let first: string | undefined;
+    const work = route((answer, deadline) => {
+      first = answer;
+      timer = setTimeout(
+        () => {
+          resolve(answer);
+          // Allow quota cleanup to settle while the handler saves the first answer.
+          const runtime = (globalThis as { EdgeRuntime?: { waitUntil(work: Promise<unknown>): void } })
+            .EdgeRuntime;
+          runtime?.waitUntil(work.catch(() => {}));
+        },
+        Math.max(0, deadline - Date.now()),
+      );
+    });
+    work
+      .then(resolve, (error) => (first ? resolve(first) : reject(error)))
+      .finally(() => clearTimeout(timer));
+  });
+}
+
 export function createAiProvider(
   env: Environment,
   store: HealthStore,
@@ -646,6 +817,7 @@ export function createAiProvider(
     );
 
   async function run(
+    keep: KeepAnswer,
     task: AiTask,
     prompt: string,
     schema?: Schema,
@@ -656,7 +828,9 @@ export function createAiProvider(
   ) {
     const routeStart = performance.now();
     const defaultBudget = task === 'grammar' || task === 'enrichment' ? 26000 : 48000;
-    const deadline = Date.now() + Math.min(defaultBudget, budgetMs ?? defaultBudget);
+    const started = Date.now();
+    const reviewDeadline = (trace?.serverStartedAt ?? started) + 8000;
+    let deadline = started + Math.min(defaultBudget, budgetMs ?? defaultBudget);
     const compact =
       task === 'diary' && schema === correctionSchema && original
         ? singleCopyPrompt(prompt, original)
@@ -669,6 +843,7 @@ export function createAiProvider(
     const [pools, rows, stats] = await Promise.all([
       discoverPools(primary.length ? primary : backups),
       store.load().catch(() => {
+        if (trace) trace.routeError = 'health_unavailable';
         console.warn(JSON.stringify({ event: 'ai_health_unavailable', requestId: trace?.requestId, task }));
         throw unavailable();
       }),
@@ -680,6 +855,9 @@ export function createAiProvider(
     }
     const ready = (id: string) => !local.has(id) || Date.parse(local.get(id)!.retry_at) <= Date.now();
     const complex = task === 'diary' || task === 'grammar';
+    // The pinned comparison favored 120B for long diaries. Keep failure,
+    // degradation and in-flight penalties, but discount its load history.
+    const preferLargeDiary = compact && !selection && !legacyOrder;
     const reasons = new Set<string>();
     const skip = (provider: Provider, reason: string) => {
       reasons.add(provider + ':' + reason);
@@ -691,16 +869,17 @@ export function createAiProvider(
         if (!models.length) skip(name, 'no_models');
         const score = (m: Model) => {
           const recent = stats.find((s) => s.provider === name && s.model === m.id && s.task === task);
+          const loadPenalty =
+            recent && !(preferLargeDiary && name === 'groq' && m.size === 'large')
+              ? Math.min(5, recent.latency_ms / 3000) + Math.log1p(recent.attempts)
+              : 0;
           return (
             (busy.has(modelKey(name, m.id)) ? 100 : 0) +
             (m.degraded ? 50 : 0) +
             (m.size && m.size !== (complex ? 'large' : 'small') ? 4 : 0) +
             (complex && !m.parameters.includes('structured_outputs') ? 2 : 0) +
-            (recent
-              ? (1 - recent.success_rate) * 20 +
-                Math.min(5, recent.latency_ms / 3000) +
-                Math.log1p(recent.attempts)
-              : 0)
+            (recent ? (1 - recent.success_rate) * 20 : 0) +
+            loadPenalty
           );
         };
         const used = (m: Model) => Date.parse(local.get(modelKey(name, m.id))?.last_used ?? '') || 0;
@@ -721,19 +900,36 @@ export function createAiProvider(
     };
     const candidates = interleave(rank(pools));
     const deferred: typeof candidates = [];
+    const quotaDenied = new Set<string>();
+    const onlineDiary = task === 'diary' && schema === correctionSchema && !selection;
+    const shortDiary = onlineDiary && wireSchema === annotatedSchema && !legacyOrder;
     let rechecked = false;
     let needBackups = primary.length > 0 && backups.length > 0;
     if (trace) trace.discoveryMs += performance.now() - routeStart;
     let attempts = 0;
     let groqJsonFallback = false;
+    let unexplainedChange = false;
+    let provisionalReview: string | undefined;
     const recoveryState: Recovery | undefined =
       (compact || wireSchema === annotatedSchema) && original
         ? { language: reviewLanguage(prompt, original), lookup: readingLookup }
         : undefined;
     const reviewing = () => !!recoveryState?.annotatedSource;
+    // The two annotated copies near the 500-character boundary can exhaust
+    // the strict decoder before either copy is returned. Preserve both fields.
+    const mediumDiary = shortDiary && !!original && Array.from(original).length >= 350;
+    const localizedSystem = !selection && !legacyOrder && recoveryState?.language
+      ? [system, reasonInstruction(recoveryState.language.name)].filter(Boolean).join('\n')
+      : system;
+    // Pinned runs compare identical prompts. In production only Groq 120B
+    // demonstrated a gain with the new full-copy prompt.
+    const fallbackPrompt =
+      compact && onlineDiary && original && recoveryState?.language
+        ? singleCopyPrompt(prompt, original, recoveryState.language.name)
+        : compact;
 
-    // A slow Workers AI request can yield only to the next ranked free
-    // Groq candidate. Reserve first, then abort. Never race two inferences.
+    // Reserve the next free Groq candidate before aborting a slow request.
+    // Never race two inferences.
     const handoff = new Map<number, string>();
     const release = async (id: string) => {
       await store.release!(id).catch(() => console.warn('Unused Groq reservation pending'));
@@ -742,73 +938,115 @@ export function createAiProvider(
       const key = modelKey(name, model.id);
       return ready(key) && ready(accountKey(name)) && ready(task + '@' + key);
     };
-    // The completion ceiling covers reasoning AND visible JSON. Keep normal
-    // reasoning when a second Groq model is still available for recovery.
-    // At handoff, attempts already includes the in-flight Cloudflare call.
-    const groqRequest = (model: Model, index: number) => {
-      // A previous task-level Groq 400 can outlive this worker. Carry the
-      // recovery mode across requests until a successful correction clears it.
-      const previous = local.get(task + '@' + modelKey('groq', model.id));
-      const recovery =
-        !!compact &&
-        (groqJsonFallback ||
-          previous?.last_status === 400 ||
-          attempts >= 2 ||
-          !candidates.slice(index + 1).some((c) => c.adapter.name === 'groq' && eligible('groq', c.model)));
+    // Long ruby-heavy answers frequently fail Groq's constrained decoder
+    // before we can validate any edits. Use JSON mode with the same schema
+    // in the prompt from the first long request. Keep local validation.
+    const groqRequest = (model: Model, jsonFallback = groqJsonFallback) => {
+      const full = model.size === 'small' ? fallbackPrompt : compact;
       const body = request(
-        recovery || groqJsonFallback ? { ...model, parameters: ['response_format'] } : model,
+        compact || jsonFallback || (mediumDiary && model.size === 'large')
+          ? { ...model, parameters: ['response_format'] }
+          : model,
         task,
-        reviewing() ? reviewPrompt(prompt) : (compact ?? prompt),
-        reviewing() ? reviewSchema : wireSchema,
-        system,
+        reviewing() ? reviewPrompt(prompt, !!provisionalReview) : (full ?? prompt),
+        provisionalReview ? auditSchema : reviewing() ? reviewSchema : wireSchema,
+        localizedSystem,
       );
-      return recovery && body ? { ...body, reasoning_effort: 'low' as const } : body;
+      // Reasoning shares the output limit with the entire annotated diary.
+      // Reserve room for both copies on medium entries and for feedback on retries.
+      const lowReasoning =
+        (compact && (!reviewing() || provisionalReview)) ||
+        (mediumDiary && model.size === 'large') ||
+        (shortDiary && jsonFallback && model.size === 'small');
+      return lowReasoning && body ? { ...body, reasoning_effort: 'low' as const } : body;
     };
     for (let index = 0; ; index++) {
-      // Long diaries have a second Groq model with its own free quota.
-      // Leave the third slot available for another provider if Groq cannot finish.
-      if (needBackups && (index === candidates.length || (attempts > 0 && !compact))) {
+      if (provisionalReview && deadline - Date.now() < 1000) return provisionalReview;
+      // Both diary formats get the independently quota-checked Groq peer
+      // before backups can consume the two remaining inference slots.
+      if (needBackups && (index === candidates.length || (attempts > 0 && !compact && !shortDiary))) {
         needBackups = false;
         const begin = performance.now();
         const remaining = candidates.splice(index);
         const other = rank(await discoverPools(backups));
-        candidates.push(...interleave([...other, remaining]));
+        const pool = interleave([...other, remaining]);
+        // Only one attempt remains. Put recently, repeatedly rate-limited
+        // endpoints behind other free candidates, never behind a paid route.
+        if (onlineDiary && !legacyOrder && attempts === 2 && !provisionalReview) {
+          const priority = (candidate: (typeof pool)[number]) => {
+            const name = candidate.adapter.name;
+            if (name === 'gemini') return 2;
+            const recent = local.get(modelKey(name, candidate.model.id));
+            return recent?.last_status === 429 && recent.streak >= 2 &&
+              Date.now() - Date.parse(recent.last_used) < 3600000 ? 1 : 0;
+          };
+          pool.sort((a, b) => priority(a) - priority(b));
+        }
+        candidates.push(...pool);
         if (trace) trace.discoveryMs += performance.now() - begin;
       }
-      // A short-lived cooldown can expire during this request. Reconsider
-      // only skipped free models once, never one already sent a diary.
-      if (index === candidates.length && deferred.length && !rechecked && attempts < 3) {
+      // When no route remains, reconsider skipped free models once. A
+      // denied reservation sent no content and consumed no inference slot.
+      if (
+        !provisionalReview &&
+        index === candidates.length &&
+        deferred.length &&
+        !rechecked &&
+        attempts < 3
+      ) {
         rechecked = true;
+        const windows = new Map<string, number>();
+        if (quotaDenied.size && store.groqWindow) {
+          const begin = performance.now();
+          const rows = await store.groqWindow([...quotaDenied]).catch(() => []);
+          if (trace) trace.quotaMs += performance.now() - begin;
+          for (const { model, wait_ms } of rows) {
+            if (Number.isInteger(wait_ms) && wait_ms >= 0 && wait_ms <= 60000)
+              windows.set(model, Date.now() + wait_ms + 250);
+          }
+        }
         const now = Date.now();
-        const next = Math.min(
-          ...deferred.map(({ adapter, model }) => {
-            const id = modelKey(adapter.name, model.id);
-            return Math.max(
-              now,
-              ...[accountKey(adapter.name), id, task + '@' + id].map(
-                (key) => Date.parse(local.get(key)?.retry_at ?? '') || 0,
-              ),
-            );
-          }),
-        );
+        const wakeups = deferred.map(({ adapter, model }) => {
+          const id = modelKey(adapter.name, model.id);
+          const quota = adapter.name === 'groq' && quotaDenied.has(model.id);
+          return Math.max(
+            now,
+            quota ? (windows.get(model.id) ?? Infinity) : 0,
+            ...[accountKey(adapter.name), id, task + '@' + id].map(
+              (key) => Date.parse(local.get(key)?.retry_at ?? '') || 0,
+            ),
+          );
+        });
+        const next = Math.min(...wakeups);
         const delay = next - now;
-        if (delay <= 20000 && deadline - next >= 8000) {
+        // Extend only a production diary that would otherwise fail, never
+        // an explicit caller budget. Keep the entire route under 90 seconds.
+        const canWait = budgetMs === undefined && !!store.groqWindow && delay <= 61000;
+        if (canWait) deadline = Math.max(deadline, Math.min(started + 90000, next + 24000));
+        if ((canWait || delay <= 20000) && deadline - next >= 8000) {
           console.info(JSON.stringify({ event: 'diary_cooldown_wait', requestId: trace?.requestId, delay }));
           if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
           const fresh = await store.load().catch(() => {
+            if (trace) trace.routeError = 'health_unavailable';
             throw unavailable();
           });
           for (const row of fresh) {
             const prior = local.get(row.model);
             if (!prior || Date.parse(row.last_used) >= Date.parse(prior.last_used)) local.set(row.model, row);
           }
-          candidates.push(...deferred.filter(({ adapter, model }) => eligible(adapter.name, model)));
+          candidates.push(
+            ...deferred.filter(
+              ({ adapter, model }, i) => wakeups[i] <= Date.now() && eligible(adapter.name, model),
+            ),
+          );
         }
       }
       if (index >= candidates.length) break;
       const { adapter, model } = candidates[index];
       const name = adapter.name;
       const billable = name === 'gemini';
+      // A valid review is already available. Never pay for a second opinion.
+      if (provisionalReview && (billable || busy.has(modelKey(name, model.id)))) break;
       const id = modelKey(name, model.id);
       const account = accountKey(name);
       // A later reservation can only span Groq peers checked and unavailable
@@ -837,17 +1075,42 @@ export function createAiProvider(
             until,
           }),
         );
-        if (!rechecked && !billable && task === 'diary' && schema === correctionSchema && !selection)
-          deferred.push({ adapter, model });
+        if (!rechecked && !billable && onlineDiary) deferred.push({ adapter, model });
         skip(name, 'cooldown');
         continue;
       }
-      // Do not repeat a rejected constrained-decoding request on another Groq
-      // model. JSON mode embeds the same schema and still runs decode() below.
+      if (attempts >= 3 || deadline - Date.now() < 1000) {
+        if (held) await release(held);
+        break;
+      }
+      const validation: ValidationStats | undefined = schema === correctionSchema ? {} : undefined;
+      if (provisionalReview && validation) validation.audit = true;
+      if (
+        (compact || shortDiary) &&
+        original &&
+        recoveryState &&
+        validation &&
+        !selection &&
+        !provisionalReview &&
+        name === 'groq' &&
+        (!held || shortDiary) &&
+        (groqJsonFallback || attempts > 0)
+      ) {
+        // A short retry previously spent most of its output on two copies
+        // and could return neither usable readings nor any feedback.
+        await prepareReview(original, recoveryState, validation);
+      }
+      // Cloudflare's smaller output window need not reproduce the entire
+      // diary twice when we already verified the original readings locally.
+      const cloudReview = name === 'cloudflare' && reviewing() && !provisionalReview &&
+        onlineDiary && attempts === 2 && !legacyOrder;
       const body =
         name === 'groq'
-          ? groqRequest(model, index)
-          : request(model, task, compact ?? prompt, wireSchema, system);
+          ? groqRequest(model)
+          : provisionalReview || cloudReview
+            ? request(model, task, reviewPrompt(prompt, !!provisionalReview),
+                provisionalReview ? auditSchema : reviewSchema, localizedSystem)
+            : request(model, task, fallbackPrompt ?? prompt, wireSchema, localizedSystem);
       if (!body) {
         if (held) await release(held);
         skip(name, 'context');
@@ -861,7 +1124,7 @@ export function createAiProvider(
         'type' in responseFormat &&
         responseFormat.type === 'json_object';
       // A retry budget is not proof of free-pool exhaustion.
-      if (attempts >= 3 || deadline - Date.now() < 1000) {
+      if (deadline - Date.now() < 1000) {
         if (held) await release(held);
         break;
       }
@@ -870,6 +1133,9 @@ export function createAiProvider(
       const ticket =
         held ??
         (await store.reserve(name, model.id, task, reservationTokens(model, body), reason).catch(() => {
+          if (provisionalReview) return null;
+          if (trace) trace.routeError = 'reservation_error';
+          skip(name, 'reservation_error');
           console.warn(
             JSON.stringify({
               event: 'ai_reservation_error',
@@ -883,6 +1149,14 @@ export function createAiProvider(
         }));
       if (trace) trace.quotaMs += performance.now() - quotaStart;
       if (!ticket) {
+        if (provisionalReview) {
+          skip(name, 'quota');
+          break;
+        }
+        if (onlineDiary && !rechecked && name === 'groq' && store.groqWindow) {
+          quotaDenied.add(model.id);
+          deferred.push({ adapter, model });
+        }
         console.info(
           JSON.stringify({
             event: 'ai_quota_denied',
@@ -895,9 +1169,15 @@ export function createAiProvider(
         skip(name, 'quota');
         continue;
       }
+      if (provisionalReview && (deadline - Date.now() < 1000 || busy.has(id) || !eligible(name, model))) {
+        if (name === 'groq' && store.release) await release(ticket);
+        else await store.finish(ticket, { status: 408, kind: 'unused', target: null, ms: 0, cost: 0 });
+        return provisionalReview;
+      }
       attempts++;
       busy.add(id);
       const start = Date.now();
+      const beforeRequestMs = validation?.dictionaryMs ?? 0;
       const sent = performance.now();
       let hardLimitMs = 0;
       let handoffMs: number | null = null;
@@ -909,8 +1189,8 @@ export function createAiProvider(
         completionMs: number | null = null;
       let response: Response | undefined;
       let report: ReturnType<typeof normalize> | undefined;
-      const validation: ValidationStats | undefined = schema === correctionSchema ? {} : undefined;
-      if (validation && name === 'groq' && reviewing()) validation.review = true;
+      if (validation && ((name === 'groq' && reviewing()) || provisionalReview || cloudReview))
+        validation.review = true;
       let status = 503;
       let result: string | undefined;
       let kind: string | null = 'network';
@@ -929,10 +1209,15 @@ export function createAiProvider(
           billable ? remaining : Math.min(24000, remaining, Math.max(12000, Math.floor(remaining / slots))),
         );
         const hard = AbortSignal.timeout(hardLimitMs);
-        // Only probe consecutive Groq candidates in their existing order.
-        // Give Workers AI more time before switching a diary to the smaller model.
+        // Short strict-schema requests can spend 13s generating invalid JSON.
+        // Only switch a stalled 120B to an idle, separately reserved 20B.
+        const shortHandoff =
+          shortDiary &&
+          name === 'groq' &&
+          model.size === 'large' &&
+          candidates[index + 1]?.model.size === 'small';
         const early =
-          name === 'cloudflare' &&
+          (name === 'cloudflare' || shortHandoff) &&
           task !== 'chat' &&
           attempts < 3 &&
           store.release &&
@@ -941,7 +1226,7 @@ export function createAiProvider(
         const abort = new AbortController();
         let done = false;
         let cancelWait: (() => void) | undefined;
-        const stopped = () => done || hard.aborted || (response && !response.ok);
+        const stopped = () => done || hard.aborted || (response && (shortHandoff || !response.ok));
         // The base model row excludes voluntary handoffs (task@model).
         // Never extend a slow period on the strength of our own cancellations.
         const prior = local.get(id);
@@ -953,14 +1238,18 @@ export function createAiProvider(
           prior.streak >= 2 &&
           age >= 0 &&
           age < 2 * 60 * 60 * 1000;
+        const handoffDelay = (peer: Model) => {
+          if (shortHandoff) return mediumDiary ? 7500 : 6500;
+          if (task !== 'diary') return 3000;
+          if (accelerated) return peer.size === 'large' ? 1500 : 3000;
+          return peer.size === 'large' ? 5000 : 8000;
+        };
         const reserveNext = async () => {
           for (let i = index + 1; i < candidates.length; i++) {
             const next = candidates[i];
             if (next.adapter.name !== 'groq' || stopped()) return;
             if (i > index + 1 && task !== 'diary') return;
-            const large = next.model.size === 'large';
-            const softMs =
-              task !== 'diary' ? 3000 : accelerated ? (large ? 1500 : 3000) : large ? 5000 : 8000;
+            const softMs = handoffDelay(next.model);
             if (hardLimitMs <= softMs + 2000) return;
             const wait = softMs - (performance.now() - sent);
             if (wait > 0) {
@@ -974,20 +1263,25 @@ export function createAiProvider(
               cancelWait = undefined;
             }
             if (stopped()) return;
-            if (!eligible('groq', next.model)) continue;
-            const fallback = groqRequest(next.model, i);
+            const readyPeer = () =>
+              eligible('groq', next.model) && !busy.has(modelKey('groq', next.model.id));
+            if (!readyPeer()) continue;
+            const fallback = groqRequest(next.model, shortHandoff || groqJsonFallback);
             if (!fallback) continue;
             const begin = performance.now();
             const slot = await store.reserve(
               'groq',
               next.model.id,
               task,
-              reservationTokens(next.model, fallback),
+              // The short retry can switch schemas after dictionary lookup.
+              // Cover either request under the same free-model reservation.
+              shortHandoff ? next.model.minuteTokens! : reservationTokens(next.model, fallback),
               null,
             );
             if (trace) trace.quotaMs += performance.now() - begin;
             if (!slot) continue;
-            if (stopped() || !eligible('groq', next.model)) return release(slot);
+            if (stopped() || !readyPeer() || deadline - Date.now() < 1000) return release(slot);
+            if (shortHandoff) groqJsonFallback = true;
             handoff.set(i, slot);
             handoffMs = performance.now() - sent;
             abort.abort(new DOMException('Free fallback ready', 'TimeoutError'));
@@ -1033,11 +1327,25 @@ export function createAiProvider(
           kind =
             report.rejection ?? (status === 429 ? (report.daily ? 'daily_quota' : 'rate_limit') : 'provider');
           if (report.rejection && task === 'diary' && schema) groqJsonFallback = true;
+        } else if (provisionalReview && Date.now() >= deadline) {
+          // A transport may still deliver usage after the abort.
+          status = 408;
+          kind = 'timeout';
         } else {
           status = 422;
           kind = report.lengthLimited ? 'output_limit' : 'format';
           if (report.complete && !report.lengthLimited) {
-            result = await decode(report.content, schema, original, wireSchema, validation, recoveryState);
+            // Only an actual edit-only request uses the replay validator.
+            // A subsequent full-copy backup keeps its own wire contract.
+            const responseSchema = validation?.review ? singleCopySchema : wireSchema;
+            result = await decode(
+              report.content,
+              schema,
+              original,
+              responseSchema,
+              validation,
+              recoveryState,
+            );
             status = 200;
             kind = null;
           }
@@ -1058,6 +1366,33 @@ export function createAiProvider(
       if (name === 'groq' && compact && status === 422) {
         groqJsonFallback = true;
         if (report?.output === body.max_tokens) kind = 'output_limit';
+      }
+      if (compact && validation?.changed && kind === 'diary_notes') unexplainedChange = true;
+      if (validation && original && provisionalReview) {
+        const first = JSON.parse(provisionalReview);
+        const merged =
+          result && validation.changed && Date.now() < deadline
+            ? mergeReviewedEdits(original, first, JSON.parse(result))
+            : undefined;
+        validation.addedEdits = merged
+          ? merged.spelling_feedback.length -
+            first.spelling_feedback.filter((n: Record<string, string>) => n.original !== n.corrected).length
+          : 0;
+        if (merged) result = JSON.stringify(merged);
+        else if (result) result = provisionalReview;
+      }
+      // When the first model rewrote text without explaining it, a single
+      // usage note from the reviewer is weak evidence. Keep it in memory
+      // while checking one other ready free model within the same cap.
+      if (
+        result &&
+        onlineDiary &&
+        unexplainedChange &&
+        validation?.review &&
+        validation.changed === false &&
+        (validation.usageNotes ?? 0) < 2
+      ) {
+        validation.thinReview = true;
       }
       const parsedAt = performance.now();
       const target = report?.blocked
@@ -1120,11 +1455,45 @@ export function createAiProvider(
         requestReset: report?.requestReset,
         tokenReset: report?.tokenReset,
       };
+      // A 120B cooldown may have expired while 20B was working. Only
+      // reconsider an unused peer, never a denied reservation or failed call.
+      const retained = validation?.changed ? (validation.retained ?? 0) : 0;
+      const proposed = (validation?.received ?? 0) - (validation?.usageNotes ?? 0);
+      const coveragePeer =
+        result &&
+        onlineDiary &&
+        compact &&
+        recoveryState?.language &&
+        attempts === 1 &&
+        name === 'groq' &&
+        model.size === 'small' &&
+        (retained <= 5 || proposed > retained)
+          ? [...candidates.slice(index + 1), ...deferred].find(
+              (c) =>
+                c.adapter.name === 'groq' &&
+                c.model.size === 'large' &&
+                !quotaDenied.has(c.model.id) &&
+                eligible('groq', c.model) &&
+                !busy.has(modelKey('groq', c.model.id)),
+            )
+          : undefined;
+      const optional = !provisionalReview && attempts < 3 && (coveragePeer || validation?.thinReview);
+      if (result && optional) {
+        deadline = Math.min(deadline, reviewDeadline);
+        keep(result, deadline);
+      }
       const writeStart = performance.now();
-      await store.finish(ticket, metric).catch(() => console.warn('AI result accounting pending', ticket));
+      const accounting = store.finish(ticket, metric).then(
+        () => true,
+        () => {
+          console.warn(JSON.stringify({ event: 'ai_accounting_pending', requestId: trace?.requestId, ticket }));
+          return false;
+        },
+      );
       if (trace) {
-        trace.accountingMs += performance.now() - writeStart;
         trace.attempts.push({
+          ...(trace.captureTickets ? { ticket } : {}),
+          httpStatus: response?.status ?? null,
           task,
           provider: name,
           model: model.id,
@@ -1140,7 +1509,7 @@ export function createAiProvider(
           parseMs:
             parseStart === undefined
               ? 0
-              : Math.max(0, parsedAt - parseStart - (validation?.dictionaryMs ?? 0)),
+              : Math.max(0, parsedAt - parseStart - ((validation?.dictionaryMs ?? 0) - beforeRequestMs)),
           promptMs,
           completionMs,
           input: metric.input ?? null,
@@ -1162,17 +1531,38 @@ export function createAiProvider(
           ...metric,
         }),
       );
+      const accounted = await accounting;
+      if (!accounted && trace) trace.attempts[trace.attempts.length - 1].accountingPending = true;
+      if (trace) trace.accountingMs += performance.now() - writeStart;
+      if (provisionalReview) return result && Date.now() < deadline ? result : provisionalReview;
+      if (result && optional && recoveryState && deadline - Date.now() >= 1000) {
+        const source = JSON.parse(result).content_furigana;
+        if ((hasReading(source) || !/\p{Script=Han}/u.test(source)) && stripReadings(source) === original) {
+          recoveryState.annotatedSource = source;
+          provisionalReview = result;
+          // Coverage uses only the unused Groq peer. Disagreement recovery
+          // can still consult the next free provider within the same limit.
+          if (coveragePeer) {
+            candidates.splice(index + 1, candidates.length, coveragePeer);
+            needBackups = false;
+          }
+          continue;
+        }
+      }
       if (result) return result;
       if (billable || report?.blocked || kind === 'pricing') break;
       reasons.add(name + ':' + kind);
     }
+    if (provisionalReview) return provisionalReview;
     throw unavailable();
   }
 
   const generate =
     (task: AiTask): Generate =>
     async (prompt, schema, system, scope, original, trace, budgetMs) => {
-      if (!scope) return run(task, prompt, schema, system, original, trace, budgetMs);
+      const start = () =>
+        withReviewDeadline((keep) => run(keep, task, prompt, schema, system, original, trace, budgetMs));
+      if (!scope) return start();
       // Only coalesce in-flight calls. Drop the scoped digest and promise on settlement.
       const bytes = new TextEncoder().encode(
         JSON.stringify([scope, task, prompt, schema, system, original, budgetMs]),
@@ -1180,9 +1570,7 @@ export function createAiProvider(
       const key = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).join('.');
       const active = pending.get(key);
       if (active) return active;
-      const work = run(task, prompt, schema, system, original, trace, budgetMs).finally(() =>
-        pending.delete(key),
-      );
+      const work = start().finally(() => pending.delete(key));
       pending.set(key, work);
       return work;
     };

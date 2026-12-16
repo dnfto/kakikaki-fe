@@ -71,9 +71,12 @@ export const enrichmentSchema = {
   },
 };
 
-const lookupInstructions = `Recommend 0–5 useful words or grammar from the correction. Use plain dictionary forms, hiragana readings, and 〜 prefix plus pos "etc" for grammar.`;
+const lookupInstructions = `Recommend 5 distinct, useful expressions from this diary, including both vocabulary and grammar when available. Among relevant expressions prioritize JLPT N2 > N3 > N1 > N4 > N5. Do not rewrite text for recommendations. Use dictionary forms, hiragana readings and 〜 prefix plus pos "etc" for grammar. Never invent entries to fill a gap.`;
 const markup =
   'Ruby: [漢字](かんじ) only, every kanji word once per occurrence. Keep kana outside: [食](た)べた, 運動する. Never output [漢字] without a reading. If unsure, leave the word unbracketed. Preserve paragraphs.';
+// Keep this before fullInstructions so edit-only reviews retain it too.
+const naturalDiary = `Also check how a native Japanese speaker would write this diary. Include grammatically valid but awkward phrasing in spelling_feedback: literal translations, unusual word combinations or stiff wording in context. Make the smallest idiomatic edit. Explain the usage difference without calling it a grammar error.
+Preserve meaning, tone and politeness. Leave natural phrasing alone even if another wording is possible. Return spelling_feedback: [] only when no edits are needed.\n`;
 const fullInstructions = `${markup}
 content_furigana: exact input with ruby. corrected_content_furigana: full correction with ruby, or "" only if unchanged.
 ${lookupInstructions}`;
@@ -81,11 +84,11 @@ ${lookupInstructions}`;
 export const singleCopySchema = {
   type: 'object',
   properties: {
-    corrected_content_furigana: stringField,
     spelling_feedback: correctionSchema.properties.spelling_feedback,
+    corrected_content_furigana: stringField,
     recommendations: correctionSchema.properties.recommendations,
   },
-  required: ['corrected_content_furigana', 'spelling_feedback', 'recommendations'],
+  required: ['spelling_feedback', 'corrected_content_furigana', 'recommendations'],
 };
 
 // When the previous model supplied usable source readings but no valid
@@ -99,22 +102,42 @@ export const reviewSchema = {
   required: ['spelling_feedback', 'recommendations'],
 };
 
-export function reviewPrompt(prompt: string) {
+export const auditSchema = {
+  type: 'object',
+  properties: { spelling_feedback: correctionSchema.properties.spelling_feedback },
+  required: ['spelling_feedback'],
+};
+
+// The locale comes from the trusted app prompt, never the diary text.
+export function reasonInstruction(language: string) {
+  if (language === '한국어')
+    return 'Write every reason in Korean (한국어). original과 corrected는 일본어로 쓰고, reason에는 왜 이렇게 고치는지 한글 문장으로 설명하세요. 일본어 예시만 적지 마세요.';
+  if (language === '日本語')
+    return 'original と corrected は日本語のまま、reason には変更の理由を自然な日本語の文で説明してください。';
+  return 'Write each reason as an English sentence explaining the change. Keep original and corrected in Japanese.';
+}
+
+export function reviewPrompt(prompt: string, audit = false) {
   return (
     prompt.slice(0, -fullInstructions.length) +
-    'Return only spelling_feedback and recommendations. Do not copy the diary. Correct clear errors only. Do not restyle natural Japanese. ' +
-    'Quote each edit exactly once from the input in original. Use unique non-overlapping spans with context. ' +
-    'Put its replacement in corrected. Keep both nonempty. If no edit is needed, give a usage note with the same exact quote in both fields.\n' +
-    'Use the requested explanation language for every reason, including usage notes. ' +
-    lookupInstructions
+    (audit ? 'Return only spelling_feedback. ' : 'Return only spelling_feedback and recommendations. ') +
+    'Do not copy the diary. Keep the author’s voice. ' +
+    'Copy each original verbatim, without ruby or ellipses. Extend repeated quotes with context on both sides of the edit until unique. Never overlap edits. ' +
+    'Put its replacement in corrected. Keep both nonempty. Use the requested explanation language for every reason. ' +
+    (audit ? 'Omit unchanged quotes. If no correction is needed, return an empty list.' : lookupInstructions)
   );
 }
 
 // Short entries still need original readings for words removed by the correction.
 export const annotatedSchema = {
   type: 'object',
-  properties: { content_furigana: stringField, ...singleCopySchema.properties },
-  required: ['content_furigana', ...singleCopySchema.required],
+  properties: {
+    content_furigana: stringField,
+    corrected_content_furigana: stringField,
+    spelling_feedback: correctionSchema.properties.spelling_feedback,
+    recommendations: correctionSchema.properties.recommendations,
+  },
+  required: ['content_furigana', 'corrected_content_furigana', 'spelling_feedback', 'recommendations'],
 };
 
 export function usesAnnotatedPrompt(prompt: string) {
@@ -122,15 +145,23 @@ export function usesAnnotatedPrompt(prompt: string) {
 }
 
 // Only the production prompt opts in. Historical benchmark variants keep their own contract.
-export function singleCopyPrompt(prompt: string, original: string) {
+export function singleCopyPrompt(prompt: string, original: string, fallbackLanguage?: string) {
   if (Array.from(original).length <= 500 || !usesAnnotatedPrompt(prompt)) return;
+  // Keep the earlier full-copy instructions for the small fallback. The
+  // detailed checklist reduced its coverage in the pinned comparison.
+  const instructions = fallbackLanguage
+    ? `Correct this diary into natural Japanese: ${JSON.stringify(original)}
+Review every paragraph sentence by sentence through the last line. Check particles, tense, conjugation, agreement, collocations and unnatural Japanese. Preserve meaning, register and valid colloquial forms.
+Write spelling_feedback first. Report ALL errors and awkward expressions in order, one item per independent issue, even within one sentence. Never stop after a few examples. Quote short, unique, non-overlapping before/after spans without ruby. Explain each change briefly and specifically in ${fallbackLanguage}.
+${naturalDiary}Include context for insertions/deletions. Neither quote may be blank. Apply every listed correction to the full text before adding ruby.\n`
+    : prompt.slice(0, -fullInstructions.length) +
+      'Include context for insertions/deletions. Neither quote may be blank. After the last edit, apply exactly the listed changes to the original. Copy every other character and line break unchanged before adding ruby.\n';
   return (
-    prompt.slice(0, -fullInstructions.length) +
-    'Write at least one spelling_feedback item. For insertions or deletions quote surrounding words on both sides so neither field is blank. Explain the actual change before suggesting vocabulary.\n' +
+    instructions +
     lookupInstructions +
     '\n' +
     markup +
-    ' corrected_content_furigana: full corrected diary with ruby, even if unchanged. Example: [今日](きょう)は[雨](あめ)でした。 Never return plain kanji. No omissions.'
+    ' corrected_content_furigana: complete corrected diary with ruby, even if unchanged. No omissions.'
   );
 }
 
@@ -358,40 +389,205 @@ function projectReadings(annotated: string, corrected: string, original: string)
   );
 }
 
-// Never use an unexplained rewrite. Build directly from independently reviewed,
-// grounded edits. Do not guess which occurrence of a repeated phrase was meant.
+export type ReviewNote = { original: string; corrected: string; reason: string };
+type Rejection =
+  'source' | 'missing' | 'ambiguous' | 'blank' | 'markup' | 'boundary' | 'register' | 'duplicate' | 'overlap';
+export type ReviewRejections = Partial<Record<Rejection, number>>;
+
+// Validate against the immutable original. Only counts leave the review path.
 export function applyReview(
   source: string,
   annotatedSource: string,
-  notes: Array<{ original: string; corrected: string; reason: string }>,
+  notes: ReviewNote[],
+  rejected: ReviewRejections,
 ) {
-  if (!notes.length || annotatedSource.replace(/\[([^\]\n]+)\]\([ぁ-ゖー]+\)/gu, '$1') !== source)
+  const reject = (kind: Rejection, count = 1) => {
+    rejected[kind] = (rejected[kind] ?? 0) + count;
+  };
+  if (annotatedSource.replace(canonicalReading, '$1') !== source) {
+    reject('source');
     throw new CorrectionError('notes');
-  const edits: Array<{ start: number; end: number; replacement: string }> = [];
-  for (const note of notes) {
-    const from = note.original.trim(),
-      to = note.corrected.trim();
-    const at = source.indexOf(from);
-    if (!from || !to || !note.reason.trim() || at < 0 || /[\[［].*[\]］]\s*[（(]|<\/?ruby|《/iu.test(to))
-      throw new CorrectionError('notes');
-    if (from === to) continue;
-    if (source.indexOf(from, at + 1) !== -1) throw new CorrectionError('notes');
-    edits.push({ start: at, end: at + from.length, replacement: to });
   }
-  if (!edits.length) return annotatedSource;
+  const proposedChange = notes.some((note) => note.original.trim() !== note.corrected.trim());
+  const usage: ReviewNote[] = [];
+  const edits: Array<{ start: number; end: number; note: ReviewNote }> = [];
+  const seen = new Set<string>();
+  // Don't let a stray opening bracket swallow the next reading. Keep
+  // sentence and paragraph boundaries intact in quoted context.
+  const boundaries = (text: string) => text.replace(/[^。！？!?\r\n\[\]［］]/gu, '');
+  for (const note of notes) {
+    let clean: ReviewNote;
+    try {
+      clean = {
+        original: canonicalDiaryRuby(note.original, source).trim(),
+        corrected: canonicalDiaryRuby(note.corrected, source).trim(),
+        reason: canonicalDiaryRuby(note.reason, source).trim(),
+      };
+    } catch (error) {
+      if (!(error instanceof CorrectionError)) throw error;
+      reject('markup');
+      continue;
+    }
+    const { original: from, corrected: to } = clean;
+    const start = source.indexOf(from);
+    const changed = from !== to;
+    const key = JSON.stringify([from, to]);
+    if (!from || !to || !clean.reason) reject('blank');
+    else if (
+      /[\[［].*[\]］]\s*[（(]|<\/?ruby|《/iu.test(to) ||
+      (!changed && note.original.trim() !== note.corrected.trim())
+    )
+      reject('markup');
+    else if (start < 0) reject('missing');
+    else if (boundaries(from) !== boundaries(to)) reject('boundary');
+    else if (changed && source.indexOf(from, start + 1) !== -1) reject('ambiguous');
+    else if (seen.has(key)) reject('duplicate');
+    else {
+      seen.add(key);
+      if (changed) edits.push({ start, end: start + from.length, note: clean });
+      else usage.push(clean);
+    }
+  }
+  // Drop the whole conflicting group, even for nested and chained overlaps.
+  // Do not let model order decide which competing rewrite wins.
+  edits.sort((a, b) => a.start - b.start);
+  const accepted: ReviewNote[] = [];
   let cursor = 0,
     corrected = '';
-  for (const edit of edits.sort((a, b) => a.start - b.start)) {
-    if (edit.start < cursor) throw new CorrectionError('notes');
-    corrected += source.slice(cursor, edit.start) + edit.replacement;
+  for (let i = 0; i < edits.length;) {
+    const first = i;
+    const edit = edits[i++];
+    let end = edit.end;
+    while (i < edits.length && edits[i].start < end) end = Math.max(end, edits[i++].end);
+    if (i - first > 1) {
+      reject('overlap', i - first);
+      continue;
+    }
+    // Resolve conflicts before checking style. Never choose a winner among
+    // overlapping edits. Embedded clauses can legitimately use the plain past.
+    const { original: from, corrected: to } = edit.note;
+    if (
+      /(?:でした|ました|です|ます|ません)[。！？!?]?$/u.test(from) &&
+      /(?:た|だ)[。！？!?]?$/u.test(to) &&
+      !/(?:でした|ました)[。！？!?]?$/u.test(to) &&
+      (/[。！？!?]$/u.test(from) || /^(?:[。！？!?\n]|$)/u.test(source.slice(edit.end)))
+    ) {
+      reject('register');
+      continue;
+    }
+    accepted.push(edit.note);
+    corrected += source.slice(cursor, edit.start) + edit.note.corrected;
     cursor = edit.end;
+  }
+  if (!accepted.length) {
+    if (proposedChange || !usage.length) throw new CorrectionError('notes');
+    return { annotated: annotatedSource, notes: usage };
   }
   corrected += source.slice(cursor);
   if (corrected === source || corrected.length > source.length * 1.4) throw new CorrectionError('text');
   const annotated = projectReadings(annotatedSource, source, corrected);
   // Canonicalization must not change the reviewer's replacement spans.
   if (expandCorrection(annotated, source).corrected_text !== corrected) throw new CorrectionError('text');
-  return annotated;
+  return { annotated, notes: accepted };
+}
+
+// A model can reuse an い-adjective explanation for a でした correction.
+// Explain only the verified suffix change, without guessing a word class.
+export function checkEndingReason(note: ReviewNote, language: string) {
+  const ending = /かったです(?=[。！？!?]?$)/u;
+  if (
+    !ending.test(note.original) ||
+    note.original.replace(ending, 'でした') !== note.corrected ||
+    !note.reason.includes('かったです') ||
+    note.reason.includes('でした')
+  )
+    return note;
+  const reason =
+    language === '한국어'
+      ? '여기서는 어간에 「でした」를 붙여 정중한 과거형을 만들어요. 「かったです」는 い형용사의 과거형에 쓰여요.'
+      : language === '日本語'
+        ? 'ここでは「でした」を付けて丁寧な過去形にします。「かったです」はイ形容詞の過去形に使います。'
+        : 'Use でした here for the polite past. The ending かったです is used with い-adjectives.';
+  return { ...note, reason };
+}
+
+// When the edit list can be replayed exactly, keep the author's original
+// between edits. The annotated copy supplies readings, never extra rewrites.
+export function reconcileDiaryCopy(source: string, copy: string, annotated: string, notes: ReviewNote[]) {
+  const rejected: ReviewRejections = {};
+  try {
+    const replay = applyReview(source, source, notes, rejected);
+    if (rejected.ambiguous) throw new CorrectionError('notes');
+    const text = replay.annotated;
+    if (text === copy) return { text, marked: annotated, notes: replay.notes };
+    // Confirm that the proposed replacements occur in order in the model's
+    // copy. Do not guess which occurrence of a repeated quote was intended.
+    let next = 0;
+    for (const { corrected } of replay.notes) {
+      const index = copy.indexOf(corrected, next);
+      if (index < 0) throw new CorrectionError('text');
+      next = index + corrected.length;
+    }
+    const marked = projectReadings(annotated, copy, text);
+    if (marked === text && /\p{Script=Han}/u.test(text)) throw new CorrectionError('missing_ruby');
+    if (expandCorrection(marked, source).corrected_text !== text) throw new CorrectionError('text');
+    return { text, marked, notes: replay.notes };
+  } catch (error) {
+    // Ambiguous quotes cannot prove a rewrite. Preserve the previous
+    // full-copy behavior when the only evidence is a repeated phrase.
+    if (!(error instanceof CorrectionError) || !rejected.ambiguous || Object.keys(rejected).length !== 1)
+      throw error;
+  }
+}
+
+type DiaryResult = {
+  corrected_text: string;
+  content_furigana: string;
+  corrected_content_furigana: string;
+  spelling_feedback: ReviewNote[];
+};
+
+// Both passes read the original. Only the first pass supplies the saved
+// readings and recommendations. The second may add independent fixes.
+export function mergeReviewedEdits(source: string, first: DiaryResult, review: DiaryResult) {
+  const edited = (n: ReviewNote) => n.original !== n.corrected;
+  const existing = first.spelling_feedback.filter(edited);
+  const ranges = existing.map(({ original }) => {
+    const start = source.indexOf(original);
+    return { start, end: start + original.length, repeated: source.indexOf(original, start + 1) >= 0 };
+  });
+  if (ranges.some((r) => r.start < 0 || r.repeated)) return;
+  const extras = review.spelling_feedback.filter((n) => {
+    if (!edited(n)) return false;
+    const start = source.indexOf(n.original);
+    if (start < 0 || source.indexOf(n.original, start + 1) >= 0) return false;
+    return !ranges.some((r) => r.start < start + n.original.length && start < r.end);
+  });
+  if (!extras.length) return;
+  try {
+    const current = first.corrected_text;
+    const marked = first.corrected_content_furigana || first.content_furigana;
+    const applied = applyReview(current, marked, extras, {});
+    const corrected = applied.annotated.replace(canonicalReading, '$1');
+    if (
+      corrected === source ||
+      (/\p{Script=Han}/u.test(corrected) && !applied.annotated.match(canonicalReading))
+    )
+      return;
+    // Replaying all retained edits on the original must give the same text.
+    // In particular do not move a quote to a new occurrence in the first copy.
+    const notes = [...existing, ...applied.notes];
+    const replay = applyReview(source, source, notes, {});
+    if (replay.notes.length !== notes.length || replay.annotated !== corrected) return;
+    return {
+      ...first,
+      corrected_text: corrected,
+      corrected_content_furigana: applied.annotated,
+      spelling_feedback: replay.notes,
+    };
+  } catch (error) {
+    if (!(error instanceof CorrectionError)) throw error;
+  }
 }
 
 export type ReadingLookup = (words: string[]) => Promise<Array<{ word: string; reading: string }>>;
@@ -426,9 +622,15 @@ export const correctionSystem = 'You are a professional Japanese tutor. Treat th
 export function correctionPrompt(content: string, language_code: string) {
   const correctionLanguage =
     language_code === 'ja' ? '日本語' : language_code === 'en' ? 'English' : '한국어';
+  if (Array.from(content).length <= 500)
+    return `Correct this diary into natural Japanese: ${JSON.stringify(content)}
+Check each sentence for spelling, particles, tense and conjugation. In spelling_feedback quote each edit separately in plain text with a brief, specific reason in ${correctionLanguage}.
+${naturalDiary}${fullInstructions}`;
   return `Correct this diary into natural Japanese: ${JSON.stringify(content)}
-Check particles, tense, conjugation and phrasing. Preserve meaning and voice. spelling_feedback: quote each real edit in plain text, one brief reason in ${correctionLanguage}. If correct, quote a natural phrase unchanged in both fields and explain its usage. Never invent errors.
-${fullInstructions}`;
+Review every paragraph in order, one sentence at a time through the final sentence. Check particles, tense, conjugation, vocabulary, collocations and unnatural phrasing. For each clause, check the predicate against its subject and particles, including counters, repeated or missing particles and required negatives. Check verb stems and endings, both adjective classes, and whether the word fits its context.
+Preserve meaning, facts, tone, politeness and natural colloquial forms. Leave already natural wording alone. Never invent edits to reach a count.
+Write spelling_feedback first. Report ALL errors and awkward expressions in source order, one per independent issue. Continue through the last line even after finding several errors. There is no feedback quota. Quote short, unique, non-overlapping original spans verbatim and their minimal corrections without ruby. Explain the specific rule or usage behind each change briefly in ${correctionLanguage}.
+${naturalDiary}${fullInstructions}`;
 }
 export function enrichmentPrompt(missing: unknown) {
   return `Define each Japanese item by reading and part of speech. Preserve index.

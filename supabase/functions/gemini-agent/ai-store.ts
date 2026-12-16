@@ -18,6 +18,12 @@ export function healthStore(health: any, env: Environment): HealthStore {
       if (error) throw error;
       return data ?? [];
     },
+    async groqWindow(models) {
+      const { data, error } = await health
+        .rpc('diary_groq_window', { p_models: models })
+        .abortSignal(AbortSignal.timeout(1500));
+      return !error && Array.isArray(data) ? data : [];
+    },
     async reserve(provider, model, task, tokens, reason) {
       const { data, error } = await health
         .rpc('reserve_ai_attempt', {

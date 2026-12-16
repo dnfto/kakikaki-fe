@@ -38,7 +38,12 @@ function fixture(
     rateLimited = false,
     history = [],
     longDiary = false,
+    short482 = false,
+    incident419 = false,
+    readingLookup,
     failLarge = false,
+    largeMs = failLarge ? 12700 : 4000,
+    smallMs = 4000,
   } = {},
 ) {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 100000 });
@@ -48,7 +53,9 @@ function fixture(
     setTimeout(() => ctrl.abort(new DOMException('timeout', 'TimeoutError')), ms);
     return ctrl.signal;
   });
-  const input = longDiary ? original.repeat(120) : original;
+  const tail = short482 ? 'ここは学校の前です。' + 'あめです。'.repeat(93) : '';
+  const sample = incident419 ? tail.slice(0, 419 - original.length) : tail;
+  const input = longDiary ? original.repeat(120) : original + sample;
   const output = longDiary
     ? {
         ...result,
@@ -56,7 +63,12 @@ function fixture(
         content_furigana: result.content_furigana.repeat(120),
         corrected_content_furigana: result.corrected_content_furigana.repeat(120),
       }
-    : result;
+    : {
+        ...result,
+        corrected_text: result.corrected_text + sample,
+        content_furigana: result.content_furigana + sample,
+        corrected_content_furigana: result.corrected_content_furigana + sample,
+      };
   const router = 'lab/model:free';
   const env = {
     OPENROUTER_API_KEY: rateLimited ? 'test' : undefined,
@@ -82,7 +94,7 @@ function fixture(
         cooling
           ? [
               {
-                model: cooling === 'large' ? 'groq:' + big : '@groq',
+                model: cooling === 'large' ? 'groq:' + big : cooling === 'small' ? 'groq:' + small : '@groq',
                 last_used: new Date().toISOString(),
                 retry_at: new Date(Date.now() + 60000).toISOString(),
                 streak: 1,
@@ -105,8 +117,13 @@ function fixture(
       async reserve(provider, model, task, tokens) {
         if (provider === 'groq') {
           await wait(probe);
-          if (quota === 'error') throw Error('unavailable');
-          if (!quota || (quota === 'small-only' && model === big)) return null;
+          if (quota === 'error' || (quota === 'small-error' && model === small)) throw Error('unavailable');
+          if (
+            !quota ||
+            (quota === 'small-only' && model === big) ||
+            (quota === 'large-only' && model === small)
+          )
+            return null;
         }
         tickets.push({ provider, model, tokens });
         return String(tickets.length);
@@ -146,7 +163,7 @@ function fixture(
       active++;
       try {
         await new Promise((resolve, reject) => {
-          const timer = setTimeout(resolve, cloud ? delay : req.model === big && failLarge ? 12700 : 4000);
+          const timer = setTimeout(resolve, cloud ? delay : req.model === big ? largeMs : smallMs);
           signal.addEventListener(
             'abort',
             () => {
@@ -158,14 +175,32 @@ function fixture(
         });
         if (req.model === big && failLarge)
           return Response.json({ error: { code: 'json_validate_failed' } }, { status: 400 });
+        if (incident419 && (cloud || req.model === small)) {
+          const notes = cloud ? output.spelling_feedback : [
+            { ...output.spelling_feedback[0], reason: 'Use past tense.' },
+            { original:'学校', corrected:'学校', reason:'The school.' },
+          ];
+          return Response.json({choices:[{message:{content: JSON.stringify({
+            spelling_feedback:notes,recommendations:[],
+          })},finish_reason:'stop'}]});
+        }
         const payload =
-          longDiary && !cloud
-            ? {
-                corrected_content_furigana: output.corrected_content_furigana,
-                spelling_feedback: output.spelling_feedback,
-                recommendations: [],
-              }
-            : output;
+          short482 && readingLookup && req.model === small
+            ? req.messages[0].content.includes('corrected_content_furigana')
+              ? {
+                  content_furigana: input,
+                  corrected_content_furigana: '',
+                  spelling_feedback: [],
+                  recommendations: [],
+                }
+              : { spelling_feedback: output.spelling_feedback, recommendations: [] }
+            : longDiary && !cloud
+              ? {
+                  corrected_content_furigana: output.corrected_content_furigana,
+                  spelling_feedback: output.spelling_feedback,
+                  recommendations: [],
+                }
+              : output;
         return Response.json({
           choices: [{ message: { content: JSON.stringify(payload) }, finish_reason: 'stop' }],
         });
@@ -175,6 +210,7 @@ function fixture(
     },
     undefined,
     legacyOrder,
+    readingLookup,
   );
   const trace = newTrace('synthetic');
   async function run(task = 'diary', budgetMs) {
@@ -454,6 +490,109 @@ test('Groq-first skips a cooling account before trying other free providers', as
   );
 });
 
+// Synthetic input of the same length as the short-diary incident. Both backup
+// providers are available in the catalog but return 429 and timeout respectively.
+const shortIncident = {
+  legacyOrder: false,
+  short482: true,
+  rateLimited: true,
+  failLarge: true,
+  largeMs: 13000,
+  smallMs: 2000,
+};
+
+test('482 characters: a reserved retry uses exact dictionary readings and asks only for feedback and keys', async (t) => {
+  const lookups = [];
+  const h = fixture(t, {
+    ...shortIncident,
+    readingLookup: async (words) => {
+      lookups.push(words);
+      return [{ word: '学校', reading: 'がっこう' }];
+    },
+  });
+  const annotated = (s) => s.replace('[昨日](きのう)', '昨日').replace('学校', '[学校](がっこう)');
+  assert.deepEqual(await h.run(), {
+    ...h.output,
+    content_furigana: annotated(h.output.content_furigana),
+    corrected_content_furigana: annotated(h.output.corrected_content_furigana),
+  });
+  assert.deepEqual(lookups, [['昨日行', '学校']]);
+  assert.equal(h.sends.length, 2);
+  assert.equal(h.tickets.length, 2);
+  assert.equal(h.tickets[1].tokens, 8000);
+  assert.equal(h.finishes[0].kind, 'handoff');
+  assert.equal(h.finishes[1].status, 200);
+  assert.equal(h.trace.attempts[1].validation.reusedReadings, true);
+  assert.doesNotMatch(JSON.stringify(h.sends[1].req), /content_furigana/);
+  assert.match(h.sends[1].req.messages.at(-1).content, /grammatically valid but awkward phrasing/);
+  assert.equal(performance.now(), 9700);
+});
+
+for (const [largeMs, kind, elapsed] of [
+  [13000, 'handoff', 9700],
+  [2200, 'groq_json', 4400],
+]) {
+  test('482 characters: recover on free 20B before 429 and timeout after ' + kind, async (t) => {
+    const h = fixture(t, { ...shortIncident, largeMs });
+    assert.equal(Array.from(h.output.content_furigana.replace('[昨日](きのう)', '昨日')).length, 482);
+    assert.deepEqual(await h.run(), h.output);
+    assert.deepEqual(
+      h.sends.map((s) => s.model),
+      [big, small],
+    );
+    assert.deepEqual(
+      h.sends.map((s) => s.active),
+      [0, 0],
+    );
+    assert.deepEqual(
+      h.finishes.map((m) => m.kind),
+      [kind, null],
+    );
+    assert.equal(h.finishes[0].target, 'diary@groq:' + big);
+    assert.deepEqual(
+      h.tickets.map((r) => r.tokens),
+      [8000, 8000],
+    );
+    assert.deepEqual(h.released, []);
+    assert.equal(h.sends[0].req.response_format.type, 'json_object');
+    assert.equal(h.sends[0].req.reasoning_effort, 'low');
+    assert.match(h.sends[0].req.messages[0].content, /"content_furigana"/);
+    const retry = h.sends[1].req;
+    assert.equal(retry.response_format.type, 'json_object');
+    assert.equal(retry.max_tokens, 6000);
+    assert.equal(retry.reasoning_effort, 'low');
+    assert.match(retry.messages[0].content, /"content_furigana"/);
+    assert.equal(performance.now(), elapsed);
+  });
+}
+
+for (const options of [
+  { quota: 'large-only' },
+  { quota: 'small-error' },
+  { cooling: 'small' },
+  { models: [big] },
+  { legacy: true },
+  { largeMs: 6400 },
+  { largeMs: 7100 },
+  { largeMs: 7600, probe: 300 },
+]) {
+  test('preserve a valid short 120B result without a reserved peer ' + JSON.stringify(options), async (t) => {
+    const h = fixture(t, { ...shortIncident, largeMs: 8200, failLarge: false, ...options });
+    assert.deepEqual(await h.run(), h.output);
+    assert.deepEqual(
+      h.sends.map((s) => s.model),
+      [big],
+    );
+    assert.deepEqual(
+      h.finishes.map((m) => m.status),
+      [200],
+    );
+    assert.equal(h.finishes[0].handoffMs, null);
+    assert.equal(h.tickets.length - h.released.length, 1);
+    assert.deepEqual(h.released, options.probe ? ['2'] : []);
+  });
+}
+
 test('long correction recovers on the second Groq before slow backup providers', async (t) => {
   const h = fixture(t, { legacyOrder: false, longDiary: true, rateLimited: true, failLarge: true });
   assert.deepEqual(await h.run(), { ...h.output, content_furigana: original.repeat(120) });
@@ -463,7 +602,7 @@ test('long correction recovers on the second Groq before slow backup providers',
   );
   assert.deepEqual(
     h.sends.map((s) => s.req.response_format.type),
-    ['json_schema', 'json_object'],
+    ['json_object', 'json_object'],
   );
   assert.deepEqual(
     h.sends.map((s) => s.active),
@@ -482,4 +621,24 @@ test('optional enrichment honors the smaller budget on a stalled provider', asyn
   assert.equal(performance.now(), 6500);
   assert.equal(h.sends.length, 1);
   assert.equal(h.finishes[0].kind, 'timeout');
+});
+
+test('419-character handoff and two locale rejections recover on a free review before the saturated endpoint', async (t) => {
+  const h = fixture(t, {
+    ...shortIncident, incident419: true, delay: 2100, smallMs: 1800,
+    history: [{model:'lab/model:free',last_status:429,streak:10,
+      last_used: new Date(100000 - 1800000).toISOString(),retry_at:new Date(90000).toISOString()}],
+    readingLookup: async () => [{ word:'学校',reading:'がっこう' }],
+  });
+  const reply = await h.run();
+  assert.equal(Array.from(h.output.content_furigana.replace('[昨日](きのう)','昨日')).length,419);
+  assert.equal(reply.corrected_text,h.output.corrected_text);
+  assert.deepEqual(reply.spelling_feedback,h.output.spelling_feedback);
+  assert.deepEqual(h.sends.map(x=>x.model),[big,small,cf]);
+  assert.deepEqual(h.sends.map(x=>x.active),[0,0,0]);
+  assert.deepEqual(h.finishes.map(x=>x.kind),['handoff','diary_language',null]);
+  assert.equal(h.trace.attempts[1].validation.localeRejected,2);
+  assert.equal(h.trace.attempts[2].validation.reusedReadings,true);
+  assert.equal(h.tickets.length,3);
+  assert.equal(performance.now(),11600);
 });

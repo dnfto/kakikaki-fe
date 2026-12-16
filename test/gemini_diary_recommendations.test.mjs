@@ -199,3 +199,46 @@ test('rejected generated grammar insert preserves existing localized recommendat
   ]);
   assert.deepEqual(await localizedRecommendations(db,ids,'ko'),{wordIds:[28],grammarIds:[]});
 });
+
+test('production resolver keeps known localized entries without any enrichment callback', async () => {
+  const db = fakeDatabase({
+    vocabulary: [{ id: 7, word: '公園', meanings: { ko: '공원' } }],
+    grammar: [{ id: 8, title: '〜ながら', meaning: { ko: '~하면서' } }],
+  });
+  const ids = await resolveRecommendations(db, [
+    word('公園', 'こうえん', 'noun'), word('未知語', 'みちご', 'noun'), grammar('〜ながら'), grammar('〜らしい'),
+  ]);
+  assert.deepEqual(await localizedRecommendations(db, ids, 'ko'), { wordIds: [7], grammarIds: [8] });
+  assert.ok(db.calls.every(([action]) => action === 'lookup'));
+});
+
+test('a Japanese-only example is reused even when no translation is available', async () => {
+  const db = fakeDatabase({ dictionary_lookup_entries: [
+    {word:'猫', reading:'ねこ', pos:'noun', entry:{
+      wiktionary:{gloss:'고양이'}, tatoeba:{ja:{id:1,text:'猫が寝ている。'}}
+    }},
+    {word:'犬', reading:'いぬ', pos:'noun', entry:{tatoeba:{ja:{id:2,text:'犬が走る。'}}}},
+  ]});
+  await resolveRecommendations(db,[word('猫','ねこ','noun'),word('犬','いぬ','noun')],
+    () => assert.fail('existing examples must not trigger generation'));
+  const [row] = db.calls.find(c => c[0] === 'insert')[2];
+  assert.equal(row.examples[0].jp,'猫が寝ている。');
+  assert.equal(row.examples[0].source.name,'Tatoeba');
+});
+
+test('generated fallback is marked for its exact dictionary variant and reused', async () => {
+  const key = word('早い','はやい','adj');
+  const db = fakeDatabase({});
+  await resolveRecommendations(db,[key],async () => [
+    { index:0, meaning:{ko:'이르다'}, example_jp:'まだ早い。', example_ko:'아직 이르다.' },
+  ]);
+  const [row] = db.calls.find(c => c[0] === 'insert')[2];
+  assert.deepEqual(row.examples[0].source,{name:'AI',pos:'adj'});
+  const cached = fakeDatabase({ dictionary_lookup_entries:[
+    {word:key.word, reading:key.reading, pos:key.pos, entry:{
+      wiktionary:{gloss:'이르다'}, generated_examples:row.examples
+    }},
+  ]});
+  await resolveRecommendations(cached,[key],() => assert.fail('example already saved'));
+  assert.deepEqual(cached.calls.find(c => c[0] === 'insert')[2][0].examples,row.examples);
+});

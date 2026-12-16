@@ -30,6 +30,7 @@ interface DictionaryEntry {
     en?: { text: string };
   };
   tatoeba_examples?: NonNullable<DictionaryEntry['tatoeba']>[];
+  generated_examples?: { jp: string; ko?: string; en?: string; source?: { name?: string } }[];
   jlpt?: string;
 }
 
@@ -235,16 +236,28 @@ function dictionaryGloss(entry: DictionaryEntry): string {
     .join(' / ');
 }
 
-function curatedRow(key: RecommendationKey, entry: DictionaryEntry): NewRow {
-  const gloss = dictionaryGloss(entry);
+function dictionaryExamples(entry: DictionaryEntry) {
   const pairs = [entry.tatoeba, ...(entry.tatoeba_examples ?? [])];
   const examples = [
     ...new Map(
       pairs
-        .filter((pair) => pair?.ja?.text && (pair?.ko?.text || pair?.en?.text))
-        .map((pair) => [pair!.ja.id, pair!]),
+        .filter((pair) => cleanText(pair?.ja?.text))
+        .map((pair) => [pair!.ja.id ?? pair!.ja.text, pair!]),
     ).values(),
   ];
+  if (!examples.length) {
+    return (entry.generated_examples ?? []).filter((row) => cleanText(row.jp));
+  }
+  return examples.map((pair) => ({
+    jp: pair.ja.text,
+    ko: pair.ko?.text ?? '',
+    en: pair.en?.text ?? '',
+    source: { name: 'Tatoeba', ...pair },
+  }));
+}
+
+function curatedRow(key: RecommendationKey, entry: DictionaryEntry): NewRow {
+  const gloss = dictionaryGloss(entry);
   // Retain the source records when registering a word for future recommendations.
   const sources = {
     jmdict: { id: entry.jmdict?.id, url: 'https://www.edrdg.org/edrdg/licence.html' },
@@ -267,12 +280,7 @@ function curatedRow(key: RecommendationKey, entry: DictionaryEntry): NewRow {
     pos: [vocabularyPositions[key.pos] ?? 'etc'],
     level: [/^N[1-5]$/.test(entry.jlpt ?? '') ? entry.jlpt : 'ETC'],
     meanings: { ko: gloss, en: entry.english?.join(' / ') ?? '', _sources: sources },
-    examples: examples.map((pair) => ({
-      jp: pair.ja.text,
-      ko: pair.ko?.text ?? '',
-      en: pair.en?.text ?? '',
-      source: { name: 'Tatoeba', ...pair },
-    })),
+    examples: dictionaryExamples(entry),
   };
 }
 
@@ -293,6 +301,7 @@ function decodeNewRow(key: MissingRecommendation, details: Record<string, unknow
     jp: cleanText(details.example_jp),
     ko: cleanText(details.example_ko),
     en: cleanText(details.example_en),
+    ...(key.type === 'word' ? { source: { name: 'AI', pos: key.pos } } : {}),
   };
   const common = {
     reading: key.reading || (isKana(reading) ? reading : null),
@@ -314,7 +323,7 @@ function decodeNewRow(key: MissingRecommendation, details: Record<string, unknow
 export async function resolveRecommendations(
   db: RecommendationDatabase,
   keys: RecommendationKey[],
-  enrich: (missing: MissingRecommendation[]) => Promise<unknown>,
+  enrich?: (missing: MissingRecommendation[]) => Promise<unknown>,
 ): Promise<{ wordIds: number[]; grammarIds: number[] }> {
   const words = keys.filter((key) => key.type === 'word').map((key) => key.word);
   const titles = keys.filter((key) => key.type === 'grammar').map((key) => key.word);
@@ -339,23 +348,24 @@ export async function resolveRecommendations(
             (row) =>
               row.word === key.word &&
               (!key.reading || hiragana(row.reading) === key.reading) &&
-              (key.pos === 'etc' || normalizedPos(row.pos) === key.pos) &&
-              dictionaryGloss(row.entry) !== '',
+              (key.pos === 'etc' || normalizedPos(row.pos) === key.pos),
           )
         : [];
     const known = candidates.length === 1 ? candidates[0] : undefined;
-    if (known) {
+    if (known && dictionaryGloss(known.entry)) {
       newWords.push(
         curatedRow({ ...key, reading: hiragana(known.reading), pos: normalizedPos(known.pos) }, known.entry),
       );
-    } else {
+    } else if (!candidates.some((row) => dictionaryExamples(row.entry).length > 0)) {
+      // Never ask for another example just because the gloss is missing or
+      // the reading is ambiguous. Leave those gaps to catalog suggestions.
       unresolved.push({ ...key, index: unresolved.length });
     }
   }
 
-  if (unresolved.length) {
-    // Recommendations are optional. A failed provider call may leave some keys
-    // unresolved while the correction and known entries remain usable.
+  if (enrich && unresolved.length) {
+    // Only historical benchmark runs opt into an additional model request.
+    // Diary completion fills gaps with localized catalog entries in Postgres.
     let generated: unknown;
     try {
       generated = await enrich(unresolved);

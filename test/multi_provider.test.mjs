@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createAiProvider } from '../supabase/functions/gemini-agent/ai-provider.ts';
+import { setImmediate as flush } from 'node:timers/promises';
+import { createAiProvider, newTrace } from '../supabase/functions/gemini-agent/ai-provider.ts';
 import { geminiModel } from '../supabase/functions/gemini-agent/providers.ts';
 
 const cf = '@cf/openai/gpt-oss-120b';
@@ -37,6 +38,11 @@ function setup({
   history = [],
   health = [],
   readingLookup,
+  reserveHook,
+  releaseHook,
+  finishHook,
+  selection,
+  groqWindow,
   badPrice = false,
 } = {}) {
   const config = {
@@ -55,6 +61,7 @@ function setup({
     events = [],
     urls = [];
   const store = {
+    groqWindow,
     async load() {
       return health;
     },
@@ -62,11 +69,14 @@ function setup({
       return history;
     },
     async reserve(provider, model, task, tokens, reason) {
+      if (reserveHook && !(await reserveHook(provider, model))) return null;
       if (deny.includes(provider)) return null;
       events.push({ provider, model, task, reserved: tokens, reason });
       return String(events.length - 1);
     },
+    release: releaseHook,
     async finish(id, details) {
+      if (finishHook) await finishHook(id, details);
       Object.assign(events[+id], details);
     },
   };
@@ -116,10 +126,11 @@ function setup({
         redirect: options.redirect,
       });
       const reply = replies.shift();
+      if (typeof reply === 'function') return reply(options.signal);
       if (reply instanceof Error) throw reply;
       return reply ?? (provider === 'gemini' ? paid() : success());
     },
-    undefined,
+    selection,
     false,
     readingLookup,
   );
@@ -416,6 +427,8 @@ import {
   correctionPrompt,
   correctionSchema,
   correctionSystem,
+  reviewPrompt,
+  singleCopyPrompt,
 } from '../supabase/functions/gemini-agent/diary-prompts.ts';
 
 const longOriginal = '今日は部屋で日本語の小説を読みました。'.repeat(48);
@@ -453,8 +466,10 @@ test('long Japanese diary keeps output headroom and reserves one full Groq minut
   assert.deepEqual(JSON.parse(await longDiary(h)), fullCorrection);
   assert.equal(h.calls[0].body.max_tokens, 6000);
   assert.equal(h.events[0].reserved, 8000);
-  assert.equal(h.calls[0].body.response_format.type, 'json_schema');
-  assert.equal(h.calls[0].body.reasoning_effort, undefined);
+  assert.equal(h.calls[0].body.response_format.type, 'json_object');
+  assert.match(h.calls[0].body.messages[0].content, /Match this JSON schema: /);
+  assert.equal(h.calls[0].body.reasoning_effort, 'low');
+  assert.equal(h.events[0].lowReasoning, true);
 });
 
 for (const code of ['json_validate_failed', 'unknown-sensitive-data']) {
@@ -472,7 +487,10 @@ for (const code of ['json_validate_failed', 'unknown-sensitive-data']) {
     );
     assert.equal(h.calls[1].body.response_format.type, 'json_object');
     assert.match(h.calls[1].body.messages[0].content, /corrected_content_furigana/);
-    assert.equal(h.calls[1].body.messages[1].content, h.calls[0].body.messages[1].content);
+    const [large, small] = h.calls.map((c) => c.body.messages[1].content);
+    assert.match(large, /each clause/);
+    assert.match(small, /Never stop after a few examples/);
+    for (const prompt of [large, small]) assert.ok(prompt.includes(JSON.stringify(longOriginal)));
     assert.equal(h.events[0].kind, code === 'json_validate_failed' ? 'groq_json' : 'groq_400');
     assert.match(h.events[0].target, /^diary@/);
     assert.doesNotMatch(
@@ -544,6 +562,70 @@ test('reject a truncated diary and invalid ruby even with valid JSON', async () 
     [422, 422],
   );
 });
+test('all diary prompt variants ask for idiomatic edits and preserve natural alternatives', () => {
+  for (const [locale, language] of [
+    ['ko', '한국어'],
+    ['ja', '日本語'],
+    ['en', 'English'],
+  ]) {
+    const short = correctionPrompt('晴れた。', locale);
+    const long = correctionPrompt(longOriginal, locale);
+    for (const prompt of [
+      short,
+      long,
+      singleCopyPrompt(long, longOriginal),
+      singleCopyPrompt(long, longOriginal, language),
+      reviewPrompt(short),
+      reviewPrompt(long),
+      reviewPrompt(long, true),
+    ]) {
+      assert.ok(prompt.includes(language));
+      assert.match(prompt, /grammatically valid but awkward phrasing in spelling_feedback/);
+      assert.match(prompt, /without calling it a grammar error/);
+      assert.match(prompt, /Leave natural phrasing alone/);
+      assert.match(prompt, /spelling_feedback: \[\]/);
+      assert.doesNotMatch(prompt, /Skip correct sentences/);
+    }
+  }
+});
+
+test('a usage improvement alone is feedback, with natural neighboring text preserved', async () => {
+  const original = '今日は友達と楽しい時間を持った。帰りにパンを買った。';
+  const note = {
+    original: '楽しい時間を持った',
+    corrected: '楽しい時間を過ごした',
+    reason: '친구와 즐겁게 시간을 보냈다는 뜻으로는 「時間を過ごす」가 더 자연스러워요.',
+  };
+  const source =
+    '[今日](きょう)は[友達](ともだち)と[楽](たの)しい[時間](じかん)を[持](も)った。[帰](かえ)りにパンを[買](か)った。';
+  const h = groqOnly([
+    success(
+      JSON.stringify({
+        content_furigana: source,
+        corrected_content_furigana: source.replace('[持](も)った', '[過](す)ごした'),
+        spelling_feedback: [
+          note,
+          { original: 'パンを買った', corrected: 'パンを買った', reason: '자연스러워요.' },
+        ],
+        recommendations: [],
+      }),
+    ),
+  ]);
+  const output = JSON.parse(
+    await h.ai('diary')(
+      correctionPrompt(original, 'ko'),
+      correctionSchema,
+      correctionSystem,
+      undefined,
+      original,
+    ),
+  );
+  assert.equal(h.calls.length, 1);
+  assert.equal(output.corrected_text, original.replace(note.original, note.corrected));
+  assert.deepEqual(output.spelling_feedback, [note]);
+  assert.equal(output.recommendations.length, 0);
+});
+
 test('short entries request four fields and return the same five, even when unchanged', async () => {
   const original = '雨でした。';
   const h = groqOnly([
@@ -650,7 +732,7 @@ test('120B rejection then 20B at 6000 tokens never commits truncated JSON or req
   );
   assert.deepEqual(
     h.calls.map((c) => c.body.reasoning_effort),
-    [undefined, 'low'],
+    ['low', 'low'],
   );
   assert.equal(h.events[1].output, 6000);
   assert.match(h.events[1].target, /^diary@/);
@@ -737,7 +819,7 @@ test('long correction diagnostic codes distinguish malformed output without disc
   }
 });
 
-test('long diary with recommendations but no readings is retried and a real usage note survives', async () => {
+test('long diary with recommendations but no readings is retried and unchanged notes stay hidden', async () => {
   const usage = { original: '部屋で', corrected: '部屋で', reason: '동작이 일어나는 장소에 で를 씁니다.' };
   const h = groqOnly([
     success(
@@ -754,7 +836,7 @@ test('long diary with recommendations but no readings is retried and a real usag
     h.events.map((e) => e.kind),
     ['diary_missing_ruby', null],
   );
-  assert.deepEqual(result.spelling_feedback, [usage]);
+  assert.deepEqual(result.spelling_feedback, []);
   assert.equal(result.content_furigana, annotatedLong);
 });
 test('an edited diary needs an explanation and a valid reading even on the last attempt', async () => {
@@ -886,7 +968,7 @@ test('short diary removes model-added kana brackets without inventing an edit', 
   assert.equal(output.corrected_text, original);
   assert.equal(output.content_furigana, annotated);
   assert.equal(output.corrected_content_furigana, '');
-  assert.deepEqual(output.spelling_feedback, [usage]);
+  assert.deepEqual(output.spelling_feedback, []);
   assert.equal(h.calls.length, 1);
 });
 
@@ -947,14 +1029,11 @@ test('long correction recovers numeric and HTML ruby after Groq JSON rejection w
   assert.equal(output.corrected_text, original);
   assert.ok(output.content_furigana.startsWith('[12月](じゅうにがつ)に[３回](さんかい)[散歩](さんぽ)'));
   assert.deepEqual(h.order(), ['groq', 'groq']);
-  const strict = h.calls[0].body.response_format.json_schema;
-  assert.equal(strict.strict, true);
-  assert.equal(strict.schema.additionalProperties, false);
-  assert.deepEqual(strict.schema.required, [
-    'corrected_content_furigana',
-    'spelling_feedback',
-    'recommendations',
-  ]);
+  assert.equal(h.calls[0].body.response_format.type, 'json_object');
+  const shape = JSON.parse(h.calls[0].body.messages[0].content.split('Match this JSON schema: ')[1]);
+  assert.equal(shape.additionalProperties, false);
+  assert.deepEqual(shape.properties.spelling_feedback.items.required, ['original', 'corrected', 'reason']);
+  assert.deepEqual(shape.required, ['spelling_feedback', 'corrected_content_furigana', 'recommendations']);
   assert.equal(h.calls[1].body.response_format.type, 'json_object');
 });
 
@@ -1120,7 +1199,7 @@ test('long diary uses recovery mode on the sole ready Groq when all backups are 
   assert.match(h.calls[0].body.messages[0].content, /corrected_content_furigana/);
 });
 
-test('recovered Groq remembers task rejection across workers and restores strict mode after success', async () => {
+test('long Groq wire format and primary reasoning stay stable after a task cooldown clears', async () => {
   const health = [
     {
       model: 'diary@groq:openai/gpt-oss-120b',
@@ -1139,11 +1218,11 @@ test('recovered Groq remembers task rejection across workers and restores strict
   assert.deepEqual(JSON.parse(await longDiary(h)), fullCorrection);
   assert.deepEqual(
     h.calls.map((x) => x.body.response_format.type),
-    ['json_object', 'json_schema'],
+    ['json_object', 'json_object'],
   );
   assert.deepEqual(
     h.calls.map((x) => x.body.reasoning_effort),
-    ['low', undefined],
+    ['low', 'low'],
   );
 });
 
@@ -1171,6 +1250,18 @@ const run882 = async (h) =>
       recoveryCase.text,
     ),
   );
+test('an explicit empty review keeps verified source readings without accepting a rewrite', async () => {
+  const h = groqOnly([attempt(rejectedDraft), attempt({ spelling_feedback: [], recommendations: [] })]);
+  const result = await run882(h);
+  assert.deepEqual(
+    h.events.map((e) => e.status),
+    [422, 200],
+  );
+  assert.equal(result.corrected_text, recoveryCase.text);
+  assert.match(result.content_furigana, /\[写真\]\(しゃしん\)/u);
+  assert.deepEqual(result.spelling_feedback, []);
+});
+
 test('882 characters: unexplained rewrite and plain unchanged review recover before a third 429', async (t) => {
   const logs = [];
   t.mock.method(console, 'info', (...args) => logs.push(...args));
@@ -1193,7 +1284,7 @@ test('882 characters: unexplained rewrite and plain unchanged review recover bef
   assert.equal(result.corrected_text, recoveryCase.text);
   assert.equal(result.corrected_content_furigana, '');
   assert.match(result.content_furigana, /\[写真\]\(しゃしん\)/u);
-  assert.equal(result.spelling_feedback.length, 2);
+  assert.equal(result.spelling_feedback.length, 0);
   assert.deepEqual(
     h.events.map((e) => e.status),
     [422, 200],
@@ -1225,7 +1316,7 @@ test('882 characters: independent edits are applied to source, never the unexpla
 });
 test('review rejects ambiguous, missing, overlapping, blank or absent evidence and unsafe markup', async () => {
   for (const notes of [
-    [],
+    undefined,
     [{ ...usageNote, corrected: '駅' }],
     [{ ...usageNote, original: '未記載', corrected: '未記載' }],
     [edits[0], { ...edits[0], original: '行きます' }],
@@ -1393,7 +1484,7 @@ test('partial ruby repairs bare kanji, okurigana and mixed-width brackets with o
   assert.equal(output.corrected_text, original);
   assert.equal(output.content_furigana, annotated);
   assert.equal(output.corrected_content_furigana, '');
-  assert.deepEqual(output.spelling_feedback, [{ original: '本', corrected: '本', reason: '本의 쓰임' }]);
+  assert.deepEqual(output.spelling_feedback, []);
   assert.equal(h.calls.length, 1);
   const log = logs.map((x) => JSON.parse(x)).at(-1);
   assert.equal(log.validation.bareKanji, 12);
@@ -1445,4 +1536,1222 @@ test('orphan repair rejects conflicting readings and preserves author marks, exi
   assert.equal(result, '[見出し] [123] [abc] 生と[雨](あめ)と[駅](えき)。');
   assert.equal(canonicalDiaryRuby('[食べる][𠮷]［漢字］[する]', '食べる𠮷漢字する'), '食べる𠮷漢字する');
   assert.equal(canonicalDiaryRuby('学校[がっこう]', '学校', '学校'), '[学校](がっこう)');
+});
+
+const groqJsonError = () =>
+  json({ error: { code: 'json_validate_failed', failed_generation: 'private draft' } }, 400);
+
+test('short JSON recovery still validates the second answer and stops after three free attempts', async (t) => {
+  const logs = [];
+  t.mock.method(console, 'info', (...args) => logs.push(...args));
+  const original = '昨日、公園で散歩します。';
+  const payload = {
+    content_furigana: '[昨日](きのう)、[公園](こうえん)で[散歩](さんぽ)します。',
+    corrected_content_furigana: '[昨日](きのう)、[公園](こうえん)で[散歩](さんぽ)しました。',
+    spelling_feedback: [
+      { original: '散歩します', corrected: '散歩しました', reason: '어제의 일은 과거형으로 써요.' },
+    ],
+    recommendations: [],
+  };
+  for (const [retry, failure] of [
+    [success('{'), 'diary_json'],
+    [attempt({ ...payload, spelling_feedback: [] }), 'diary_notes'],
+    [attempt({ ...payload, corrected_content_furigana: '[昨日](bad)、公園で散歩しました。' }), 'diary_ruby'],
+  ]) {
+    const h = setup({ groq: ['120b', '20b'], replies: [groqJsonError(), retry, limit(), attempt(payload)] });
+    await assert.rejects(
+      h.ai('diary')(
+        correctionPrompt(original, 'ko'),
+        correctionSchema,
+        correctionSystem,
+        undefined,
+        original,
+      ),
+      { status: 503 },
+    );
+    assert.deepEqual(h.order(), ['groq', 'groq', 'openrouter']);
+    assert.deepEqual(
+      h.events.map((e) => e.kind),
+      ['groq_json', failure, 'daily_quota'],
+    );
+  }
+  assert.doesNotMatch(JSON.stringify(logs), /private draft|公園|散歩|어제/);
+});
+
+test('a short correction can start on 20B and recover on 120B without discovering backups', async () => {
+  const source = '写真を取った。';
+  const payload = {
+    content_furigana: '[写真](しゃしん)を[取](と)った。',
+    corrected_content_furigana: '[写真](しゃしん)を[撮](と)った。',
+    spelling_feedback: [{ original: '取った', corrected: '撮った', reason: '사진은 撮る를 써요.' }],
+    recommendations: [],
+  };
+  const h = setup({
+    groq: ['120b', '20b'],
+    history: [healthyLarge],
+    replies: [groqJsonError(), attempt(payload)],
+  });
+  const raw = await h.ai('diary')(
+    correctionPrompt(source, 'ko'),
+    correctionSchema,
+    correctionSystem,
+    undefined,
+    source,
+  );
+  assert.deepEqual(JSON.parse(raw), { corrected_text: '写真を撮った。', ...payload });
+  assert.deepEqual(
+    h.calls.map((c) => c.body.model),
+    ['openai/gpt-oss-20b', healthyLarge.model],
+  );
+  assert.equal(h.calls[0].body.response_format.type, 'json_schema');
+  assert.equal(h.calls[1].body.response_format.type, 'json_object');
+  assert.ok(h.urls.every((url) => url.startsWith('https://api.groq.com/')));
+});
+
+const fixtureReadings = async (words) =>
+  ['公園', '写真', '散歩']
+    .filter((word) => words.includes(word))
+    .map((word) => ({
+      word,
+      reading: { 公園: 'こうえん', 写真: 'しゃしん', 散歩: 'さんぽ' }[word],
+    }));
+
+test('an exact clean echo gets verified readings without another model or invented feedback', async () => {
+  const source = '公園でのんびりしました。';
+  const h = setup({
+    readingLookup: fixtureReadings,
+    replies: [attempt({ content_furigana: source, corrected_content_furigana: '', spelling_feedback: [] })],
+  });
+  const raw = await h.ai('diary')(
+    correctionPrompt(source, 'ko'),
+    correctionSchema,
+    correctionSystem,
+    undefined,
+    source,
+  );
+  const result = JSON.parse(raw);
+  assert.equal(result.corrected_text, source);
+  assert.equal(result.content_furigana, '[公園](こうえん)でのんびりしました。');
+  assert.deepEqual(result.spelling_feedback, []);
+  assert.equal(h.calls.length, 1);
+  assert.match(h.calls[0].body.messages.at(-1).content, /N2 > N3 > N1 > N4 > N5/);
+});
+test('short recovery accepts explicit empty feedback, keeps edits grounded and leaves full backups usable', async () => {
+  const source = '公園でのんびりしました。';
+  const valid = { original: '公園で', corrected: '公園で', reason: '동작이 일어나는 장소예요.' };
+  const annotated = '[公園](こうえん)でのんびりしました。';
+  const full = {
+    content_furigana: annotated,
+    corrected_content_furigana: '',
+    spelling_feedback: [valid],
+    recommendations: [],
+  };
+  for (const [note, lookup] of [
+    [valid, fixtureReadings],
+    [null, fixtureReadings],
+    [{ ...valid, original: '昨日', corrected: '明日' }, fixtureReadings],
+    [{ ...valid, reason: 'Wrong language' }, fixtureReadings],
+    [valid, async () => []],
+  ]) {
+    const review = lookup === fixtureReadings;
+    const h = setup({
+      groq: ['120b', '20b'],
+      readingLookup: lookup,
+      replies: [
+        groqJsonError(),
+        attempt(review ? { spelling_feedback: note ? [note] : [] } : full),
+        attempt(full),
+      ],
+    });
+    const raw = await h.ai('diary')(
+      correctionPrompt(source, 'ko'),
+      correctionSchema,
+      correctionSystem,
+      undefined,
+      source,
+    );
+    assert.deepEqual(JSON.parse(raw), { ...full, corrected_text: source, spelling_feedback: [] });
+    assert.equal(h.calls.length, !note || note === valid ? 2 : 3);
+    assert.equal(h.calls[1].body.messages[0].content.includes('content_furigana'), !review);
+    if (h.calls.length === 3) assert.equal(h.calls[2].provider, 'openrouter');
+  }
+});
+
+test('882 characters: Groq 400 then echoed plain source with an actual edit recovers before 429', async (t) => {
+  const logs = [];
+  t.mock.method(console, 'info', (...args) => logs.push(...args));
+  let lookups = 0;
+  const h = setup({
+    groq: ['120b', '20b'],
+    readingLookup: async (keys) => {
+      lookups++;
+      assert.ok(keys.length <= 40);
+      return fixtureReadings(keys);
+    },
+    replies: [
+      groqJsonError(),
+      attempt({ corrected_content_furigana: recoveryCase.text, spelling_feedback: [edits[0]] }),
+      limit(),
+    ],
+  });
+  const result = await run882(h);
+  assert.equal(result.corrected_text, recoveryCase.text.replace(edits[0].original, edits[0].corrected));
+  assert.deepEqual(result.spelling_feedback, [edits[0]]);
+  assert.match(result.content_furigana, /\[公園\]\(こうえん\)/);
+  assert.match(result.corrected_content_furigana, /\[散歩\]\(さんぽ\)/);
+  assert.equal(lookups, 1);
+  assert.deepEqual(h.order(), ['groq', 'groq']);
+  assert.deepEqual(
+    h.events.map((e) => e.status),
+    [400, 200],
+  );
+  assert.doesNotMatch(JSON.stringify(h.calls[1].body), /corrected_content_furigana|private draft/);
+  assert.doesNotMatch(JSON.stringify([logs, h.events]), /公園|しゃしん|과거형|private draft/);
+});
+
+test('dictionary-backed independent review accepts grounded edits only, even without a copied diary', async () => {
+  for (const notes of [
+    edits,
+    [usageNote],
+    [{ ...edits[0], original: '架空' }],
+    [{ ...edits[0], reason: 'English only' }],
+    [],
+  ]) {
+    const h = setup({
+      groq: ['120b', '20b'],
+      router: [],
+      cloud: false,
+      env: { GEMINI_ZDR_VERIFIED: 'false' },
+      readingLookup: fixtureReadings,
+      replies: [groqJsonError(), attempt({ spelling_feedback: notes })],
+    });
+    if (!notes.length || notes === edits || notes[0] === usageNote) {
+      const result = await run882(h);
+      assert.equal(result.corrected_text, notes === edits ? recoveryCase.reference : recoveryCase.text);
+      assert.match(result.content_furigana, /\[散歩\]\(さんぽ\)/);
+      assert.deepEqual(result.spelling_feedback, notes === edits ? edits : []);
+    } else {
+      await assert.rejects(run882(h), { status: 503 });
+    }
+    assert.equal(h.calls.length, 2);
+  }
+});
+
+test('no trustworthy dictionary coverage keeps the complete annotated fallback contract', async () => {
+  for (const readingLookup of [
+    async () => [],
+    async () => {
+      throw Error('private');
+    },
+  ]) {
+    const h = setup({
+      groq: ['120b', '20b'],
+      readingLookup,
+      replies: [groqJsonError(), attempt({ ...rejectedDraft, spelling_feedback: edits })],
+    });
+    assert.equal((await run882(h)).corrected_text, recoveryCase.reference);
+    assert.match(h.calls[1].body.messages[0].content, /corrected_content_furigana/);
+  }
+});
+
+test('minute quota denial recovers on one untried free model without repeating a sent request', async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const deny = ['groq'];
+  const waits = [];
+  t.mock.method(globalThis, 'setTimeout', (fn, ms) => {
+    waits.push(ms);
+    now += ms;
+    deny.length = 0;
+    fn();
+  });
+  const h = setup({
+    deny,
+    cloud: false,
+    env: { GEMINI_ZDR_VERIFIED: 'false' },
+    groqWindow: async (models) => {
+      assert.deepEqual(models, ['openai/gpt-oss-20b']);
+      return [{ model: models[0], wait_ms: 57000 }];
+    },
+    replies: [limit(), attempt(singleCopy)],
+  });
+  assert.deepEqual(JSON.parse(await longDiary(h)), fullCorrection);
+  assert.deepEqual(waits, [57250]);
+  assert.deepEqual(h.order(), ['openrouter', 'groq']);
+  assert.equal(h.events[1].reserved, 8000);
+});
+
+test('quota recovery honors daily exhaustion, reservation races and explicit deadlines', async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const waits = [];
+  t.mock.method(globalThis, 'setTimeout', (fn, ms) => {
+    waits.push(ms);
+    now += ms;
+    fn();
+  });
+  for (const mode of ['daily', 'race', 'budget', 'error']) {
+    let probes = 0;
+    const h = setup({
+      deny: ['groq'],
+      router: [],
+      cloud: false,
+      env: { GEMINI_ZDR_VERIFIED: 'false' },
+      groqWindow: async ([model]) => {
+        probes++;
+        if (mode === 'error') throw Error('offline');
+        return mode === 'daily' ? [] : [{ model, wait_ms: 39500 }];
+      },
+    });
+    await assert.rejects(
+      h.ai('diary')(
+        correctionPrompt(longOriginal, 'ko'),
+        correctionSchema,
+        correctionSystem,
+        undefined,
+        longOriginal,
+        undefined,
+        mode === 'budget' ? 7000 : undefined,
+      ),
+      { status: 503 },
+    );
+    assert.equal(probes, 1);
+    assert.deepEqual(h.order(), []);
+  }
+  assert.deepEqual(waits, [39750]);
+});
+
+test('recovery never extends three attempts or retries filtered responses', async () => {
+  for (const refusal of [false, true]) {
+    let probes = 0;
+    const h = setup({
+      deny: ['groq'],
+      router: ['a', 'b', 'c'],
+      cloud: false,
+      env: { GEMINI_ZDR_VERIFIED: 'false' },
+      groqWindow: async () => {
+        probes++;
+        return [];
+      },
+      replies: refusal
+        ? [json({ choices: [{ message: { content: 'blocked' }, finish_reason: 'content_filter' }] })]
+        : [down(), down(), down()],
+    });
+    await assert.rejects(longDiary(h), { status: 503 });
+    assert.equal(probes, 0);
+    assert.equal(h.calls.length, refusal ? 1 : 3);
+  }
+});
+
+test('after dictionary preparation a returned plain correction must match the exact edits', async () => {
+  for (const extra of ['', '別の文。']) {
+    const h = setup({
+      groq: ['120b', '20b'],
+      router: [],
+      cloud: false,
+      env: { GEMINI_ZDR_VERIFIED: 'false' },
+      readingLookup: fixtureReadings,
+      replies: [
+        groqJsonError(),
+        attempt({
+          corrected_content_furigana: recoveryCase.reference + extra,
+          spelling_feedback: edits,
+        }),
+      ],
+    });
+    if (extra) await assert.rejects(run882(h), { status: 503 });
+    else assert.equal((await run882(h)).corrected_text, recoveryCase.reference);
+  }
+});
+
+test('long diary disagreement checks one available free model and retains grounded corrections', async (t) => {
+  const logs = [];
+  t.mock.method(console, 'info', (...args) => logs.push(...args));
+  const h = setup({
+    groq: ['120b', '20b'],
+    replies: [
+      attempt(rejectedDraft),
+      attempt({ spelling_feedback: [usageNote] }),
+      attempt({ spelling_feedback: edits }),
+    ],
+  });
+  const result = await run882(h);
+  assert.equal(result.corrected_text, recoveryCase.reference);
+  assert.deepEqual(result.spelling_feedback, edits);
+  assert.deepEqual(h.order(), ['groq', 'groq', 'openrouter']);
+  assert.equal(h.calls[1].body.reasoning_effort, undefined);
+  for (const call of h.calls.slice(0, 2))
+    assert.match(call.body.messages.at(-1).content, /Recommend 5 distinct/);
+  assert.doesNotMatch(JSON.stringify(h.calls[2].body), /recommendations|corrected_content_furigana/);
+  for (const call of h.calls.slice(1)) {
+    assert.match(call.body.messages.at(-1).content, /Review every paragraph/);
+    assert.doesNotMatch(call.body.messages.at(-1).content, /산책 장소|公園に行きました/);
+  }
+  assert.ok(h.events[2].hardLimitMs <= 8000);
+  assert.equal(h.calls[2].body.max_tokens, 6000);
+  assert.equal(h.calls[2].body.provider.zdr, true);
+  assert.equal(logs.map((x) => JSON.parse(x)).filter((e) => e.validation?.thinReview).length, 1);
+  assert.doesNotMatch(JSON.stringify([logs, h.events]), /公園|과거형|산책 장소/);
+});
+
+test('thin review remains usable on a third 429, invalid result, or no free alternative', async () => {
+  for (const mode of ['429', 'malformed', 'paid', 'quota']) {
+    const h = setup({
+      groq: ['120b', '20b'],
+      router: mode === 'paid' ? [] : ['a'],
+      cloud: false,
+      deny: mode === 'quota' ? ['openrouter'] : [],
+      replies: [
+        attempt(rejectedDraft),
+        attempt({ spelling_feedback: [usageNote] }),
+        mode === '429' ? limit() : attempt({ spelling_feedback: [{ ...edits[0], original: '架空' }] }),
+      ],
+    });
+    const result = await run882(h);
+    assert.equal(result.corrected_text, recoveryCase.text);
+    assert.deepEqual(result.spelling_feedback, []);
+    assert.ok(!h.order().includes('gemini'));
+    assert.equal(h.calls.length, ['429', 'malformed'].includes(mode) ? 3 : 2);
+  }
+});
+
+test('a genuine unchanged review with multiple distinct explanations stops on Groq', async () => {
+  const h = setup({
+    groq: ['120b', '20b'],
+    replies: [
+      attempt(rejectedDraft),
+      attempt({
+        spelling_feedback: [
+          usageNote,
+          { original: '写真', corrected: '写真', reason: '사진의 쓰임을 설명해요.' },
+        ],
+      }),
+    ],
+  });
+  const result = await run882(h);
+  assert.equal(result.spelling_feedback.length, 0);
+  assert.deepEqual(h.order(), ['groq', 'groq']);
+});
+
+test('882 characters: mixed review after a Groq 400 saves only exact edits before a third 429', async (t) => {
+  const logs = [];
+  t.mock.method(console, 'info', (...args) => logs.push(...args));
+  const h = setup({
+    groq: ['120b', '20b'],
+    history: [
+      {
+        provider: 'groq',
+        model: 'openai/gpt-oss-120b',
+        task: 'diary',
+        success_rate: 0,
+        latency_ms: 3500,
+        attempts: 1,
+      },
+    ],
+    readingLookup: fixtureReadings,
+    replies: [
+      groqJsonError(),
+      attempt({
+        spelling_feedback: [
+          edits[0],
+          { ...edits[1], original: '未記載' },
+          { ...usageNote, corrected: '駅' },
+          edits[1],
+          edits[0],
+        ],
+      }),
+      limit(),
+    ],
+  });
+  const output = await run882(h);
+  assert.equal(output.corrected_text, recoveryCase.reference);
+  assert.deepEqual(output.spelling_feedback, edits);
+  assert.match(output.content_furigana, /\[公園\]\(こうえん\)/u);
+  assert.match(output.corrected_content_furigana, /\[写真\]\(しゃしん\)/u);
+  assert.deepEqual(
+    h.events.map((e) => [e.model, e.status]),
+    [
+      ['openai/gpt-oss-20b', 400],
+      ['openai/gpt-oss-120b', 200],
+    ],
+  );
+  const validation = logs.map((s) => JSON.parse(s)).find((e) => e.validation?.review).validation;
+  assert.equal(validation.received, 5);
+  assert.deepEqual(validation.reviewRejected, { missing: 1, ambiguous: 1, duplicate: 1 });
+  assert.equal(validation.retained, 2);
+  assert.doesNotMatch(JSON.stringify([logs, h.events]), /未記載|公園|산책|과거형|こうえん|private draft/);
+});
+
+test('conflicting review drops every member of a conflict and keeps unrelated edits', async () => {
+  for (const conflict of [
+    { ...edits[0], corrected: '駅に行きました' },
+    { ...edits[0], original: '行きます', corrected: '行った' },
+  ]) {
+    const h = groqOnly([
+      attempt(rejectedDraft),
+      attempt({ spelling_feedback: [conflict, edits[1], edits[0]] }),
+    ]);
+    const output = await run882(h);
+    assert.equal(output.corrected_text, recoveryCase.text.replace(edits[1].original, edits[1].corrected));
+    assert.deepEqual(output.spelling_feedback, [edits[1]]);
+  }
+});
+
+test('invalid review markup and empty fields are isolated without saving their reasons', async () => {
+  const bad = [
+    { ...edits[1], corrected: '[駅](invalid)' },
+    { ...edits[1], corrected: '[駅](えき)' },
+    { ...edits[1], reason: '오류 [駅](invalid)' },
+    { ...edits[1], corrected: ' ' },
+  ];
+  const h = groqOnly([attempt(rejectedDraft), attempt({ spelling_feedback: [...bad, edits[0]] })]);
+  const output = await run882(h);
+  assert.equal(output.corrected_text, recoveryCase.text.replace(edits[0].original, edits[0].corrected));
+  assert.deepEqual(output.spelling_feedback, [edits[0]]);
+});
+
+test('discarded edits cannot turn a failed correction into an unchanged diary', async () => {
+  for (const invalid of [
+    { original: edits[0].original, corrected: edits[0].corrected },
+    { ...usageNote, corrected: '駅' },
+    { ...edits[1], original: '未記載' },
+    { ...usageNote, corrected: '[公園]' },
+  ]) {
+    const h = groqOnly([attempt(rejectedDraft), attempt({ spelling_feedback: [usageNote, invalid] })]);
+    await assert.rejects(run882(h), { status: 503 });
+  }
+});
+
+test('an unusable review still tries another eligible free model and records only rejection counts', async (t) => {
+  const logs = [];
+  t.mock.method(console, 'info', (...args) => logs.push(...args));
+  const h = setup({
+    groq: ['120b', '20b'],
+    readingLookup: fixtureReadings,
+    replies: [
+      groqJsonError(),
+      attempt({
+        spelling_feedback: [
+          edits[0],
+          { ...edits[0], corrected: '駅に行った' },
+          { ...usageNote, corrected: '駅' },
+        ],
+      }),
+      attempt({ ...rejectedDraft, spelling_feedback: edits }),
+    ],
+  });
+  const output = await run882(h);
+  assert.equal(output.corrected_text, recoveryCase.reference);
+  assert.deepEqual(output.spelling_feedback, edits);
+  assert.deepEqual(h.order(), ['groq', 'groq', 'openrouter']);
+  assert.equal(h.calls[2].body.provider.zdr, true);
+  assert.equal(h.calls[2].body.provider.max_price.completion, 0);
+  const failed = logs.map((s) => JSON.parse(s)).find((e) => e.kind === 'diary_notes');
+  assert.equal(failed.status, 422);
+  assert.deepEqual(failed.validation.reviewRejected, { ambiguous: 1, overlap: 2 });
+  assert.doesNotMatch(JSON.stringify([logs, h.events]), /駅|公園|과거형|こうえん|private draft/);
+});
+
+test('long full correction restores an unexplained omission without changing grounded edits or calling another model', async (t) => {
+  const logs = [];
+  t.mock.method(console, 'info', (...args) => logs.push(...args));
+  const missing = '久しぶりにゆっくり話す時間';
+  assert.equal(missing.length, 13);
+  const clipped = recoveryCase.reference.replace(missing, '');
+  assert.equal(clipped.length, 869);
+  const h = groqOnly([
+    attempt({ ...rejectedDraft, corrected_content_furigana: rubyFixture(clipped), spelling_feedback: edits }),
+  ]);
+  const result = await run882(h);
+  assert.equal(result.corrected_text, recoveryCase.reference);
+  assert.equal(result.corrected_content_furigana, rubyFixture(recoveryCase.reference));
+  assert.deepEqual(result.spelling_feedback, edits);
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].body.reasoning_effort, 'low');
+  const stats = logs.map((s) => JSON.parse(s)).find((e) => e.validation).validation;
+  assert.equal(stats.restoredChars, 13);
+  assert.doesNotMatch(JSON.stringify(logs), /久しぶり|公園|과거형/);
+});
+
+test('an explained deletion in a full correction stays deleted', async () => {
+  const deletion = {
+    original: '久しぶりにゆっくり話す',
+    corrected: 'ゆっくり話す',
+    reason: '수식어를 생략해요.',
+  };
+  const corrected = recoveryCase.reference.replace(deletion.original, deletion.corrected);
+  const h = groqOnly([
+    attempt({
+      ...rejectedDraft,
+      corrected_content_furigana: rubyFixture(corrected),
+      spelling_feedback: [...edits, deletion],
+    }),
+  ]);
+  assert.equal((await run882(h)).corrected_text, corrected);
+});
+
+const coverage = JSON.parse(readFileSync('benchmark/diary/coverage.json'));
+const coverageNotes = coverage.edits.map((e, i) => ({ ...e, reason: '문법 설명 ' + i }));
+const covered = (h, trace, budgetMs) =>
+  h
+    .ai('diary')(
+      correctionPrompt(coverage.text, 'ko'),
+      correctionSchema,
+      correctionSystem,
+      undefined,
+      coverage.text,
+      trace,
+      budgetMs,
+    )
+    .then(JSON.parse);
+const coverageRun = (replies, options = {}) =>
+  setup({
+    groq: ['120b', '20b'],
+    history: [
+      {
+        provider: 'groq',
+        model: 'openai/gpt-oss-120b',
+        task: 'diary',
+        success_rate: 0.33,
+        latency_ms: 7421,
+        attempts: 3,
+      },
+    ],
+    readingLookup: fixtureReadings,
+    replies,
+    ...options,
+  });
+const firstPass = {
+  corrected_content_furigana: coverage.text,
+  spelling_feedback: [
+    ...coverageNotes.slice(0, 3),
+    usageNote,
+    { original: '写真', corrected: '写真', reason: '사진이라는 뜻이에요.' },
+  ],
+  recommendations: [{ type: 'word', word: '公園', reading: 'こうえん', pos: 'noun' }],
+};
+test('coverage: three edits and two usage notes can recover all eight distinct errors on a free peer', async (t) => {
+  const logs = [];
+  t.mock.method(console, 'info', (...args) => logs.push(...args));
+  const h = coverageRun([
+    attempt(firstPass),
+    attempt({
+      spelling_feedback: [
+        ...coverageNotes,
+        { ...coverageNotes[0], corrected: '行った' },
+        { original: '駅前', corrected: '海辺', reason: 'English only' },
+      ],
+    }),
+  ]);
+  const result = await covered(h);
+  assert.equal(result.corrected_text, coverage.reference);
+  assert.deepEqual(result.spelling_feedback, coverageNotes);
+  assert.deepEqual(result.recommendations, firstPass.recommendations);
+  assert.match(result.corrected_content_furigana, /\[公園\]\(こうえん\)/u);
+  assert.deepEqual(
+    h.events.map((e) => e.model),
+    ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'],
+  );
+  assert.ok(h.events[1].hardLimitMs <= 8000);
+  assert.equal(h.calls[1].body.max_tokens, 6000);
+  assert.match(h.calls[0].body.messages.at(-1).content, /ALL errors and awkward expressions/);
+  assert.doesNotMatch(
+    JSON.stringify(h.calls[1].body),
+    /문법 설명|사진이라는|corrected_content_furigana|recommendations/,
+  );
+  const validations = logs
+    .map((s) => JSON.parse(s))
+    .filter((e) => e.event === 'ai_attempt')
+    .map((e) => e.validation);
+  assert.equal(validations[0].usageNotes, 2);
+  assert.equal(validations[1].addedEdits, 5);
+  assert.doesNotMatch(JSON.stringify([logs, h.events]), /写真|공원|문법 설명|かんじ/);
+});
+test('coverage: peer failure, conflict or missing quota always keeps the original corrections', async () => {
+  for (const [reply, options] of [
+    [down(), {}],
+    [limit(), {}],
+    [new DOMException('timeout', 'TimeoutError'), {}],
+    [attempt({ spelling_feedback: [{ ...coverageNotes[0], corrected: '行った' }] }), {}],
+    [attempt({ spelling_feedback: [usageNote] }), {}],
+    [attempt({ spelling_feedback: [] }), {}],
+    [down(), { groq: ['20b'] }],
+  ]) {
+    const h = coverageRun([attempt(firstPass), reply], options);
+    const result = await covered(h);
+    assert.deepEqual(result.spelling_feedback, coverageNotes.slice(0, 3));
+    assert.equal(h.calls.length, options.groq ? 1 : 2);
+    assert.ok(h.calls.every((c) => c.provider === 'groq'));
+    assert.ok(h.urls.every((url) => url.includes('groq.com')));
+  }
+});
+test('coverage: a complete first answer keeps all eight edits in a single call', async () => {
+  const h = coverageRun([attempt({ ...firstPass, spelling_feedback: coverageNotes })]);
+  const result = await covered(h);
+  assert.equal(result.corrected_text, coverage.reference);
+  assert.deepEqual(result.spelling_feedback, coverageNotes);
+  assert.equal(h.calls.length, 1);
+});
+
+test('coverage: an annotated echo keeps the actual edits and original readings without a second call', async () => {
+  const h = coverageRun(
+    [
+      attempt({
+        ...firstPass,
+        corrected_content_furigana: rubyFixture(coverage.text),
+        spelling_feedback: coverageNotes,
+      }),
+    ],
+    {
+      readingLookup: async () => assert.fail('source readings were supplied'),
+    },
+  );
+  const output = await covered(h);
+  assert.equal(output.corrected_text, coverage.reference);
+  assert.equal(output.content_furigana, rubyFixture(coverage.text));
+  assert.deepEqual(output.spelling_feedback, coverageNotes);
+  assert.equal(h.calls.length, 1);
+});
+
+test('coverage: an unchanged weak first pass can gain genuine edits, never extra usage padding', async () => {
+  const h = coverageRun([
+    attempt({ ...firstPass, spelling_feedback: [usageNote] }),
+    attempt({ spelling_feedback: coverageNotes }),
+  ]);
+  const output = await covered(h);
+  assert.deepEqual(output.spelling_feedback, coverageNotes);
+  assert.equal(output.corrected_text, coverage.reference);
+  assert.equal(h.calls.length, 2);
+});
+
+test('coverage: a quota denial or reservation outage on the second model never waits or spends money', async () => {
+  for (const fail of [false, true]) {
+    let reservations = 0;
+    const h = coverageRun([attempt(firstPass)], {
+      reserveHook: () => {
+        if (++reservations === 1) return true;
+        if (fail) throw Error('offline');
+        return false;
+      },
+      groqWindow: async () => assert.fail('no window wait'),
+    });
+    const output = await covered(h);
+    assert.equal(reservations, 2);
+    assert.deepEqual(output.spelling_feedback, coverageNotes.slice(0, 3));
+    assert.equal(h.calls.length, 1);
+    assert.ok(h.urls.every((url) => url.includes('groq.com')));
+  }
+});
+
+test('coverage: a cooling 120B does not trigger discovery, a third request or a paid review', async () => {
+  const h = coverageRun([attempt(firstPass)], {
+    health: [
+      {
+        model: 'groq:openai/gpt-oss-120b',
+        last_status: 429,
+        streak: 1,
+        last_used: new Date().toISOString(),
+        retry_at: new Date(Date.now() + 60000).toISOString(),
+      },
+    ],
+  });
+  const output = await covered(h);
+  assert.deepEqual(output.spelling_feedback, coverageNotes.slice(0, 3));
+  assert.equal(h.calls.length, 1);
+  assert.ok(h.urls.every((url) => url.includes('groq.com')));
+});
+
+test('coverage: five retained edits after discarded items still allow a distinct verified correction', async () => {
+  const h = coverageRun([
+    attempt({ ...firstPass, spelling_feedback: [...coverageNotes.slice(0, 5), usageNote, usageNote] }),
+    attempt({ spelling_feedback: [coverageNotes[7], { ...coverageNotes[6], reason: 'Wrong script' }] }),
+  ]);
+  const output = await covered(h);
+  assert.deepEqual(output.spelling_feedback, [...coverageNotes.slice(0, 5), coverageNotes[7]]);
+  assert.equal(h.calls.length, 2);
+});
+
+const partialCopy = (count, other = []) => {
+  const notes = coverageNotes.slice(0, count);
+  const corrected = notes.reduce((s, n) => s.replace(n.original, n.corrected), coverage.text);
+  return attempt({
+    ...firstPass,
+    spelling_feedback: [...notes, ...other],
+    corrected_content_furigana: rubyFixture(corrected),
+  });
+};
+test('coverage counts real edits and checks for rejected corrections above five', async () => {
+  for (const [count, extra, review] of [
+    [0, [usageNote, { original: '写真', corrected: '写真', reason: '사진' }], true],
+    [4, [], true],
+    [5, [], true],
+    [6, [], false],
+    [6, [usageNote], false],
+    [6, [{ ...coverageNotes[6], reason: '' }], true],
+    [6, [coverageNotes[7]], true], // quoted replacement absent from the returned copy
+    [6, [{ ...coverageNotes[7], original: '架空' }], true],
+  ]) {
+    const h = coverageRun([partialCopy(count, extra), attempt({ spelling_feedback: coverageNotes })]);
+    const result = await covered(h);
+    assert.equal(h.calls.length, review ? 2 : 1);
+    assert.deepEqual(result.spelling_feedback, coverageNotes.slice(0, review ? 8 : count));
+    assert.deepEqual(result.recommendations, firstPass.recommendations);
+    assert.equal(result.content_furigana.replace(/\[([^\]]+)\]\([^)]+\)/gu, '$1'), coverage.text);
+    assert.equal(
+      result.corrected_content_furigana.replace(/\[([^\]]+)\]\([^)]+\)/gu, '$1'),
+      result.corrected_text,
+    );
+    if (review) assert.equal(result.corrected_text, coverage.reference);
+  }
+});
+
+function reviewClock(t) {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 100000 });
+  t.mock.method(AbortSignal, 'timeout', (ms) => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new DOMException('timeout', 'TimeoutError')), ms);
+    return controller.signal;
+  });
+  return async (ms) => {
+    t.mock.timers.tick(ms);
+    await flush();
+  };
+}
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test('coverage stops at 8s including claim, first answer and reservation, and accounts for the abort', async (t) => {
+  const tick = reviewClock(t);
+  const trace = newTrace('synthetic');
+  await tick(2000);
+  let aborted = false;
+  const h = coverageRun(
+    [
+      async () => {
+        await pause(3000);
+        return partialCopy(5);
+      },
+      (signal) =>
+        new Promise((_, reject) =>
+          signal.addEventListener('abort', () => {
+            aborted = true;
+            reject(signal.reason);
+          }),
+        ),
+    ],
+    {
+      reserveHook: async () => {
+        await pause(250);
+        return true;
+      },
+    },
+  );
+  let result;
+  const done = covered(h, trace).then((value) => {
+    result = value;
+  });
+  await flush();
+  await tick(250);
+  await tick(3000);
+  await tick(250);
+  await tick(2499);
+  assert.equal(h.calls.length, 2);
+  assert.equal(result, undefined);
+  await tick(1);
+  assert.ok(result);
+  await done;
+  assert.deepEqual(result.spelling_feedback, coverageNotes.slice(0, 5));
+  assert.equal(aborted, true);
+  assert.equal(h.events[1].hardLimitMs, 2500);
+  assert.equal(h.events[1].status, 408);
+  assert.equal(Date.now() - trace.serverStartedAt, 8000);
+});
+
+for (const stage of ['reservation', 'accounting', 'transport']) {
+  test('coverage keeps the first answer at the deadline during slow ' + stage, async (t) => {
+    const tick = reviewClock(t);
+    const released = [];
+    const h = coverageRun(
+      [
+        partialCopy(5),
+        async () => {
+          if (stage === 'transport') await pause(9000);
+          return attempt({ spelling_feedback: coverageNotes });
+        },
+      ],
+      {
+        reserveHook: async (_, model) => {
+          if (stage === 'reservation' && model.endsWith('120b')) await pause(9000);
+          return true;
+        },
+        releaseHook: async (id) => released.push(id),
+        finishHook: async (id) => {
+          if (stage === 'accounting' && id === '1') await pause(9000);
+        },
+      },
+    );
+    let result;
+    const done = covered(h).then((value) => {
+      result = value;
+    });
+    await flush();
+    await tick(8000);
+    assert.deepEqual(result?.spelling_feedback, coverageNotes.slice(0, 5));
+    await tick(1000);
+    await done;
+    assert.deepEqual(released, stage === 'reservation' ? ['1'] : []);
+    assert.equal(h.calls.length, stage === 'reservation' ? 1 : 2);
+    if (stage !== 'reservation') assert.equal(h.events[1].status, stage === 'transport' ? 408 : 200);
+    assert.deepEqual(result.spelling_feedback, coverageNotes.slice(0, 5));
+  });
+}
+
+test('coverage honors a shorter caller deadline and skips reviews with less than 1s left', async (t) => {
+  const tick = reviewClock(t);
+  const trace = newTrace('synthetic');
+  const h = coverageRun([partialCopy(5), attempt({ spelling_feedback: coverageNotes })]);
+  assert.equal((await covered(h, trace, 2200)).corrected_text, coverage.reference);
+  assert.equal(h.events[1].hardLimitMs, 2200);
+  for (const elapsed of [7001, 8000, 10000]) {
+    const next = newTrace('synthetic');
+    await tick(elapsed);
+    const late = coverageRun([partialCopy(5)]);
+    const result = await covered(late, next);
+    assert.deepEqual(result.spelling_feedback, coverageNotes.slice(0, 5));
+    assert.equal(late.calls.length, 1);
+  }
+});
+
+test('the 8s cutoff leaves ordinary recovery intact when there is no valid answer', async (t) => {
+  const tick = reviewClock(t);
+  const trace = newTrace('synthetic');
+  const h = coverageRun([
+    async () => {
+      await pause(9500);
+      return groqJsonError();
+    },
+    attempt({ spelling_feedback: coverageNotes }),
+  ]);
+  const result = covered(h, trace);
+  await flush();
+  await tick(9500);
+  assert.equal((await result).corrected_text, coverage.reference);
+  assert.deepEqual(
+    h.events.map((e) => e.status),
+    [400, 200],
+  );
+  assert.ok(h.events[1].hardLimitMs > 8000);
+  assert.equal(trace.attempts[1].validation.audit, undefined);
+});
+
+const healthyLarge = {
+  provider: 'groq',
+  model: 'openai/gpt-oss-120b',
+  task: 'diary',
+  success_rate: 1,
+  latency_ms: 7200,
+  attempts: 24,
+};
+test('only a long diary prefers healthy 120B over a less used 20B at the Unicode boundary', async () => {
+  for (const [length, model] of [
+    [500, 'openai/gpt-oss-20b'],
+    [501, healthyLarge.model],
+  ]) {
+    const entry = '🌸' + '本'.repeat(length - 1);
+    const annotated = '🌸[本](ほん)' + '本'.repeat(length - 2);
+    const h = coverageRun(
+      [
+        attempt({
+          content_furigana: annotated,
+          corrected_content_furigana: length === 500 ? '' : annotated,
+          spelling_feedback: [],
+          recommendations: [],
+        }),
+        attempt({ spelling_feedback: [] }),
+      ],
+      { history: [healthyLarge], groq: ['20b', '120b'], cloud: false, router: [] },
+    );
+    const result = await h.ai('diary')(
+      correctionPrompt(entry, 'ko'),
+      correctionSchema,
+      correctionSystem,
+      undefined,
+      entry,
+    );
+    assert.equal(JSON.parse(result).corrected_text, entry);
+    assert.equal(h.calls[0].body.model, model);
+    assert.equal(h.calls[0].body.response_format.type, length === 500 ? 'json_schema' : 'json_object');
+    assert.equal(h.calls.length, 1);
+  }
+});
+
+test('verified long preference still honors quota, failures and cooldowns', async () => {
+  for (const options of [
+    { reserveHook: (_, model) => model !== healthyLarge.model },
+    {
+      health: [
+        { model: 'diary@groq:' + healthyLarge.model, retry_at: new Date(Date.now() + 60000).toISOString() },
+      ],
+    },
+    { history: [{ ...healthyLarge, success_rate: 0.33 }] },
+  ]) {
+    const h = coverageRun([partialCopy(8)], { history: [healthyLarge], ...options });
+    assert.equal((await covered(h)).corrected_text, coverage.reference);
+    assert.deepEqual(
+      h.calls.map((c) => c.body.model),
+      ['openai/gpt-oss-20b'],
+    );
+  }
+});
+
+test('a busy 120B never races a 20B answer on the same worker', async () => {
+  const gate = Promise.withResolvers();
+  const h = coverageRun([gate.promise, partialCopy(5)], { history: [healthyLarge] });
+  const first = covered(h);
+  await flush();
+  assert.deepEqual((await covered(h)).spelling_feedback, coverageNotes.slice(0, 5));
+  gate.resolve(partialCopy(8));
+  assert.equal((await first).corrected_text, coverage.reference);
+  assert.deepEqual(
+    h.calls.map((c) => c.body.model),
+    [healthyLarge.model, 'openai/gpt-oss-20b'],
+  );
+});
+
+test('an optional review cannot drop a sentence or paragraph, add broken brackets or replace a prior edit', async () => {
+  const h = coverageRun([
+    partialCopy(5),
+    attempt({
+      spelling_feedback: [
+        { ...coverageNotes[3], corrected: '甘かったです' },
+        {
+          original: 'あんパンは、もう売り切れていました。クリームパン',
+          corrected: 'クリームパン',
+          reason: '생략',
+        },
+        { original: '静かかったです。\n夕飯', corrected: '静かでした。夕飯', reason: '줄 바꿈 삭제' },
+        { original: '借りてきた本', corrected: '[借りた本', reason: '괄호' },
+        coverageNotes[7],
+      ],
+    }),
+  ]);
+  const result = await covered(h);
+  const expected = [...coverageNotes.slice(0, 5), coverageNotes[7]];
+  assert.deepEqual(result.spelling_feedback, expected);
+  assert.equal(
+    result.corrected_text,
+    expected.reduce((s, n) => s.replace(n.original, n.corrected), coverage.text),
+  );
+});
+
+test('a kana-only diary can be reviewed without invented readings', async () => {
+  const entry = 'こんにちは。'.repeat(84) + 'わたしわうれしい。';
+  const note = { original: 'わたしわ', corrected: 'わたしは', reason: '주제 조사' };
+  const h = coverageRun([
+    attempt({ corrected_content_furigana: entry, spelling_feedback: [] }),
+    attempt({ spelling_feedback: [note] }),
+  ]);
+  const result = JSON.parse(
+    await h.ai('diary')(correctionPrompt(entry, 'ko'), correctionSchema, correctionSystem, undefined, entry),
+  );
+  assert.equal(result.corrected_text, entry.replace('わたしわ', 'わたしは'));
+  assert.deepEqual(result.spelling_feedback, [note]);
+  assert.equal(result.corrected_content_furigana, result.corrected_text);
+});
+
+test('120B can review when cooldown ends during 20B without waiting or retrying a denial', async (t) => {
+  const tick = reviewClock(t);
+  for (const denied of [false, true]) {
+    const reservations = [];
+    const h = coverageRun(
+      [
+        async () => {
+          await pause(2600);
+          return partialCopy(5);
+        },
+        attempt({ spelling_feedback: coverageNotes }),
+      ],
+      {
+        history: [healthyLarge],
+        health: denied
+          ? []
+          : [
+              {
+                model: 'groq:' + healthyLarge.model,
+                retry_at: new Date(Date.now() + 2500).toISOString(),
+              },
+            ],
+        reserveHook: (_, model) => {
+          reservations.push(model);
+          return !denied || model !== healthyLarge.model;
+        },
+        groqWindow: async () => assert.fail('no post-success wait'),
+      },
+    );
+    const started = Date.now();
+    const result = covered(h);
+    await flush();
+    await tick(2600);
+    assert.deepEqual((await result).spelling_feedback, coverageNotes.slice(0, denied ? 5 : 8));
+    assert.equal(reservations.filter((m) => m === healthyLarge.model).length, 1);
+    assert.equal(h.calls.length, denied ? 1 : 2);
+    assert.equal(Date.now() - started, 2600);
+  }
+});
+
+test('the two pinned coverage requests have identical prompts and cannot start an audit', async () => {
+  const calls = [];
+  for (const model of ['openai/gpt-oss-20b', healthyLarge.model]) {
+    const h = coverageRun([partialCopy(4)], { selection: { provider: 'groq', model } });
+    const trace = newTrace('synthetic');
+    const result = await covered(h, trace);
+    assert.deepEqual(result.spelling_feedback, coverageNotes.slice(0, 4));
+    assert.deepEqual(
+      h.calls.map((c) => c.body.model),
+      [model],
+    );
+    assert.equal(h.calls[0].body.max_tokens, 6000);
+    assert.equal(h.events.length, 1);
+    assert.equal(trace.attempts[0].validation.audit, undefined);
+    assert.equal(trace.attempts[0].cost, 0);
+    calls.push(h.calls[0].body.messages);
+  }
+  assert.deepEqual(calls[0], calls[1]);
+});
+
+test('late disagreement after mandatory recovery skips extra discovery and retains the valid review', async (t) => {
+  const tick = reviewClock(t);
+  const h = setup({
+    groq: ['120b', '20b'],
+    replies: [
+      attempt(rejectedDraft),
+      async () => {
+        await pause(8100);
+        return attempt({ spelling_feedback: [usageNote] });
+      },
+    ],
+  });
+  const result = run882(h);
+  await flush();
+  await tick(8100);
+  assert.deepEqual((await result).spelling_feedback, []);
+  assert.deepEqual(h.order(), ['groq', 'groq']);
+  assert.ok(h.urls.every((u) => u.startsWith('https://api.groq.com/')));
+});
+
+test('long correction keeps six supported fixes and removes silent rewrites and a casual ending', async () => {
+  const quoted = coverageNotes.filter((_, i) => i !== 5).map((n) => ({ ...n }));
+  quoted[5].reason = '과거형은 かったです 형태로 써야 합니다.';
+  quoted[6].corrected = '送った';
+  const copy = coverage.reference
+    .replace('よく', '良く')
+    .replace('入れ替え', '入替え')
+    .replace('かばん', '鞄')
+    .replace('お昼', '昼')
+    .replace('おいしく', '美味しく')
+    .replace('そば', '側')
+    .replace('売り切れ', '売切れ')
+    .replace('にぎわって', '賑わって')
+    .replace('送りました', '送った');
+  const trace = newTrace('synthetic');
+  const h = coverageRun(
+    [
+      attempt({
+        ...firstPass,
+        spelling_feedback: quoted,
+        corrected_content_furigana: rubyFixture(copy),
+      }),
+    ],
+    { history: [healthyLarge] },
+  );
+  const result = await covered(h, trace);
+  const supported = coverageNotes.filter((_, i) => i !== 5 && i !== 7);
+  const expected = supported.reduce((s, n) => s.replace(n.original, n.corrected), coverage.text);
+  assert.equal(result.corrected_text, expected);
+  assert.equal(result.corrected_content_furigana, rubyFixture(expected));
+  assert.equal(result.content_furigana, rubyFixture(coverage.text));
+  assert.deepEqual(result.recommendations, firstPass.recommendations);
+  assert.equal(result.spelling_feedback.length, 6);
+  assert.match(result.spelling_feedback[5].reason, /でした/);
+  assert.deepEqual(result.spelling_feedback.slice(0, 5), supported.slice(0, 5));
+  assert.equal(trace.attempts[0].validation.rebuiltCopy, true);
+  assert.equal(trace.attempts[0].validation.retained, 6);
+  assert.equal(h.calls.length, 1);
+  assert.match(h.calls[0].body.messages[1].content, /each clause/);
+  assert.doesNotMatch(JSON.stringify(trace), /よく|でした|과거형/);
+});
+
+test('a change inside a subordinate clause can use plain past, while a final polite ending stays intact', async () => {
+  const { applyReview, checkEndingReason } =
+    await import('../supabase/functions/gemini-agent/diary-prompts.ts');
+  const source = '本を読みましたとき、雨が降りました。';
+  const rejected = {};
+  const notes = [
+    { original: '読みました', corrected: '読んだ', reason: '관형절' },
+    { original: '降りました。', corrected: '降った。', reason: '보통체' },
+  ];
+  const replay = applyReview(source, source, notes, rejected);
+  assert.equal(replay.annotated, '本を読んだとき、雨が降りました。');
+  assert.deepEqual(rejected, { register: 1 });
+  const wrong = { original: '便利かったです。', corrected: '便利でした。', reason: 'Use かったです.' };
+  for (const [language, pattern] of [
+    ['English', /polite past/],
+    ['日本語', /過去形/],
+    ['한국어', /과거형/],
+  ]) {
+    const fixed = checkEndingReason(wrong, language);
+    assert.match(fixed.reason, pattern);
+    assert.match(fixed.reason, /でした/);
+    assert.equal(checkEndingReason(fixed, language), fixed);
+  }
+  const valid = { original: '高いでした', corrected: '高かったです', reason: 'Use かったです.' };
+  assert.equal(checkEndingReason(valid, 'English'), valid);
+});
+
+test('419-character incident: reject both wrong-language reasons and use a healthy free final review', async () => {
+  const original = '公園で写真を取った。' + 'あ'.repeat(408) + '。';
+  assert.equal(Array.from(original).length, 419);
+  const note = { original: '写真を取った', corrected: '写真を撮った', reason: '사진 촬영에는 撮る를 써요.' };
+  const bad = { spelling_feedback: [
+    { ...note, reason: 'Use this verb for photographs.' },
+    { original: '公園で', corrected: '公園で', reason: '場所を表します。' },
+  ] };
+  const now = Date.now();
+  const h = setup({
+    groq: ['120b','20b'],
+    readingLookup: fixtureReadings,
+    health: [{ model: 'lab/a:free', last_used: new Date(now - 1800000).toISOString(),
+      retry_at: new Date(now - 1000).toISOString(), streak: 10, last_status: 429 }],
+    replies: [groqJsonError(), attempt(bad), attempt({ spelling_feedback: [note] })],
+  });
+  const trace = newTrace('synthetic');
+  trace.captureTickets = true;
+  const reply = JSON.parse(await h.ai('diary')(correctionPrompt(original, 'ko'), correctionSchema,
+    correctionSystem, undefined, original, trace));
+  assert.deepEqual(h.order(), ['groq','groq','cloudflare']);
+  assert.deepEqual(reply.spelling_feedback, [note]);
+  assert.equal(reply.corrected_text,original.replace(note.original,note.corrected));
+  assert.equal(trace.attempts[1].httpStatus,200);
+  assert.equal(trace.attempts[1].status,422);
+  assert.equal(trace.attempts[1].failureKind,'diary_language');
+  assert.equal(trace.attempts[1].validation.localeRejected,2);
+  assert.equal(trace.attempts[2].validation.reusedReadings,true);
+  assert.deepEqual(trace.attempts.map(a=>a.ticket),['0','1','2']);
+  for (const { body } of h.calls) assert.match(body.messages[0].content,/reason in Korean/);
+  assert.doesNotMatch(JSON.stringify(h.calls[2].body),/content_furigana|photographs/);
+  assert.doesNotMatch(JSON.stringify(trace),/写真|撮った|photographs/);
+});
+
+test('a rate-limited backup stays ahead of paid when the alternative has no quota', async () => {
+  const original = '公園で写真を取った。';
+  const h = setup({
+    deny: ['cloudflare'], groq: ['120b','20b'], readingLookup: fixtureReadings,
+    health: [{model:'lab/a:free',last_status:429,streak:3,
+      last_used:new Date(Date.now()-2000000).toISOString(),retry_at:new Date(0).toISOString()}],
+    replies:[groqJsonError(),attempt({spelling_feedback:[
+      {original:'写真を取った',corrected:'写真を撮った',reason:'In English'}
+    ]}),limit()],
+  });
+  await assert.rejects(h.ai('diary')(correctionPrompt(original,'ko'),correctionSchema,
+    correctionSystem,undefined,original),{status:503});
+  assert.deepEqual(h.order(),['groq','groq','openrouter']);
 });

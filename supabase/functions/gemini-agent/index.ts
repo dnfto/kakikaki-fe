@@ -4,7 +4,6 @@ declare const Deno: any;
 // @ts-ignore
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import {
-  diaryEnrichmentBudgetMs,
   extractRecommendationKeys,
   localizedRecommendations,
   providerErrorStatus,
@@ -16,27 +15,23 @@ import {
   offlineDiaryFeedbackCompleted,
 } from './diary-feedback-push.ts';
 import { createAiProvider, newTrace } from './ai-provider.ts';
+import { diaryDiagnostics, recordDiagnostics } from './diary-diagnostics.ts';
+import { saveCorrection } from './diary-completion.ts';
 
 import { healthStore } from './ai-store.ts';
-import {
-  correctionPrompt,
-  correctionSchema,
-  correctionSystem,
-  enrichmentPrompt,
-  enrichmentSchema,
-} from './diary-prompts.ts';
+import { correctionPrompt, correctionSchema, correctionSystem } from './diary-prompts.ts';
 const initStart = performance.now();
 const service = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const env = (name: string) => Deno.env.get(name);
 const ai = createAiProvider(env, healthStore(service, env), fetch, undefined, false, async (words) => {
-  // Same read-only, service-role POST as the recommendation lookup. Never
-  // include extracted terms in URLs or log Supabase error payloads.
+  // A service-role POST keeps extracted terms out of URLs. Recommendation
+  // eligibility must never hide a valid dictionary reading.
   const { data, error } = await service
-    .rpc('diary_library_lookup', { p_words: words, p_titles: [] })
+    .rpc('diary_readings', { p_words: words })
     .abortSignal(AbortSignal.timeout(1200));
-  return !error && Array.isArray(data?.curated) ? data.curated : [];
+  return !error && Array.isArray(data) ? data : [];
 });
 
 function base64UrlEncode(bytes: Uint8Array): string {
@@ -143,6 +138,7 @@ async function sendDiaryFeedbackCompletedPush(
 const initMs = performance.now() - initStart;
 let first = true;
 Deno.serve(async (req: Request) => {
+  const serverStartedAt = Date.now();
   const started = performance.now();
   const cold = first;
   first = false;
@@ -150,6 +146,20 @@ Deno.serve(async (req: Request) => {
   const stages: Record<string, number> = {};
   let outcome = 'failed';
   let phase = 'claim';
+  let persist: Promise<boolean> | undefined;
+  let submissionId: string | undefined;
+  const snapshot = () => {
+    if (persist || !claimedDiary || !trace || !submissionId) return;
+    const params = {
+      p_user_id: claimedDiary.userId,
+      p_diary_id: claimedDiary.id,
+      p_request_id: submissionId,
+      p_summary: diaryDiagnostics(trace, phase, outcome, stages, performance.now() - started),
+    };
+    persist = recordDiagnostics(() =>
+      service.rpc('record_diary_inference', params).abortSignal(AbortSignal.timeout(1200)),
+    );
+  };
 
   if (req.method === 'OPTIONS') {
     return new Response('ok', {
@@ -215,7 +225,7 @@ Deno.serve(async (req: Request) => {
 
       // The webhook carries identifiers only. Load the current row under the
       // same lock as the status transition. Accept old events during rollout.
-      trace = newTrace(crypto.randomUUID());
+      trace = newTrace(crypto.randomUUID(), serverStartedAt);
       ai.warmCatalogs();
       const claimStart = performance.now();
       const { data: claim, error: claimError } = await supabase.rpc('claim_diary_for_inference', {
@@ -234,7 +244,10 @@ Deno.serve(async (req: Request) => {
         /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(claim.request_id)
           ? claim.request_id
           : crypto.randomUUID(),
+        serverStartedAt,
       );
+      submissionId = claim.request_id;
+      trace.captureTickets = true;
       phase = 'correction';
       const correctionStart = performance.now();
       const { content, language_code } = claim;
@@ -242,10 +255,18 @@ Deno.serve(async (req: Request) => {
 
       const diaryModel = ai('diary');
       const prompt = correctionPrompt(content, language_code);
-      const raw = await diaryModel(prompt, correctionSchema, correctionSystem, user_id, content, trace);
+      const raw = await diaryModel(
+        prompt,
+        correctionSchema,
+        correctionSystem,
+        user_id,
+        content,
+        trace,
+      ).finally(() => {
+        stages.correctionMs = performance.now() - correctionStart;
+      });
       phase = 'decode';
       const postStart = performance.now();
-      stages.correctionMs = postStart - correctionStart;
       const parsed = JSON.parse(raw);
 
       const correctionNotes = parsed.spelling_feedback.map((note: any) => ({
@@ -253,53 +274,50 @@ Deno.serve(async (req: Request) => {
         corrected: note?.corrected || '',
         reason: note?.reason || '',
       }));
+      stages.edits = correctionNotes.filter(
+        (n: { original: string; corrected: string }) => n.original !== n.corrected,
+      ).length;
       const keys = extractRecommendationKeys(parsed.recommendations);
+      stages.recommendationKeys = keys.length;
       phase = 'recommendations';
       const lookupStart = performance.now();
       stages.postMs = lookupStart - postStart;
       stages.enrichmentMs = 0;
-      const resolved = await resolveRecommendations(supabase, keys, async (missing) => {
-        const task = missing.some((item) => item.type === 'grammar') ? 'grammar' : 'enrichment';
-        const enrichmentStart = performance.now();
-        try {
-          return JSON.parse(
-            await ai(task)(
-              enrichmentPrompt(missing),
-              enrichmentSchema,
-              undefined,
-              user_id,
-              undefined,
-              trace,
-              diaryEnrichmentBudgetMs,
-            ),
-          );
-        } finally {
-          stages.enrichmentMs = performance.now() - enrichmentStart;
-        }
-      });
+      // Missing terms are supplemented inside complete_diary_analysis.
+      // Do not spend another inference slot or hold up a validated review.
+      const resolved = await resolveRecommendations(supabase, keys);
 
       const { wordIds, grammarIds } = await localizedRecommendations(supabase, resolved, language_code);
+      // These are counts before the completion trigger supplements the list.
+      stages.resolvedSuggestions = resolved.wordIds.length + resolved.grammarIds.length;
+      stages.localizedSuggestions = wordIds.length + grammarIds.length;
       phase = 'save';
       const saveStart = performance.now();
       stages.recommendationMs = saveStart - lookupStart;
-      const { data: completed, error: completionError } = await supabase.rpc('complete_diary_analysis', {
-        p_diary_id: diary_id,
-        p_user_id: user_id,
-        p_content: content,
-        p_corrected: parsed.corrected_text,
-        p_original_furigana: parsed.content_furigana ?? '',
-        p_corrected_furigana:
-          parsed.corrected_text === content
-            ? (parsed.content_furigana ?? '')
-            : (parsed.corrected_content_furigana ?? ''),
-        p_notes: correctionNotes,
-        p_word_ids: wordIds,
-        p_grammar_ids: grammarIds,
-      });
-      stages.saveMs = performance.now() - saveStart;
-      if (completionError) throw completionError;
+      const completed = await saveCorrection(
+        (includeRecommendations) =>
+          supabase
+            .rpc('complete_diary_analysis', {
+              p_diary_id: diary_id,
+              p_user_id: user_id,
+              p_content: content,
+              p_corrected: parsed.corrected_text,
+              p_original_furigana: parsed.content_furigana ?? '',
+              p_corrected_furigana:
+                parsed.corrected_text === content
+                  ? (parsed.content_furigana ?? '')
+                  : (parsed.corrected_content_furigana ?? ''),
+              p_notes: correctionNotes,
+              p_word_ids: includeRecommendations ? wordIds : [],
+              p_grammar_ids: includeRecommendations ? grammarIds : [],
+            })
+            .abortSignal(AbortSignal.timeout(5000)),
+        wordIds.length + grammarIds.length > 0,
+        stages,
+      );
       stages.saveAckMs = performance.now() - started;
       outcome = completed ? 'completed' : 'superseded';
+      snapshot();
       if (!completed) return new Response('Diary is no longer processing', { status: 200 });
 
       try {
@@ -352,7 +370,10 @@ Deno.serve(async (req: Request) => {
           p_user_id: userId,
           p_content: content,
         });
+        stages.failureRecorded = !failureError && failed ? 1 : 0;
         if (failureError) throw failureError;
+        if (!failed) outcome = 'superseded';
+        snapshot();
         if (!failed) return new Response('Diary is no longer processing', { status: 200 });
 
         // =========================================================================
@@ -411,16 +432,22 @@ Deno.serve(async (req: Request) => {
       headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
     });
   } finally {
+    snapshot();
+    const recorded = persist ? await persist : undefined;
+    if (recorded === false)
+      console.warn(JSON.stringify({ event: 'diary_diagnostics_unavailable', requestId: trace?.requestId }));
     if (trace)
       console.info(
         JSON.stringify({
           event: 'diary_timing',
+          recorded,
           requestId: trace.requestId,
           cold,
           initMs: cold ? initMs : 0,
           outcome,
           phase,
           skipped: trace.skipped,
+          routeError: trace.routeError,
           ...stages,
           discoveryMs: trace.discoveryMs,
           quotaMs: trace.quotaMs,
@@ -433,22 +460,32 @@ Deno.serve(async (req: Request) => {
               model,
               status,
               failureKind,
+              httpStatus,
+              accountingPending,
               validation,
               providerMs,
+              handoffMs,
               parseMs,
               promptMs,
               completionMs,
+              input,
+              output,
             }) => ({
               model,
               failureKind,
+              httpStatus,
+              accountingPending,
               validation,
               task,
               provider,
               status,
               providerMs,
+              handoffMs,
               parseMs,
               promptMs,
               completionMs,
+              input,
+              output,
             }),
           ),
         }),
