@@ -1,6 +1,6 @@
 import 'package:injectable/injectable.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
-import 'package:kakikaki/features/dictionary/data/dictionary_content.dart';
+import 'package:kakikaki/features/dictionary/data/word_examples.dart';
 import 'package:kakikaki/features/study/domain/model/folder.dart';
 import 'package:kakikaki/features/study/domain/model/study_entry.dart';
 
@@ -189,16 +189,19 @@ class StudyRemoteDataSource {
             .limit(1)
             .maybeSingle();
         if (saved?['dictionary_entry'] case final Map<String, dynamic> entry) {
-          return dictionaryExampleRows(entry);
+          return await WordExamples.forDictionary(entry);
         }
       }
       final response = await client
           .from(table)
-          .select('examples')
+          .select(type == 'word' ? 'word, reading, pos, examples' : 'examples')
           .eq(column, word)
           .limit(1)
           .maybeSingle();
 
+      if (type == 'word' && response != null) {
+        return await WordExamples.forBookmark(client, response, null);
+      }
       if (response != null && response['examples'] != null) {
         final examples = response['examples'];
         if (examples is List) {

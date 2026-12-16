@@ -10,9 +10,7 @@ class VocabularyDetailRepositoryImpl implements VocabularyDetailRepository {
 
   final VocabularyDetailRemoteDataSource _dataSource;
 
-  final Map<String, VocabularyDetailInfo?> _detailCache = {};
-
-  String _detailCacheKey(int id, VocabularyType type) => '${type.name}_$id';
+  final Map<String, VocabularyDetailInfo> _detailCache = {};
 
   @override
   Future<VocabularyDetailInfo?> fetchDetailById(
@@ -21,14 +19,20 @@ class VocabularyDetailRepositoryImpl implements VocabularyDetailRepository {
     VocabularyType type = VocabularyType.word,
     bool forceRefresh = false,
   }) async {
-    final cacheKey = _detailCacheKey(id, type);
+    final cacheKey = '${userId ?? ''}_${type.name}_$id';
     if (!forceRefresh && _detailCache.containsKey(cacheKey)) {
       return _detailCache[cacheKey];
     }
 
     final result =
         await _dataSource.fetchDetailById(id, userId: userId, type: type);
-    _detailCache[cacheKey] = result;
+    // A temporary catalog miss should not persist for the entire session.
+    if (result != null &&
+        (type == VocabularyType.grammar || result.examples.isNotEmpty)) {
+      _detailCache[cacheKey] = result;
+    } else {
+      _detailCache.remove(cacheKey);
+    }
     return result;
   }
 }

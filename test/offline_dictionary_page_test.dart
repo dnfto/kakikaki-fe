@@ -144,7 +144,19 @@ void main() {
     expect(find.byType(DictionaryDetailPage), findsOneWidget);
     expect(find.text('단어 상세'), findsOneWidget);
     expect(find.text('고양이'), findsWidgets);
-    expect(find.text('고양잇과 동물.'), findsOneWidget);
+    expect(find.text('고양잇과 동물.'), findsNothing);
+    final meaning = find.text('뜻');
+    final examples = find.text('예문');
+    expect(tester.widget<Text>(meaning).style,
+        tester.widget<Text>(examples).style);
+    expect(tester.getTopLeft(meaning).dx, tester.getTopLeft(examples).dx);
+    final gloss = find.text('고양이');
+    final sentence = find.text('猫が好きです。');
+    expect(
+        tester.widget<Text>(gloss).style, tester.widget<Text>(sentence).style);
+    expect(tester.getTopLeft(gloss).dx, tester.getTopLeft(sentence).dx);
+    expect(tester.getTopLeft(examples).dy - tester.getBottomLeft(gloss).dy,
+        lessThanOrEqualTo(8));
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('猫が好きです。'), findsOneWidget);
     expect(find.text('猫が寝ています。'), findsOneWidget);

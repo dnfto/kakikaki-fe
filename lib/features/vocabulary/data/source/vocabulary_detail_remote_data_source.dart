@@ -7,7 +7,7 @@ import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/vocabulary/domain/enum/vocabulary_type.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_detail_info.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_entry.dart';
-import 'package:kakikaki/features/dictionary/data/dictionary_content.dart';
+import 'package:kakikaki/features/dictionary/data/word_examples.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// 단어/문법 상세 Supabase 통신 DataSource
@@ -53,24 +53,27 @@ class VocabularyDetailRemoteDataSource {
           )
         : stored;
 
+    final snapshot =
+        dictionaryEntry is Map<String, dynamic> ? dictionaryEntry : null;
+    final examplesFuture = WordExamples.forBookmark(client, json, snapshot);
+    final diaryId = snapshot == null
+        ? await _fetchBookmarkedDiary(client, userId, 'word_id', id)
+        : null;
+    final examples = await examplesFuture;
+    final first = examples.firstOrNull;
+
     return VocabularyDetailInfo(
       word: item.word,
       reading: item.reading,
       ruby: item.ruby,
       pos: item.pos,
       meaningTranslated: item.meaningTranslated,
-      exampleJp: item.exampleJp,
-      exampleTranslated: item.exampleTranslated,
-      exampleEn: item.exampleEn,
-      examples: dictionaryEntry is Map<String, dynamic>
-          ? dictionaryExampleRows(dictionaryEntry)
-          : (json['examples'] as List? ?? [])
-              .whereType<Map<String, dynamic>>()
-              .toList(),
+      exampleJp: first?['jp'] ?? '',
+      exampleTranslated: first?['ko'] ?? '',
+      exampleEn: first?['en'] ?? '',
+      examples: examples,
       level: item.level,
-      diaryId: dictionaryEntry == null
-          ? await _fetchBookmarkedDiary(client, userId, 'word_id', id)
-          : null,
+      diaryId: diaryId,
       type: item.type.name,
       studyItemId: item.studyItemId,
       folderId: item.folderId,

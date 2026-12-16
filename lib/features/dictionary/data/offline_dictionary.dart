@@ -135,6 +135,24 @@ class OfflineDictionary {
     }
   }
 
+  /// Use the pack's primary key index instead of building the full search index.
+  Future<List<Map<String, dynamic>>> entriesForWord(String word) async {
+    final installed = await installedVersion();
+    if (installed == null) return const [];
+    final pack = await _packForVersion(installed);
+    final db = await openReadOnlyDatabase(pack.path, singleInstance: false);
+    try {
+      final rows = await db.query('entries',
+          columns: ['entry'], where: 'word = ?', whereArgs: [word]);
+      return [
+        for (final row in rows)
+          jsonDecode(row['entry'] as String) as Map<String, dynamic>,
+      ];
+    } finally {
+      await db.close();
+    }
+  }
+
   Future<List<Map<String, dynamic>>?> installedEntriesContaining(
     String kanji,
   ) async {

@@ -9,6 +9,7 @@ import 'package:kakikaki/app/widget/widget.dart';
 import 'package:kakikaki/core/base/base_page_state.dart';
 import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
+import 'package:kakikaki/features/dictionary/presentation/word_detail_content.dart';
 import 'package:kakikaki/features/vocabulary/domain/enum/vocabulary_type.dart';
 import 'package:kakikaki/features/vocabulary/presentation/bloc/detail/vocabulary_detail_bloc.dart';
 import 'package:kakikaki/features/vocabulary/presentation/bloc/list/vocabulary_list_bloc.dart';
@@ -294,60 +295,18 @@ class _VocabularyDetailPageState extends BaseScaffoldPageState<
                       Padding(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           child: const KanjiAnnai()),
-                      if (state.meaningTranslated.isNotEmpty) ...[
-                        Text(context.l10n.study_label_meaning,
-                            style: context.h5_600Style),
-                        const SizedBox(height: 4),
-                        RubyText(
-                            text: state.meaningTranslated,
-                            baseStyle: context.h6_400Style
-                                .copyWith(color: Palette.gray70)),
-                        const SizedBox(height: 20),
-                      ],
-                      if (state.exampleJp.isNotEmpty ||
-                          state.exampleTranslated.isNotEmpty ||
-                          state.exampleEn.isNotEmpty) ...[
-                        Text(context.l10n.study_label_example,
-                            style: context.h5_600Style),
-                        const SizedBox(height: 8),
-                        if (state.exampleJp.isNotEmpty)
-                          RubyText(
-                              text: state.exampleJp,
-                              baseStyle: context.h6_400Style
-                                  .copyWith(color: Palette.gray70)),
-                        if (state.exampleTranslated.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(state.exampleTranslated,
-                              style: context.h6_400Style
-                                  .copyWith(color: Palette.gray60))
-                        ],
-                        if (state.exampleEn.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(state.exampleEn,
-                              style: context.h6_400Style
-                                  .copyWith(color: Palette.gray50))
-                        ],
-                        ...[
-                          for (final example in state.examples.skip(1))
-                            Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 8),
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      RubyText(
-                                          text:
-                                              (example['jp'] ?? '').toString(),
-                                          baseStyle: context.h6_400Style),
-                                      for (final lang in ['ko', 'en'])
-                                        if ((example[lang] ?? '')
-                                            .toString()
-                                            .isNotEmpty)
-                                          Text(example[lang].toString()),
-                                    ]))
-                        ],
-                      ],
+                      WordDetailContent(
+                        meaning: state.meaningTranslated,
+                        examples: state.examples.isNotEmpty
+                            ? state.examples
+                            : [
+                                {
+                                  'jp': state.exampleJp,
+                                  'ko': state.exampleTranslated,
+                                  'en': state.exampleEn,
+                                }
+                              ],
+                      ),
                     ],
                   ),
                   Center(

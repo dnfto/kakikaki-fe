@@ -5,18 +5,36 @@ import 'package:kakikaki/app/widget/view/common_appbar.dart';
 import 'package:kakikaki/app/widget/view/common_chip.dart';
 import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 import 'package:kakikaki/core/extension/context_extension.dart';
-import 'package:kakikaki/features/dictionary/presentation/dictionary_examples.dart';
+import 'package:kakikaki/features/dictionary/data/dictionary_content.dart';
+import 'package:kakikaki/features/dictionary/data/word_examples.dart';
+import 'package:kakikaki/features/dictionary/presentation/word_detail_content.dart';
 import 'package:kakikaki/features/vocabulary/domain/model/vocabulary_entry.dart';
 
 /// Uses the downloaded entry directly; no server vocabulary ID is required.
-class DictionaryDetailPage extends StatelessWidget {
+class DictionaryDetailPage extends StatefulWidget {
   const DictionaryDetailPage({super.key, required this.entry});
 
   final Map<String, dynamic> entry;
 
   @override
+  State<DictionaryDetailPage> createState() => _DictionaryDetailPageState();
+}
+
+class _DictionaryDetailPageState extends State<DictionaryDetailPage> {
+  late Future<List<ExampleRow>> _examples =
+      WordExamples.forDictionary(widget.entry);
+
+  @override
+  void didUpdateWidget(DictionaryDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.entry != oldWidget.entry) {
+      _examples = WordExamples.forDictionary(widget.entry);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final item = VocabularyEntry.fromDictionaryJson(entry);
+    final item = VocabularyEntry.fromDictionaryJson(widget.entry);
     final l10n = context.l10n;
     return Scaffold(
       appBar: DefaultCommonAppbar(
@@ -48,13 +66,17 @@ class DictionaryDetailPage extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: KanjiAnnai(),
               ),
-              if (item.meaningTranslated.isNotEmpty) ...[
-                Text(l10n.study_label_meaning, style: context.h5_600Style),
-                const SizedBox(height: 4),
-                Text(item.meaningTranslated, style: context.h6_400Style),
-                const SizedBox(height: 20),
-              ],
-              DictionaryExamples(entry: entry, showAll: true),
+              FutureBuilder<List<ExampleRow>>(
+                key: ObjectKey(widget.entry),
+                future: _examples,
+                initialData: dictionaryExampleRows(widget.entry),
+                builder: (_, snapshot) => WordDetailContent(
+                  meaning: item.meaningTranslated,
+                  examples:
+                      snapshot.data ?? dictionaryExampleRows(widget.entry),
+                  enableKanjiTap: false,
+                ),
+              ),
             ],
           ),
         ),

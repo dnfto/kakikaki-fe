@@ -19,10 +19,11 @@ void main() {
     const folderId = '00000000-0000-0000-0000-000000000004';
     bool savedFromDictionary = true;
     int diaryRequests = 0;
+    bool offline = false;
 
     final supabase = await Supabase.initialize(
       url: 'https://example.test',
-      anonKey: 'test-anon-key',
+      publishableKey: 'test-anon-key',
       authOptions: const FlutterAuthClientOptions(
         autoRefreshToken: false,
         detectSessionInUri: false,
@@ -41,7 +42,9 @@ void main() {
               'reading': 'せい',
               'pos': ['noun'],
               'meanings': '삶',
-              'examples': [],
+              'examples': [
+                {'jp': '生を受ける。', 'ko': '태어나다.'}
+              ],
               'level': ['N3'],
             };
           case '/rest/v1/study_items':
@@ -58,6 +61,29 @@ void main() {
                     }
                   : null,
             };
+          case '/rest/v1/dictionary_lookup_entries':
+            expect(params['word'], 'eq.生');
+            expect(params['pos'], 'eq.noun');
+            if (offline) throw http.ClientException('offline');
+            result = [
+              for (final reading in ['なま', 'せい'])
+                {
+                  'entry': {
+                    'jmdict': {'word': '生', 'reading': reading, 'pos': 'noun'},
+                    'tatoeba_examples': [
+                      {
+                        'ja': {
+                          'id': 1,
+                          'text': reading == 'なま' ? '生で食べる。' : '生を受ける。',
+                        },
+                        'en': {
+                          'text': reading == 'なま' ? 'Eat it raw.' : 'Be born.'
+                        },
+                      },
+                    ],
+                  },
+                },
+            ];
           case '/rest/v1/user_recommendations':
             diaryRequests++;
             expect(params['user_id'], 'eq.$userId');
@@ -79,6 +105,9 @@ void main() {
     final dictionaryDetail =
         (await source.fetchDetailById(42, userId: userId))!;
     expect(dictionaryDetail.diaryId, isNull);
+    expect(dictionaryDetail.examples, hasLength(1));
+    expect(dictionaryDetail.exampleJp, '生で食べる。');
+    expect(dictionaryDetail.exampleEn, 'Eat it raw.');
     expect(dictionaryDetail.reading, 'なま');
     expect(dictionaryDetail.meaningTranslated, '날것');
     expect(dictionaryDetail.studyItemId, studyItemId);
@@ -91,5 +120,14 @@ void main() {
     expect(diaryDetail.reading, 'せい');
     expect(diaryDetail.meaningTranslated, '삶');
     expect(diaryRequests, 1);
+    expect(diaryDetail.examples, hasLength(1));
+    expect(diaryDetail.exampleJp, '生を受ける。');
+    expect(diaryDetail.exampleTranslated, '태어나다.');
+    expect(diaryDetail.exampleEn, 'Be born.');
+
+    offline = true;
+    final fallback = (await source.fetchDetailById(42, userId: userId))!;
+    expect(fallback.exampleJp, '生を受ける。');
+    expect(fallback.exampleTranslated, '태어나다.');
   });
 }
