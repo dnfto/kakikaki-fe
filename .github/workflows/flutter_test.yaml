@@ -1,46 +1,41 @@
-name: Flutter_Test
+name: App and diary tests
 
 on:
   pull_request:
-    branches:
-      - prod
-      - dev
-      - main
+    branches: [prod, dev, develop, main]
+
+permissions:
+  contents: read
 
 jobs:
   build:
     name: Running Test and CI
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
     steps:
-      # Step 1: 소스 코드 체크아웃
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
-      # Step 2: Flutter SDK 설치
-      - name: Install Flutter SDK
-        uses: subosito/flutter-action@v2
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.27.1'
-          channel: 'stable'
-
-      # Step 3: Flutter 의존성 캐싱 (flutter pub get 전에 실행)
-      - name: Cache Flutter dependencies
-        uses: actions/cache@v3
-        with:
-          path: ~/.pub-cache
-          key: ${{ runner.os }}-flutter-${{ hashFiles('pubspec.yaml') }}
-
-      # Step 4: GitHub Secrets를 사용하여 .env 파일 생성 (FLAVOR 제거)
-      - name: Create .env file
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: true
+      - name: Generate app sources with the locked dependencies
         run: |
-          echo "API_KEY=${{ secrets.API_KEY }}" > dev.env
-          echo "DB_URL=${{ secrets.URL }}" >> dev.env
+          touch dev.env prod.env
+          dart tool/init.dart --enforce-lockfile
+      - name: Run Flutter tests
+        run: flutter test --no-pub --coverage
 
-      # Step 5: 프로젝트 초기화 및 코드 생성
-      - name: Initialize Project
-        run: dart run tool/init.dart
-
-      # Step 6: Flutter 테스트 실행
-      - name: Run Flutter Tests
-        run: flutter test --coverage
+  diary:
+    name: Diary providers and PostgreSQL
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test providers with mocked responses
+        run: node --experimental-strip-types --test test/*.test.mjs
+      - name: Test migrations in a temporary local cluster
+        run: bash scripts/test_diary_recommendations.sh
+      - name: Check client privileges, references and concurrent point charges
+        run: bash scripts/test_database_integrity.sh
