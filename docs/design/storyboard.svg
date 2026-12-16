@@ -1,0 +1,466 @@
+<svg xml:space="preserve" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2600 1200" width="2600" height="1200" font-family="Noto Sans KR">
+<rect width="2600" height="1200" fill="#FFFFFF"/>
+<text x="50" y="73.2" font-size="30" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">カキカキ</text>
+<rect x="206" y="43" width="2" height="40" rx="0" opacity="1" fill="#D6D9DD" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="240" y="73.24" font-size="36" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">일기에서 복습까지</text>
+<text font-family="Noto Sans KR" x="2550" y="71.8" font-size="20" font-weight="400" fill="#646971" text-anchor="end" lang="ko" letter-spacing="-0.2">스토리보드      ·      2026.12.17</text>
+<rect x="50" y="117" width="2500" height="2" rx="0" opacity="1" fill="#25282B" stroke="none" stroke-width="1"/>
+<g id="01 홈" transform="translate(50 145) scale(1)">
+<rect width="390" height="1030" fill="#FFFFFF"/>
+<text font-family="Noto Sans KR" x="0" y="32.480000000000004" font-size="22" font-weight="700" fill="#0069E1" text-anchor="start" lang="ko" letter-spacing="-0.2">01</text>
+<text font-family="Noto Sans KR" x="47" y="31.16" font-size="24" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">홈</text>
+<text font-family="Noto Sans KR" x="0" y="946.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">날짜를 선택한 뒤 일기를 쓰거나 저장한 글을 엽니다.</text>
+<text font-family="Noto Sans KR" x="0" y="972.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">화면을 내리면 최근 공유 일기와 더보기가 나옵니다.</text>
+<text font-family="Noto Sans KR" x="0" y="1014.1" font-size="15" font-weight="400" fill="#646971" text-anchor="start" lang="ko" letter-spacing="-0.2">/home</text>
+<text font-family="Noto Sans KR" x="389" y="1014.1" font-size="15" font-weight="700" fill="#0069E1" text-anchor="end" lang="ko" letter-spacing="-0.2">→  02  일기 작성</text>
+<g>
+<defs>
+<clipPath id="mask3">
+<rect x="0" y="62" width="390" height="844" rx="12"/>
+</clipPath>
+</defs>
+<g clip-path="url(#mask3)">
+<g transform="translate(0 62) scale(1)">
+<rect width="390" height="844" fill="#FFFFFF"/>
+<rect x="0" y="0" width="390" height="844" rx="0" opacity="1" fill="#F2F2F2" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="390" height="84" rx="0" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="20" y="35.8" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="start" lang="ko" letter-spacing="-0.2">하루님, 안녕하세요!</text>
+<text font-family="Noto Sans KR" x="20" y="61.76" font-size="14" font-weight="400" fill="#FFFFFF" text-anchor="start" lang="ko" letter-spacing="-0.2">첫 일기를 작성해 볼까요?</text>
+<g transform="translate(307 32) scale(0.8333333333333334)">
+<path d="M 12 2.02C 6.47 2.02 2.02 6.47 2.02 12C 2.02 17.53 6.47 21.98 12 21.98C 17.53 21.98 21.98 17.53 21.98 12C 21.98 6.47 17.53 2.02 12 2.02ZM 12 20.02C 7.59 20.02 3.98 16.41 3.98 12C 3.98 7.59 7.59 3.98 12 3.98C 16.41 3.98 20.02 7.59 20.02 12C 20.02 16.41 16.41 20.02 12 20.02ZM 12.33 11.16C 10.55 10.69 9.98 10.22 9.98 9.47C 9.98 8.62 10.78 8.06 12.05 8.06C 13.45 8.06 13.97 8.72 14.02 9.7L 15.7 9.7C 15.66 8.34 14.86 7.12 13.22 6.7L 13.22 5.02L 10.92 5.02L 10.92 6.7C 9.38 7.03 8.2 7.97 8.2 9.52C 8.2 11.3 9.66 12.19 11.86 12.7C 13.78 13.17 14.2 13.88 14.2 14.58C 14.2 15.09 13.78 15.98 12.09 15.98C 10.5 15.98 9.84 15.23 9.75 14.34L 8.06 14.34C 8.16 16.03 9.42 16.97 10.92 17.3L 10.92 18.98L 13.22 18.98L 13.22 17.34C 14.77 17.06 15.94 16.17 15.98 14.58C 15.94 12.38 14.06 11.58 12.33 11.16Z" fill="#FFC021"/>
+</g>
+<text font-family="Noto Sans KR" x="333" y="47.44" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" lang="ko" letter-spacing="-0.2">25</text>
+<rect x="0" y="84" width="390" height="424" rx="20" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0" y="84" width="390" height="48" rx="0" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="32" y="141.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">2026년 12월</text>
+<g transform="translate(275 125) scale(0.9166666666666666)">
+<path d="M 15.42 7.41L 14.02 6L 8.02 12L 14.02 18L 15.42 16.59L 10.83 12Z" fill="#1A1B1D"/>
+</g>
+<g transform="translate(323 125) scale(0.9166666666666666)">
+<path d="M 9.98 6L 8.58 7.41L 13.17 12L 8.58 16.59L 9.98 18L 15.98 12Z" fill="#1A1B1D"/>
+</g>
+<text font-family="Noto Sans KR" x="42" y="195.42" font-size="13" font-weight="700" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">일</text>
+<text font-family="Noto Sans KR" x="93" y="195.42" font-size="13" font-weight="700" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">월</text>
+<text font-family="Noto Sans KR" x="144" y="195.42" font-size="13" font-weight="700" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">화</text>
+<text font-family="Noto Sans KR" x="195" y="195.42" font-size="13" font-weight="700" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">수</text>
+<text font-family="Noto Sans KR" x="246" y="195.42" font-size="13" font-weight="700" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">목</text>
+<text font-family="Noto Sans KR" x="297" y="195.42" font-size="13" font-weight="700" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">금</text>
+<text font-family="Noto Sans KR" x="348" y="195.42" font-size="13" font-weight="700" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">토</text>
+<text font-family="Noto Sans KR" x="42" y="239.76" font-size="14" font-weight="400" fill="#B1AFAF" text-anchor="middle" lang="ko" letter-spacing="-0.2">29</text>
+<text font-family="Noto Sans KR" x="93" y="239.76" font-size="14" font-weight="400" fill="#B1AFAF" text-anchor="middle" lang="ko" letter-spacing="-0.2">30</text>
+<text font-family="Noto Sans KR" x="144" y="239.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">1</text>
+<text font-family="Noto Sans KR" x="195" y="239.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">2</text>
+<text font-family="Noto Sans KR" x="246" y="239.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">3</text>
+<text font-family="Noto Sans KR" x="297" y="239.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">4</text>
+<text font-family="Noto Sans KR" x="348" y="239.76" font-size="14" font-weight="400" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">5</text>
+<text font-family="Noto Sans KR" x="42" y="295.76" font-size="14" font-weight="400" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">6</text>
+<text font-family="Noto Sans KR" x="93" y="295.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">7</text>
+<text font-family="Noto Sans KR" x="144" y="295.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">8</text>
+<text font-family="Noto Sans KR" x="195" y="295.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">9</text>
+<text font-family="Noto Sans KR" x="246" y="295.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">10</text>
+<text font-family="Noto Sans KR" x="297" y="295.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">11</text>
+<text font-family="Noto Sans KR" x="348" y="295.76" font-size="14" font-weight="400" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">12</text>
+<text font-family="Noto Sans KR" x="42" y="351.76" font-size="14" font-weight="400" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">13</text>
+<text font-family="Noto Sans KR" x="93" y="351.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">14</text>
+<text font-family="Noto Sans KR" x="144" y="351.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">15</text>
+<text font-family="Noto Sans KR" x="195" y="351.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">16</text>
+<rect x="228" y="329" width="36" height="36" rx="18" opacity="1" fill="#0077FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="246" y="351.76" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">17</text>
+<text font-family="Noto Sans KR" x="297" y="351.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">18</text>
+<text font-family="Noto Sans KR" x="348" y="351.76" font-size="14" font-weight="400" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">19</text>
+<text font-family="Noto Sans KR" x="42" y="407.76" font-size="14" font-weight="400" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">20</text>
+<text font-family="Noto Sans KR" x="93" y="407.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">21</text>
+<text font-family="Noto Sans KR" x="144" y="407.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">22</text>
+<text font-family="Noto Sans KR" x="195" y="407.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">23</text>
+<text font-family="Noto Sans KR" x="246" y="407.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">24</text>
+<text font-family="Noto Sans KR" x="297" y="407.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">25</text>
+<text font-family="Noto Sans KR" x="348" y="407.76" font-size="14" font-weight="400" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">26</text>
+<text font-family="Noto Sans KR" x="42" y="463.76" font-size="14" font-weight="400" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">27</text>
+<text font-family="Noto Sans KR" x="93" y="463.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">28</text>
+<text font-family="Noto Sans KR" x="144" y="463.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">29</text>
+<text font-family="Noto Sans KR" x="195" y="463.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">30</text>
+<text font-family="Noto Sans KR" x="246" y="463.76" font-size="14" font-weight="400" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">31</text>
+<text font-family="Noto Sans KR" x="297" y="463.76" font-size="14" font-weight="400" fill="#B1AFAF" text-anchor="middle" lang="ko" letter-spacing="-0.2">1</text>
+<text font-family="Noto Sans KR" x="348" y="463.76" font-size="14" font-weight="400" fill="#B1AFAF" text-anchor="middle" lang="ko" letter-spacing="-0.2">2</text>
+<text font-family="Noto Sans KR" x="16" y="539.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">12월 17일 목요일</text>
+<g transform="translate(16 548) scale(0.6666666666666666)">
+<path d="M 12 2.02C 6.47 2.02 2.02 6.47 2.02 12C 2.02 17.53 6.47 21.98 12 21.98C 17.53 21.98 21.98 17.53 21.98 12C 21.98 6.47 17.53 2.02 12 2.02ZM 12 20.02C 7.59 20.02 3.98 16.41 3.98 12C 3.98 7.59 7.59 3.98 12 3.98C 16.41 3.98 20.02 7.59 20.02 12C 20.02 16.41 16.41 20.02 12 20.02ZM 12.52 6.98L 11.02 6.98L 11.02 12.98L 16.27 16.17L 17.02 14.91L 12.52 12.23Z" fill="#F92C25"/>
+</g>
+<text font-family="Noto Sans KR" x="36" y="560.08" font-size="12" font-weight="400" fill="#F92C25" text-anchor="start" lang="ko" letter-spacing="-0.2">약 21시간 남았어요</text>
+<text font-family="Noto Sans KR" x="362" y="547.76" font-size="14" font-weight="400" fill="#0077FF" text-anchor="end" lang="ko" letter-spacing="-0.2">내가 쓴 일기 모아보기</text>
+<rect x="16" y="580" width="358" height="43" rx="10" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="195" y="607.62" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">일기 작성하기</text>
+<text font-family="Noto Sans KR" x="16" y="674.12" font-size="18" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">최근 공유 일기</text>
+<rect x="16" y="694" width="358" height="105" rx="14" opacity="1" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1"/>
+<g transform="translate(28.5 715.5) scale(0.875)">
+<path d="M 18 2.02L 6 2.02C 4.92 2.02 3.98 2.91 3.98 3.98L 3.98 20.02C 3.98 21.09 4.92 21.98 6 21.98L 18 21.98C 19.08 21.98 20.02 21.09 20.02 20.02L 20.02 3.98C 20.02 2.91 19.08 2.02 18 2.02ZM 6 3.98L 11.02 3.98L 11.02 12L 8.48 10.5L 6 12Z" fill="#0077FF"/>
+</g>
+<text font-family="Noto Sans KR" x="61" y="730.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">2026년 12월 16일</text>
+<text font-family="Noto Sans KR" x="335" y="729.08" font-size="12" font-weight="700" fill="#0077FF" text-anchor="end" lang="ko" letter-spacing="-0.2">피드백 보기</text>
+<g transform="translate(342 714) scale(0.9166666666666666)">
+<path d="M 9.98 6L 8.58 7.41L 13.17 12L 8.58 16.59L 9.98 18L 15.98 12Z" fill="#72787F"/>
+</g>
+<text x="33" y="771.1" font-size="15" font-weight="400" fill="#4C4C4C" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">今日は駅前の喫茶店に寄った。</text>
+<rect x="0" y="756" width="390" height="88" rx="0" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<g transform="translate(26 775) scale(1.0833333333333333)">
+<path d="M 9.98 20.02L 9.98 14.02L 14.02 14.02L 14.02 20.02L 18.98 20.02L 18.98 12L 21.98 12L 12 3L 2.02 12L 5.02 12L 5.02 20.02Z" fill="#0077FF"/>
+</g>
+<text font-family="Noto Sans KR" x="39" y="822.76" font-size="14" font-weight="700" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">홈</text>
+<g transform="translate(104 775) scale(1.0833333333333333)">
+<path d="M 18 2.02L 6 2.02C 4.92 2.02 3.98 2.91 3.98 3.98L 3.98 20.02C 3.98 21.09 4.92 21.98 6 21.98L 18 21.98C 19.08 21.98 20.02 21.09 20.02 20.02L 20.02 3.98C 20.02 2.91 19.08 2.02 18 2.02ZM 6 3.98L 11.02 3.98L 11.02 12L 8.48 10.5L 6 12Z" fill="#72787F"/>
+</g>
+<text font-family="Noto Sans KR" x="117" y="822.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">사전</text>
+<g transform="translate(182 775) scale(1.0833333333333333)">
+<path d="M 17.02 3L 6.98 3C 5.91 3 5.02 3.89 5.02 5.02L 5.02 21L 12 18L 18.98 21L 18.98 5.02C 18.98 3.89 18.09 3 17.02 3Z" fill="#72787F"/>
+</g>
+<text font-family="Noto Sans KR" x="195" y="822.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">단어장</text>
+<g transform="translate(260 775) scale(1.0833333333333333)">
+<path d="M 21 5.02C 19.88 4.64 18.66 4.5 17.48 4.5C 15.56 4.5 13.45 4.92 12 6C 10.55 4.92 8.44 4.5 6.52 4.5C 4.55 4.5 2.44 4.92 0.98 6L 0.98 20.67C 0.98 20.91 1.27 21.14 1.5 21.14C 1.59 21.14 1.64 21.09 1.73 21.09C 3.09 20.44 5.06 20.02 6.52 20.02C 8.44 20.02 10.55 20.39 12 21.52C 13.36 20.67 15.8 20.02 17.48 20.02C 19.17 20.02 20.86 20.3 22.27 21.05C 22.36 21.09 22.41 21.09 22.5 21.09C 22.73 21.09 23.02 20.86 23.02 20.58L 23.02 6C 22.41 5.53 21.75 5.25 21 5.02ZM 21 18.52C 19.92 18.14 18.7 18 17.48 18C 15.8 18 13.36 18.66 12 19.5L 12 8.02C 13.36 7.17 15.8 6.52 17.48 6.52C 18.7 6.52 19.92 6.66 21 6.98ZM 17.48 10.5C 18.38 10.5 19.22 10.59 20.02 10.78L 20.02 9.23C 19.22 9.09 18.38 9 17.48 9C 15.8 9 14.25 9.28 12.98 9.84L 12.98 11.48C 14.11 10.83 15.7 10.5 17.48 10.5ZM 12.98 12.47L 12.98 14.16C 14.11 13.5 15.7 13.17 17.48 13.17C 18.38 13.17 19.22 13.27 20.02 13.41L 20.02 11.91C 19.22 11.77 18.38 11.67 17.48 11.67C 15.8 11.67 14.25 11.95 12.98 12.47ZM 17.48 14.34C 15.8 14.34 14.25 14.62 12.98 15.14L 12.98 16.83C 14.11 16.17 15.7 15.84 17.48 15.84C 18.38 15.84 19.22 15.94 20.02 16.08L 20.02 14.58C 19.22 14.39 18.38 14.34 17.48 14.34Z" fill="#72787F"/>
+</g>
+<text font-family="Noto Sans KR" x="273" y="822.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">학습</text>
+<g transform="translate(338 775) scale(1.0833333333333333)">
+<path d="M 12 12C 14.2 12 15.98 10.22 15.98 8.02C 15.98 5.81 14.2 3.98 12 3.98C 9.8 3.98 8.02 5.81 8.02 8.02C 8.02 10.22 9.8 12 12 12ZM 12 14.02C 9.33 14.02 3.98 15.33 3.98 18L 3.98 20.02L 20.02 20.02L 20.02 18C 20.02 15.33 14.67 14.02 12 14.02Z" fill="#72787F"/>
+</g>
+<text font-family="Noto Sans KR" x="351" y="822.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">마이</text>
+</g>
+</g>
+<rect class="rim" transform="translate(0 62)" width="389" height="843" x=".5" y=".5" rx="12" fill="none" stroke="#d8dadd"/>
+</g>
+</g>
+<g id="02 일기 작성" transform="translate(472 145) scale(1)">
+<rect width="390" height="1030" fill="#FFFFFF"/>
+<text font-family="Noto Sans KR" x="0" y="32.480000000000004" font-size="22" font-weight="700" fill="#0069E1" text-anchor="start" lang="ko" letter-spacing="-0.2">02</text>
+<text font-family="Noto Sans KR" x="47" y="31.16" font-size="24" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">일기 작성</text>
+<text font-family="Noto Sans KR" x="0" y="946.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">추천 주제는 바꾸거나 접을 수 있습니다.</text>
+<text font-family="Noto Sans KR" x="0" y="972.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">본문 아래에서 사전 검색과 받아쓰기를 시작합니다.</text>
+<text font-family="Noto Sans KR" x="0" y="1014.1" font-size="15" font-weight="400" fill="#646971" text-anchor="start" lang="ko" letter-spacing="-0.2">/diary/write</text>
+<text font-family="Noto Sans KR" x="389" y="1014.1" font-size="15" font-weight="700" fill="#0069E1" text-anchor="end" lang="ko" letter-spacing="-0.2">→  03  분석 진행</text>
+<g>
+<defs>
+<clipPath id="mask4">
+<rect x="0" y="62" width="390" height="844" rx="12"/>
+</clipPath>
+</defs>
+<g clip-path="url(#mask4)">
+<g transform="translate(0 62) scale(1)">
+<rect width="390" height="844" fill="#FFFFFF"/>
+<rect x="0" y="0" width="390" height="844" rx="0" opacity="1" fill="#F2F2F2" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="390" height="64" rx="0" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="195" y="37.8" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">12월 17일 목요일</text>
+<g transform="translate(16.5 20.5) scale(0.9583333333333334)">
+<path d="M 20.02 11.02L 7.83 11.02L 13.41 5.39L 12 3.98L 3.98 12L 12 20.02L 13.41 18.61L 7.83 12.98L 20.02 12.98Z" fill="#FFFFFF"/>
+</g>
+<rect x="16" y="78" width="358" height="157" rx="14" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="30" y="119.44" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" lang="ko" letter-spacing="-0.2">추천 주제</text>
+<g transform="translate(106 104) scale(0.8333333333333334)">
+<path d="M 12 2.02C 6.47 2.02 2.02 6.47 2.02 12C 2.02 17.53 6.47 21.98 12 21.98C 17.53 21.98 21.98 17.53 21.98 12C 21.98 6.47 17.53 2.02 12 2.02ZM 12.89 18.14C 12.61 18.47 12.05 18.23 12.05 17.81L 12.05 17.02L 12 17.02C 10.73 17.02 9.42 16.5 8.44 15.56C 7.03 14.11 6.66 12 7.31 10.22C 7.5 9.75 8.2 9.61 8.58 9.98C 8.77 10.22 8.81 10.55 8.72 10.83C 8.25 12.05 8.53 13.5 9.52 14.48C 10.22 15.19 11.16 15.52 12.05 15.52L 12.05 14.58C 12.05 14.11 12.61 13.88 12.94 14.2L 14.53 15.84C 14.72 16.03 14.72 16.36 14.53 16.55ZM 15.42 14.02C 15.23 13.78 15.19 13.5 15.28 13.22C 15.75 11.95 15.47 10.5 14.48 9.52C 13.78 8.81 12.84 8.48 11.95 8.48L 11.95 9.42C 11.95 9.89 11.39 10.12 11.11 9.8L 9.47 8.2C 9.28 7.97 9.28 7.69 9.47 7.45L 11.06 5.86C 11.39 5.53 11.95 5.77 11.95 6.19L 11.95 7.03C 13.22 6.98 14.53 7.45 15.52 8.44C 16.97 9.89 17.34 12 16.69 13.78C 16.5 14.3 15.8 14.39 15.42 14.02Z" fill="#FFFFFF"/>
+</g>
+<g transform="translate(335 102) scale(1)">
+<path d="M 7.41 15.42L 12 10.83L 16.59 15.42L 18 14.02L 12 8.02L 6 14.02Z" fill="#FFFFFF"/>
+</g>
+<rect x="30" y="150" width="330" height="71" rx="10" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="44" y="177.76" font-size="14" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">今日食べたものは何ですか。</text>
+<text font-family="Noto Sans KR" x="44" y="202.42" font-size="13" font-weight="400" fill="#72787F" text-anchor="start" lang="ko" letter-spacing="-0.2">오늘 무엇을 먹었나요?</text>
+<rect x="16" y="243" width="358" height="210" rx="14" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<rect x="30" y="257" width="330" height="144" rx="14" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="49" y="287.44" font-size="15.615165342131045" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">今日は友達と公園で楽しい時間を持った。</text>
+<text x="49" y="312.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">帰りにパンを買った。</text>
+<g transform="translate(33 416) scale(0.75)">
+<path d="M 17.48 4.5C 15.56 4.5 13.45 4.92 12 6C 10.55 4.92 8.44 4.5 6.52 4.5C 5.06 4.5 3.52 4.73 2.2 5.3C 1.5 5.62 0.98 6.33 0.98 7.12L 0.98 18.42C 0.98 19.73 2.2 20.67 3.47 20.34C 4.45 20.11 5.48 20.02 6.52 20.02C 8.06 20.02 9.7 20.25 11.06 20.91C 11.67 21.23 12.33 21.23 12.94 20.91C 14.25 20.25 15.94 20.02 17.48 20.02C 18.47 20.02 19.55 20.11 20.53 20.34C 21.75 20.67 22.97 19.73 22.97 18.42L 22.97 7.12C 22.97 6.33 22.5 5.62 21.75 5.3C 20.48 4.73 18.94 4.5 17.48 4.5ZM 21 17.25C 21 17.86 20.44 18.33 19.78 18.19C 19.03 18.05 18.28 18 17.48 18C 15.8 18 13.36 18.66 12 19.5L 12 8.02C 13.36 7.17 15.8 6.52 17.48 6.52C 18.42 6.52 19.31 6.61 20.2 6.8C 20.67 6.89 21 7.31 21 7.78ZM 13.97 11.02C 14.06 11.02 14.11 10.97 14.2 10.97C 15.56 10.55 17.3 10.41 18.94 10.59C 19.36 10.64 19.73 10.36 19.78 9.94C 19.83 9.52 19.5 9.14 19.12 9.09C 17.3 8.91 15.28 9.05 13.73 9.56C 13.36 9.66 13.12 10.08 13.27 10.5C 13.36 10.83 13.64 11.02 13.97 11.02ZM 13.97 13.69C 14.06 13.69 14.11 13.64 14.2 13.64C 15.56 13.22 17.3 13.08 18.94 13.27C 19.36 13.31 19.73 12.98 19.78 12.61C 19.83 12.19 19.5 11.81 19.12 11.77C 17.3 11.53 15.28 11.72 13.73 12.19C 13.36 12.33 13.12 12.75 13.27 13.17C 13.36 13.45 13.64 13.69 13.97 13.69ZM 13.97 16.31C 14.06 16.31 14.11 16.31 14.2 16.31C 15.56 15.89 17.3 15.7 18.94 15.89C 19.36 15.94 19.73 15.66 19.78 15.23C 19.83 14.86 19.5 14.48 19.12 14.44C 17.3 14.2 15.28 14.39 13.73 14.86C 13.36 15 13.12 15.42 13.27 15.8C 13.36 16.12 13.64 16.31 13.97 16.31Z" fill="#FFFFFF"/>
+</g>
+<text font-family="Noto Sans KR" x="58" y="429.76" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start" lang="ko" letter-spacing="-0.2">단어장 엿보기</text>
+<g transform="translate(141.5 415.5) scale(0.7916666666666666)">
+<path d="M 12.66 15.66C 12.8 15.33 12.7 14.91 12.42 14.62L 10.31 12.56L 10.36 12.52C 12.09 10.59 13.36 8.34 14.06 6L 16.03 6C 16.55 6 17.02 5.53 17.02 5.02L 17.02 4.97C 17.02 4.45 16.55 3.98 16.03 3.98L 9.98 3.98L 9.98 3C 9.98 2.44 9.56 2.02 9 2.02C 8.44 2.02 8.02 2.44 8.02 3L 8.02 3.98L 1.97 3.98C 1.45 3.98 0.98 4.45 0.98 4.97C 0.98 5.53 1.45 6 1.97 6L 12.19 6C 11.48 7.92 10.45 9.75 9 11.34C 8.2 10.45 7.5 9.47 6.94 8.48C 6.8 8.2 6.47 8.02 6.14 8.02C 5.48 8.02 5.02 8.77 5.39 9.33C 6 10.5 6.75 11.58 7.69 12.56L 3.28 16.88C 2.91 17.25 2.91 17.91 3.28 18.28C 3.7 18.7 4.31 18.7 4.73 18.28L 9 14.02L 11.02 16.03C 11.53 16.55 12.42 16.36 12.66 15.66ZM 17.48 9.98C 16.92 9.98 16.36 10.36 16.17 10.92L 12.47 20.72C 12.23 21.33 12.7 21.98 13.36 21.98C 13.73 21.98 14.11 21.75 14.25 21.38L 15.14 18.98L 19.88 18.98L 20.77 21.38C 20.91 21.75 21.28 21.98 21.66 21.98C 22.31 21.98 22.78 21.33 22.55 20.72L 18.84 10.92C 18.66 10.36 18.09 9.98 17.48 9.98ZM 15.89 17.02L 17.48 12.66L 19.12 17.02Z" fill="#FFFFFF"/>
+</g>
+<text font-family="Noto Sans KR" x="166" y="429.76" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start" lang="ko" letter-spacing="-0.2">사전</text>
+<g transform="translate(243 413) scale(1)">
+<path d="M 12 14.02C 13.64 14.02 15 12.66 15 11.02L 15 5.02C 15 3.33 13.64 2.02 12 2.02C 10.36 2.02 9 3.33 9 5.02L 9 11.02C 9 12.66 10.36 14.02 12 14.02ZM 11.02 5.02C 11.02 4.45 11.44 3.98 12 3.98C 12.56 3.98 12.98 4.45 12.98 5.02L 12.98 11.02C 12.98 11.53 12.56 12 12 12C 11.44 12 11.02 11.53 11.02 11.02ZM 17.91 11.02C 17.44 11.02 17.02 11.34 16.92 11.86C 16.5 14.2 14.48 15.98 12 15.98C 9.52 15.98 7.5 14.2 7.08 11.86C 6.98 11.34 6.56 11.02 6.09 11.02C 5.48 11.02 5.02 11.53 5.11 12.14C 5.58 15.14 7.97 17.48 11.02 17.91L 11.02 20.02C 11.02 20.53 11.44 21 12 21C 12.56 21 12.98 20.53 12.98 20.02L 12.98 17.91C 16.03 17.48 18.42 15.14 18.89 12.14C 19.03 11.53 18.52 11.02 17.91 11.02Z" fill="#FFFFFF"/>
+</g>
+<text font-family="Noto Sans KR" x="359" y="429.76" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="end" lang="ko" letter-spacing="-0.2">29/100</text>
+<text font-family="Noto Sans KR" x="16" y="482.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">AI 첨삭</text>
+<text font-family="Noto Sans KR" x="16" y="504.76" font-size="14" font-weight="400" fill="#4C4C4C" text-anchor="start" lang="ko" letter-spacing="-0.2">첨삭과 추천 표현을 생성해요.</text>
+<text font-family="Noto Sans KR" x="16" y="557.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">오프라인 AI 사용하기</text>
+<g transform="translate(166 542) scale(0.8333333333333334)">
+<path d="M 11.02 9L 12.98 9L 12.98 6.98L 11.02 6.98ZM 11.02 17.02L 12.98 17.02L 12.98 11.02L 11.02 11.02ZM 12 2.02C 6.47 2.02 2.02 6.47 2.02 12C 2.02 17.53 6.47 21.98 12 21.98C 17.53 21.98 21.98 17.53 21.98 12C 21.98 6.47 17.53 2.02 12 2.02ZM 12 20.02C 7.59 20.02 3.98 16.41 3.98 12C 3.98 7.59 7.59 3.98 12 3.98C 16.41 3.98 20.02 7.59 20.02 12C 20.02 16.41 16.41 20.02 12 20.02Z" fill="#1A1B1D"/>
+</g>
+<text font-family="Noto Sans KR" x="16" y="614.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">일기 공개</text>
+<rect x="318" y="473" width="52" height="32" rx="16" fill="#76B6FF"/>
+<circle cx="354" cy="489" r="12" fill="#0077FF"/>
+<rect x="318" y="537" width="52" height="32" rx="16" fill="#B2B2B2"/>
+<circle cx="333" cy="553" r="10" fill="#858585"/>
+<rect x="318" y="593" width="52" height="32" rx="16" fill="#B2B2B2"/>
+<circle cx="333" cy="609" r="10" fill="#858585"/>
+<text font-family="Noto Sans KR" x="195" y="767.08" font-size="12" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">10자 이상 작성해야 피드백을 요청할 수 있어요.</text>
+<rect x="16" y="788" width="175" height="40" rx="10" opacity="1" fill="#FFFFFF" stroke="#0077FF" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="103.5" y="813.44" font-size="16" font-weight="700" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">임시저장</text>
+<rect x="199" y="788" width="175" height="40" rx="10" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="286.5" y="813.44" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">피드백 요청하기</text>
+</g>
+</g>
+<rect class="rim" transform="translate(0 62)" width="389" height="843" x=".5" y=".5" rx="12" fill="none" stroke="#d8dadd"/>
+</g>
+</g>
+<g id="03 분석 진행" transform="translate(894 145) scale(1)">
+<rect width="390" height="1030" fill="#FFFFFF"/>
+<text font-family="Noto Sans KR" x="0" y="32.480000000000004" font-size="22" font-weight="700" fill="#0069E1" text-anchor="start" lang="ko" letter-spacing="-0.2">03</text>
+<text font-family="Noto Sans KR" x="47" y="31.16" font-size="24" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">분석 진행</text>
+<text font-family="Noto Sans KR" x="0" y="946.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">온라인 분석은 홈으로 이동해도 계속됩니다.</text>
+<text font-family="Noto Sans KR" x="0" y="972.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">분석이 끝나면 피드백 보러가기가 나타납니다.</text>
+<text font-family="Noto Sans KR" x="0" y="1014.1" font-size="15" font-weight="400" fill="#646971" text-anchor="start" lang="ko" letter-spacing="-0.2">/diary/processing</text>
+<text font-family="Noto Sans KR" x="389" y="1014.1" font-size="15" font-weight="700" fill="#0069E1" text-anchor="end" lang="ko" letter-spacing="-0.2">→  04  피드백</text>
+<g>
+<defs>
+<clipPath id="mask7">
+<rect x="0" y="62" width="390" height="844" rx="12"/>
+</clipPath>
+</defs>
+<g clip-path="url(#mask7)">
+<g transform="translate(0 62) scale(1)">
+<rect width="390" height="844" fill="#FFFFFF"/>
+<rect x="0" y="0" width="390" height="844" rx="0" opacity="1" fill="#F2F2F2" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="195" y="247.52" font-size="28" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">일기 분석 중...</text>
+<text font-family="Noto Sans KR" x="195" y="292.8" font-size="20" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">추천할 표현 찾는 중...</text>
+<rect x="34" y="334" width="322" height="150" rx="14" opacity="1" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1"/>
+<text x="195" y="373.08" font-size="12" font-weight="400" fill="#72787F" text-anchor="middle" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">す</text>
+<text x="195" y="412.16" font-size="24" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">過ごす</text>
+<text font-family="Noto Sans KR" x="195" y="454.44" font-size="16" font-weight="400" fill="#4C4C4C" text-anchor="middle" lang="ko" letter-spacing="-0.2">보내다, 지내다</text>
+<rect x="24" y="689" width="342" height="49" rx="10" opacity="1" fill="#0077FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="195" y="718.26" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">다른 화면에 계셔도 피드백이 진행됩니다</text>
+<rect x="24" y="764" width="342" height="42" rx="10" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="195" y="790.44" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">홈화면으로 돌아가기</text>
+</g>
+</g>
+<rect class="rim" transform="translate(0 62)" width="389" height="843" x=".5" y=".5" rx="12" fill="none" stroke="#d8dadd"/>
+</g>
+</g>
+<g id="04 피드백" transform="translate(1316 145) scale(1)">
+<rect width="390" height="1030" fill="#FFFFFF"/>
+<text font-family="Noto Sans KR" x="0" y="32.480000000000004" font-size="22" font-weight="700" fill="#0069E1" text-anchor="start" lang="ko" letter-spacing="-0.2">04</text>
+<text font-family="Noto Sans KR" x="47" y="31.16" font-size="24" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">피드백</text>
+<text font-family="Noto Sans KR" x="0" y="946.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">교정문과 원문을 번갈아 보며 바뀐 곳을 확인합니다.</text>
+<text font-family="Noto Sans KR" x="0" y="972.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">어색한 직역도 다듬고 자연스러운 문장은 건너뜁니다.</text>
+<text font-family="Noto Sans KR" x="0" y="1014.1" font-size="15" font-weight="400" fill="#646971" text-anchor="start" lang="ko" letter-spacing="-0.2">/diary/feedback</text>
+<text font-family="Noto Sans KR" x="389" y="1014.1" font-size="15" font-weight="700" fill="#0069E1" text-anchor="end" lang="ko" letter-spacing="-0.2">→  05  추천 표현</text>
+<g>
+<defs>
+<clipPath id="mask8">
+<rect x="0" y="62" width="390" height="844" rx="12"/>
+</clipPath>
+</defs>
+<g clip-path="url(#mask8)">
+<g transform="translate(0 62) scale(1)">
+<rect width="390" height="844" fill="#FFFFFF"/>
+<rect x="0" y="0" width="390" height="844" rx="0" opacity="1" fill="#F2F2F2" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="390" height="64" rx="0" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="195" y="37.8" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2"/>
+<text font-family="Noto Sans KR" x="16" y="37.8" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="start" lang="ko" letter-spacing="-0.2">12월 17일 목요일</text>
+<g transform="translate(295 20) scale(0.9166666666666666)">
+<path d="M 3 17.25L 3 21L 6.75 21L 17.81 9.94L 14.06 6.19ZM 20.72 7.03C 21.09 6.66 21.09 6 20.72 5.62L 18.38 3.28C 18 2.91 17.34 2.91 16.97 3.28L 15.14 5.11L 18.89 8.86Z" fill="#FFFFFF"/>
+</g>
+<g transform="translate(343 19) scale(1)">
+<path d="M 6 18.98C 6 20.11 6.89 21 8.02 21L 15.98 21C 17.11 21 18 20.11 18 18.98L 18 6.98L 6 6.98ZM 8.02 9L 15.98 9L 15.98 18.98L 8.02 18.98ZM 15.52 3.98L 14.48 3L 9.52 3L 8.48 3.98L 5.02 3.98L 5.02 6L 18.98 6L 18.98 3.98Z" fill="#FFFFFF"/>
+</g>
+<text font-family="Noto Sans KR" x="98" y="94.1" font-size="15" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">피드백</text>
+<text font-family="Noto Sans KR" x="292" y="94.1" font-size="15" font-weight="700" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">추천표현</text>
+<rect x="0" y="111" width="390" height="1" rx="0" opacity="1" fill="#E2E5E9" stroke="none" stroke-width="1"/>
+<rect x="0" y="110" width="195" height="2" rx="0" opacity="1" fill="#0077FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="106" y="143.42" font-size="13" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">후리가나</text>
+<rect x="80" y="158" width="52" height="32" rx="16" fill="#76B6FF"/>
+<circle cx="116" cy="174" r="12" fill="#0077FF"/>
+<text font-family="Noto Sans KR" x="195" y="143.42" font-size="13" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">교정된 일기</text>
+<rect x="169" y="158" width="52" height="32" rx="16" fill="#76B6FF"/>
+<circle cx="205" cy="174" r="12" fill="#0077FF"/>
+<text font-family="Noto Sans KR" x="284" y="143.42" font-size="13" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">일기 공개</text>
+<rect x="258" y="158" width="52" height="32" rx="16" fill="#B2B2B2"/>
+<circle cx="273" cy="174" r="10" fill="#858585"/>
+<rect x="16" y="211" width="358" height="115" rx="14" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="49" y="237.4" font-size="10" font-weight="400" fill="#72787F" text-anchor="middle" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">きょう</text>
+<text x="99" y="237.4" font-size="10" font-weight="400" fill="#72787F" text-anchor="middle" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">ともだち</text>
+<text x="149" y="237.4" font-size="10" font-weight="400" fill="#72787F" text-anchor="middle" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">こうえん</text>
+<text x="191" y="237.4" font-size="10" font-weight="400" fill="#72787F" text-anchor="middle" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">たの</text>
+<text x="241" y="237.4" font-size="10" font-weight="400" fill="#72787F" text-anchor="middle" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">じかん</text>
+<text x="274" y="237.4" font-size="10" font-weight="400" fill="#72787F" text-anchor="middle" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">す</text>
+<text textLength="234" lengthAdjust="spacingAndGlyphs" x="32" y="262.78" font-size="17" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">今日は友達と公園で楽しい時間を</text>
+<text textLength="50" lengthAdjust="spacingAndGlyphs" x="266" y="262.78" font-size="17" font-weight="700" fill="#F92C25" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">過ごし</text>
+<text x="316" y="262.78" font-size="17" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">た。</text>
+<text x="32" y="299.78" font-size="17" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">帰りにパンを買った。</text>
+<text font-family="Noto Sans KR" x="16" y="366.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">문법·표현 피드백 1개</text>
+<rect x="16" y="388" width="358" height="191" rx="14" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="32" y="426.46" font-size="19" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">楽しい時間を持った</text>
+<text textLength="112" lengthAdjust="spacingAndGlyphs" x="32" y="463.46" font-size="19" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">楽しい時間を</text>
+<text x="144" y="463.46" font-size="19" font-weight="700" fill="#F92C25" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">過ごした</text>
+<rect x="32" y="484" width="326" height="1" rx="0" opacity="1" fill="#E2E5E9" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="32" y="517.1" font-size="15" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">친구와 즐겁게 시간을 보냈다는 뜻으로는</text>
+<text font-family="Noto Sans KR" x="32" y="544.1" font-size="15" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">「時間を過ごす」가 더 자연스러워요.</text>
+<rect x="16" y="780" width="358" height="40" rx="10" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="195" y="805.44" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">홈화면으로 가기</text>
+</g>
+</g>
+<rect class="rim" transform="translate(0 62)" width="389" height="843" x=".5" y=".5" rx="12" fill="none" stroke="#d8dadd"/>
+</g>
+</g>
+<g id="05 추천 표현" transform="translate(1738 145) scale(1)">
+<rect width="390" height="1030" fill="#FFFFFF"/>
+<text font-family="Noto Sans KR" x="0" y="32.480000000000004" font-size="22" font-weight="700" fill="#0069E1" text-anchor="start" lang="ko" letter-spacing="-0.2">05</text>
+<text font-family="Noto Sans KR" x="47" y="31.16" font-size="24" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">추천 표현</text>
+<text font-family="Noto Sans KR" x="0" y="946.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">첫 등급을 기준으로 N2 → N3 → N1 → N4 → N5 순입니다.</text>
+<text font-family="Noto Sans KR" x="0" y="972.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">북마크한 표현은 단어장과 복습 목록에 들어갑니다.</text>
+<text font-family="Noto Sans KR" x="0" y="1014.1" font-size="15" font-weight="400" fill="#646971" text-anchor="start" lang="ko" letter-spacing="-0.2">피드백 · 탭</text>
+<text font-family="Noto Sans KR" x="389" y="1014.1" font-size="15" font-weight="700" fill="#0069E1" text-anchor="end" lang="ko" letter-spacing="-0.2">→  06  복습 카드</text>
+<g>
+<defs>
+<clipPath id="mask9">
+<rect x="0" y="62" width="390" height="844" rx="12"/>
+</clipPath>
+</defs>
+<g clip-path="url(#mask9)">
+<g transform="translate(0 62) scale(1)">
+<rect width="390" height="844" fill="#FFFFFF"/>
+<rect x="0" y="0" width="390" height="844" rx="0" opacity="1" fill="#F2F2F2" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="390" height="64" rx="0" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="195" y="37.8" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2"/>
+<text font-family="Noto Sans KR" x="16" y="37.8" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="start" lang="ko" letter-spacing="-0.2">12월 17일 목요일</text>
+<g transform="translate(295 20) scale(0.9166666666666666)">
+<path d="M 3 17.25L 3 21L 6.75 21L 17.81 9.94L 14.06 6.19ZM 20.72 7.03C 21.09 6.66 21.09 6 20.72 5.62L 18.38 3.28C 18 2.91 17.34 2.91 16.97 3.28L 15.14 5.11L 18.89 8.86Z" fill="#FFFFFF"/>
+</g>
+<g transform="translate(343 19) scale(1)">
+<path d="M 6 18.98C 6 20.11 6.89 21 8.02 21L 15.98 21C 17.11 21 18 20.11 18 18.98L 18 6.98L 6 6.98ZM 8.02 9L 15.98 9L 15.98 18.98L 8.02 18.98ZM 15.52 3.98L 14.48 3L 9.52 3L 8.48 3.98L 5.02 3.98L 5.02 6L 18.98 6L 18.98 3.98Z" fill="#FFFFFF"/>
+</g>
+<text font-family="Noto Sans KR" x="98" y="94.1" font-size="15" font-weight="700" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">피드백</text>
+<text font-family="Noto Sans KR" x="292" y="94.1" font-size="15" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">추천표현</text>
+<rect x="0" y="111" width="390" height="1" rx="0" opacity="1" fill="#E2E5E9" stroke="none" stroke-width="1"/>
+<rect x="195" y="110" width="195" height="2" rx="0" opacity="1" fill="#0077FF" stroke="none" stroke-width="1"/>
+<rect x="16" y="129" width="358" height="236" rx="14" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="32" y="152" width="48" height="26" rx="13" opacity="1" fill="#0077FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="56" y="169.08" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">문형</text>
+<rect x="86" y="152" width="40" height="26" rx="13" opacity="1" fill="#C7E2FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="106" y="169.08" font-size="12" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">N2</text>
+<g transform="translate(324 153) scale(1)">
+<path d="M 17.02 3L 6.98 3C 5.91 3 5.02 3.89 5.02 5.02L 5.02 21L 12 18L 18.98 21L 18.98 5.02C 18.98 3.89 18.09 3 17.02 3ZM 17.02 18L 12 15.8L 6.98 18L 6.98 5.02L 17.02 5.02Z" fill="#72787F"/>
+</g>
+<text x="32" y="221.8" font-size="20" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">〜に応じて</text>
+<text font-family="Noto Sans KR" x="32" y="249.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">~에 따라</text>
+<rect x="32" y="264" width="174" height="28" rx="5" opacity="1" fill="#F2F2F2" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="41" y="282.42" font-size="13" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">접속 형태  N + に応じて</text>
+<text x="32" y="322.44" font-size="16" font-weight="400" fill="#4C4C4C" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">天気に応じて予定を変えよう。</text>
+<text font-family="Noto Sans KR" x="32" y="346.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="start" lang="ko" letter-spacing="-0.2">날씨에 따라 일정을 바꾸자.</text>
+<g transform="translate(324 306) scale(0.9166666666666666)">
+<path d="M 7.41 8.58L 12 13.17L 16.59 8.58L 18 9.98L 12 15.98L 6 9.98Z" fill="#0077FF"/>
+</g>
+<rect x="16" y="377" width="358" height="205" rx="14" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="32" y="400" width="48" height="26" rx="13" opacity="1" fill="#0077FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="56" y="417.08" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">어휘</text>
+<rect x="86" y="400" width="40" height="26" rx="13" opacity="1" fill="#C7E2FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="106" y="417.08" font-size="12" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">N3</text>
+<g transform="translate(324 401) scale(1)">
+<path d="M 17.02 3L 6.98 3C 5.91 3 5.02 3.89 5.02 5.02L 5.02 21L 12 18L 18.98 21L 18.98 5.02C 18.98 3.89 18.09 3 17.02 3Z" fill="#0077FF"/>
+</g>
+<text x="34" y="448.4" font-size="10" font-weight="400" fill="#72787F" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">す</text>
+<text x="32" y="469.8" font-size="20" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">過ごす</text>
+<text font-family="Noto Sans KR" x="32" y="497.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">보내다, 지내다</text>
+<text x="32" y="534.44" font-size="16" font-weight="400" fill="#4C4C4C" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">友達と楽しい時間を過ごした。</text>
+<text font-family="Noto Sans KR" x="32" y="558.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="start" lang="ko" letter-spacing="-0.2">친구와 즐거운 시간을 보냈다.</text>
+<g transform="translate(324 518) scale(0.9166666666666666)">
+<path d="M 7.41 8.58L 12 13.17L 16.59 8.58L 18 9.98L 12 15.98L 6 9.98Z" fill="#0077FF"/>
+</g>
+<rect x="16" y="594" width="358" height="205" rx="14" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="32" y="617" width="48" height="26" rx="13" opacity="1" fill="#0077FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="56" y="634.08" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">어휘</text>
+<rect x="86" y="617" width="40" height="26" rx="13" opacity="1" fill="#C7E2FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="106" y="634.08" font-size="12" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">N4</text>
+<g transform="translate(324 618) scale(1)">
+<path d="M 17.02 3L 6.98 3C 5.91 3 5.02 3.89 5.02 5.02L 5.02 21L 12 18L 18.98 21L 18.98 5.02C 18.98 3.89 18.09 3 17.02 3ZM 17.02 18L 12 15.8L 6.98 18L 6.98 5.02L 17.02 5.02Z" fill="#72787F"/>
+</g>
+<text x="32" y="686.8" font-size="20" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">公園</text>
+<text font-family="Noto Sans KR" x="32" y="714.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">공원</text>
+<rect x="16" y="780" width="358" height="40" rx="10" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="195" y="805.44" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">홈화면으로 가기</text>
+</g>
+</g>
+<rect class="rim" transform="translate(0 62)" width="389" height="843" x=".5" y=".5" rx="12" fill="none" stroke="#d8dadd"/>
+</g>
+</g>
+<g id="06 복습 카드" transform="translate(2160 145) scale(1)">
+<rect width="390" height="1030" fill="#FFFFFF"/>
+<text font-family="Noto Sans KR" x="0" y="32.480000000000004" font-size="22" font-weight="700" fill="#0069E1" text-anchor="start" lang="ko" letter-spacing="-0.2">06</text>
+<text font-family="Noto Sans KR" x="47" y="31.16" font-size="24" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">복습 카드</text>
+<text font-family="Noto Sans KR" x="0" y="946.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">카드를 탭해 뜻과 예문을 확인합니다.</text>
+<text font-family="Noto Sans KR" x="0" y="972.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">기억한 정도를 고르면 다음 복습일이 정해집니다.</text>
+<text font-family="Noto Sans KR" x="0" y="1014.1" font-size="15" font-weight="400" fill="#646971" text-anchor="start" lang="ko" letter-spacing="-0.2">학습 · 카드</text>
+<text font-family="Noto Sans KR" x="389" y="1014.1" font-size="15" font-weight="700" fill="#0069E1" text-anchor="end" lang="ko" letter-spacing="-0.2">다음 복습일 예약</text>
+<g>
+<defs>
+<clipPath id="mask19">
+<rect x="0" y="62" width="390" height="844" rx="12"/>
+</clipPath>
+</defs>
+<g clip-path="url(#mask19)">
+<g transform="translate(0 62) scale(1)">
+<rect width="390" height="844" fill="#FFFFFF"/>
+<rect x="0" y="0" width="390" height="844" rx="0" opacity="1" fill="#F2F2F2" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="390" height="64" rx="0" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="195" y="37.8" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">학습</text>
+<text font-family="Noto Sans KR" x="16" y="102.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">미분류</text>
+<text font-family="Noto Sans KR" x="370" y="101.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="end" lang="ko" letter-spacing="-0.2">1 / 12 카드</text>
+<g transform="translate(218 128) scale(0.75)">
+<path d="M 14.06 9L 15 9.94L 5.91 18.98L 5.02 18.98L 5.02 18.09ZM 17.67 3C 17.39 3 17.16 3.09 16.97 3.28L 15.14 5.11L 18.89 8.86L 20.72 7.03C 21.09 6.66 21.09 6 20.72 5.62L 18.38 3.28C 18.19 3.09 17.91 3 17.67 3ZM 14.06 6.19L 3 17.25L 3 21L 6.75 21L 17.81 9.94Z" fill="#0077FF"/>
+</g>
+<text font-family="Noto Sans KR" x="241" y="141.76" font-size="14" font-weight="700" fill="#0077FF" text-anchor="start" lang="ko" letter-spacing="-0.2">내용 수정</text>
+<g transform="translate(314 128) scale(0.75)">
+<path d="M 20.02 6L 12 6L 9.98 3.98L 3.98 3.98C 2.91 3.98 2.02 4.92 2.02 6L 2.02 18C 2.02 19.08 2.91 20.02 3.98 20.02L 20.02 20.02C 21.09 20.02 21.98 19.08 21.98 18L 21.98 8.02C 21.98 6.89 21.09 6 20.02 6ZM 20.02 18L 3.98 18L 3.98 8.02L 20.02 8.02ZM 12 9L 10.59 10.41L 12.14 12L 8.02 12L 8.02 14.02L 12.14 14.02L 10.55 15.61L 12 17.02L 15.98 13.03Z" fill="#0077FF"/>
+</g>
+<text font-family="Noto Sans KR" x="338" y="141.76" font-size="14" font-weight="700" fill="#0077FF" text-anchor="start" lang="ko" letter-spacing="-0.2">이동</text>
+<rect x="16" y="167" width="358" height="468" rx="14" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="32" y="187" width="46" height="26" rx="13" opacity="1" fill="#C7E2FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="55" y="204.08" font-size="12" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">어휘</text>
+<rect x="84" y="187" width="40" height="26" rx="13" opacity="1" fill="#C7E2FF" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="104" y="204.08" font-size="12" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ko" letter-spacing="-0.2">N3</text>
+<text x="173" y="253.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="middle" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">す</text>
+<text x="195" y="287.52" font-size="28" font-weight="700" fill="#1A1B1D" text-anchor="middle" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">過ごす</text>
+<text font-family="Noto Sans KR" x="36" y="354.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">뜻</text>
+<text font-family="Noto Sans KR" x="36" y="384.44" font-size="16" font-weight="400" fill="#4C4C4C" text-anchor="start" lang="ko" letter-spacing="-0.2">보내다, 지내다</text>
+<text font-family="Noto Sans KR" x="36" y="437.44" font-size="16" font-weight="700" fill="#1A1B1D" text-anchor="start" lang="ko" letter-spacing="-0.2">예문</text>
+<g transform="translate(106.5 424.5) scale(0.625)">
+<path d="M 11.02 9L 12.98 9L 12.98 6.98L 11.02 6.98ZM 11.02 17.02L 12.98 17.02L 12.98 11.02L 11.02 11.02ZM 12 2.02C 6.47 2.02 2.02 6.47 2.02 12C 2.02 17.53 6.47 21.98 12 21.98C 17.53 21.98 21.98 17.53 21.98 12C 21.98 6.47 17.53 2.02 12 2.02ZM 12 20.02C 7.59 20.02 3.98 16.41 3.98 12C 3.98 7.59 7.59 3.98 12 3.98C 16.41 3.98 20.02 7.59 20.02 12C 20.02 16.41 16.41 20.02 12 20.02Z" fill="#72787F"/>
+</g>
+<text x="36" y="470.44" font-size="16" font-weight="400" fill="#1A1B1D" text-anchor="start" lang="ja" letter-spacing="-0.2" font-family="Noto Sans JP">友達と楽しい時間を過ごした。</text>
+<text font-family="Noto Sans KR" x="36" y="499.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="start" lang="ko" letter-spacing="-0.2">친구와 즐거운 시간을 보냈다.</text>
+<rect x="16" y="659" width="83" height="40" rx="10" opacity="1" fill="#FFFFFF" stroke="#0077FF" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="57.5" y="683.42" font-size="13" font-weight="700" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">다시</text>
+<text font-family="Noto Sans KR" x="57" y="722.08" font-size="12" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">1분</text>
+<rect x="107" y="659" width="83" height="40" rx="10" opacity="1" fill="#FFFFFF" stroke="#0077FF" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="148.5" y="683.42" font-size="13" font-weight="700" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">어려움</text>
+<text font-family="Noto Sans KR" x="148" y="722.08" font-size="12" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">6분</text>
+<rect x="198" y="659" width="83" height="40" rx="10" opacity="1" fill="#FFFFFF" stroke="#0077FF" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="239.5" y="683.42" font-size="13" font-weight="700" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">보통</text>
+<text font-family="Noto Sans KR" x="239" y="722.08" font-size="12" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">10분</text>
+<rect x="289" y="659" width="83" height="40" rx="10" opacity="1" fill="#1A1B1D" stroke="none" stroke-width="1"/>
+<text font-family="Noto Sans KR" x="330.5" y="683.42" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle" lang="ko" letter-spacing="-0.2">쉬움</text>
+<text font-family="Noto Sans KR" x="330" y="722.08" font-size="12" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">4일</text>
+<rect x="0" y="756" width="390" height="88" rx="0" opacity="1" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<g transform="translate(26 775) scale(1.0833333333333333)">
+<path d="M 9.98 20.02L 9.98 14.02L 14.02 14.02L 14.02 20.02L 18.98 20.02L 18.98 12L 21.98 12L 12 3L 2.02 12L 5.02 12L 5.02 20.02Z" fill="#72787F"/>
+</g>
+<text font-family="Noto Sans KR" x="39" y="822.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">홈</text>
+<g transform="translate(104 775) scale(1.0833333333333333)">
+<path d="M 18 2.02L 6 2.02C 4.92 2.02 3.98 2.91 3.98 3.98L 3.98 20.02C 3.98 21.09 4.92 21.98 6 21.98L 18 21.98C 19.08 21.98 20.02 21.09 20.02 20.02L 20.02 3.98C 20.02 2.91 19.08 2.02 18 2.02ZM 6 3.98L 11.02 3.98L 11.02 12L 8.48 10.5L 6 12Z" fill="#72787F"/>
+</g>
+<text font-family="Noto Sans KR" x="117" y="822.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">사전</text>
+<g transform="translate(182 775) scale(1.0833333333333333)">
+<path d="M 17.02 3L 6.98 3C 5.91 3 5.02 3.89 5.02 5.02L 5.02 21L 12 18L 18.98 21L 18.98 5.02C 18.98 3.89 18.09 3 17.02 3Z" fill="#72787F"/>
+</g>
+<text font-family="Noto Sans KR" x="195" y="822.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">단어장</text>
+<g transform="translate(260 775) scale(1.0833333333333333)">
+<path d="M 21 5.02C 19.88 4.64 18.66 4.5 17.48 4.5C 15.56 4.5 13.45 4.92 12 6C 10.55 4.92 8.44 4.5 6.52 4.5C 4.55 4.5 2.44 4.92 0.98 6L 0.98 20.67C 0.98 20.91 1.27 21.14 1.5 21.14C 1.59 21.14 1.64 21.09 1.73 21.09C 3.09 20.44 5.06 20.02 6.52 20.02C 8.44 20.02 10.55 20.39 12 21.52C 13.36 20.67 15.8 20.02 17.48 20.02C 19.17 20.02 20.86 20.3 22.27 21.05C 22.36 21.09 22.41 21.09 22.5 21.09C 22.73 21.09 23.02 20.86 23.02 20.58L 23.02 6C 22.41 5.53 21.75 5.25 21 5.02ZM 21 18.52C 19.92 18.14 18.7 18 17.48 18C 15.8 18 13.36 18.66 12 19.5L 12 8.02C 13.36 7.17 15.8 6.52 17.48 6.52C 18.7 6.52 19.92 6.66 21 6.98ZM 17.48 10.5C 18.38 10.5 19.22 10.59 20.02 10.78L 20.02 9.23C 19.22 9.09 18.38 9 17.48 9C 15.8 9 14.25 9.28 12.98 9.84L 12.98 11.48C 14.11 10.83 15.7 10.5 17.48 10.5ZM 12.98 12.47L 12.98 14.16C 14.11 13.5 15.7 13.17 17.48 13.17C 18.38 13.17 19.22 13.27 20.02 13.41L 20.02 11.91C 19.22 11.77 18.38 11.67 17.48 11.67C 15.8 11.67 14.25 11.95 12.98 12.47ZM 17.48 14.34C 15.8 14.34 14.25 14.62 12.98 15.14L 12.98 16.83C 14.11 16.17 15.7 15.84 17.48 15.84C 18.38 15.84 19.22 15.94 20.02 16.08L 20.02 14.58C 19.22 14.39 18.38 14.34 17.48 14.34Z" fill="#0077FF"/>
+</g>
+<text font-family="Noto Sans KR" x="273" y="822.76" font-size="14" font-weight="700" fill="#0077FF" text-anchor="middle" lang="ko" letter-spacing="-0.2">학습</text>
+<g transform="translate(338 775) scale(1.0833333333333333)">
+<path d="M 12 12C 14.2 12 15.98 10.22 15.98 8.02C 15.98 5.81 14.2 3.98 12 3.98C 9.8 3.98 8.02 5.81 8.02 8.02C 8.02 10.22 9.8 12 12 12ZM 12 14.02C 9.33 14.02 3.98 15.33 3.98 18L 3.98 20.02L 20.02 20.02L 20.02 18C 20.02 15.33 14.67 14.02 12 14.02Z" fill="#72787F"/>
+</g>
+<text font-family="Noto Sans KR" x="351" y="822.76" font-size="14" font-weight="400" fill="#72787F" text-anchor="middle" lang="ko" letter-spacing="-0.2">마이</text>
+</g>
+</g>
+<rect class="rim" transform="translate(0 62)" width="389" height="843" x=".5" y=".5" rx="12" fill="none" stroke="#d8dadd"/>
+</g>
+</g>
+</svg>
