@@ -55,8 +55,7 @@ lib/l10n/
    - feature 이름을 prefix로 사용
    - 예: `home_today_topic`, `home_diary_body` 등
 
-4. `arb_merger`가 자동으로 모든 arb 파일을 병합합니다
-   - `make l10n` 또는 `dart run arb_merger` 실행
+4. `make l10n`으로 언어별 파일을 합치고 Dart 코드를 생성합니다.
 
 ## 사용 예시
 
@@ -77,4 +76,4 @@ context.l10n.home_ai_feedback
 
 - 각 언어별로 동일한 키를 모두 정의해야 합니다
 - 키 이름은 `snake_case`를 사용하며, feature 이름을 prefix로 사용합니다
-- `arb_merger` 실행 후 `flutter gen-l10n`을 실행하여 코드를 생성합니다
+- `tool/merge_l10n.dart`가 언어 폴더와 `@@locale`의 일치 여부와 중복 키를 검사합니다. 각 언어 폴더 안의 원본만 수정하세요.

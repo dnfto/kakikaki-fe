@@ -47,7 +47,6 @@ dependencies:
   path: ^1.9.1
   path_parsing: ^1.1.0
   android_intent_plus: ^5.0.2
-  arb_merger: ^0.0.2
   shared_preferences: ^2.2.2
   flutter_dotenv: ^5.2.1
   flutter_launcher_icons: ^0.14.3
@@ -79,10 +78,6 @@ dev_dependencies:
   hive_generator: any
   go_router_builder: ^2.7.1
   flutter_lints: ^5.0.0
-
-arb_merger:
-  supported_locales: ["en", "ko", "ja"]
-  input_filepath: "lib/l10n"
 
 flutter_launcher_icons:
   android: true

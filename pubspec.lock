@@ -81,14 +81,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.5"
-  arb_merger:
-    dependency: "direct main"
-    description:
-      name: arb_merger
-      sha256: "3e22c65264d26f800bcc635a36eb4d1e685d89e9d8ed107bee3a811b03ba5b18"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.2"
   archive:
     dependency: transitive
     description:

@@ -73,7 +73,7 @@ analyze:
 
 # 초기화 (tool/init.dart 사용)
 init:
-	$(DART) run tool/init.dart
+	$(DART) tool/init.dart
 
 splash:
 	@echo "Splash 이미지 생성 중..."
@@ -173,7 +173,7 @@ clean-all:
 ################################################################################
 l10n:
 	@echo "다국어 지원 파일 생성 중..."
-	$(DART) run arb_merger
+	$(DART) tool/merge_l10n.dart
 	$(FLUTTER) gen-l10n
 	@echo "다국어 파일 생성 완료!"
 
