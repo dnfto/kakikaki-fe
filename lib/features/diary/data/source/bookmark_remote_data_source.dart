@@ -16,73 +16,35 @@ class BookmarkRemoteDataSource {
     final client = SupabaseUtils.getClientOrNull();
     if (client == null || recommendations.isEmpty) return <int>{};
 
-    final wordToIndices = <String, List<int>>{};
-    final grammarToIndices = <String, List<int>>{};
-
-    for (int i = 0; i < recommendations.length; i++) {
-      final item = recommendations[i];
-      if (item.type == 'word') {
-        wordToIndices.putIfAbsent(item.word, () => <int>[]).add(i);
-      } else {
-        grammarToIndices.putIfAbsent(item.word, () => <int>[]).add(i);
-      }
+    // A bookmark belongs to the user across diaries. Filter the joined
+    // catalog by label so no separate label-to-ID round trip is needed.
+    Future<Set<String>> savedLabels(String type) async {
+      final labels = recommendations
+          .where((item) => item.type == type)
+          .map((item) => item.word)
+          .toSet();
+      if (labels.isEmpty) return {};
+      final table = type == 'word' ? 'vocabulary' : 'grammar';
+      final field = type == 'word' ? 'word' : 'title';
+      final rows = await client
+          .from('user_recommendations')
+          .select('$table!inner($field)')
+          .eq('user_id', userId)
+          .eq('item_type', type)
+          .eq('is_bookmarked', true)
+          .inFilter('$table.$field', labels.toList());
+      return {
+        for (final row in rows)
+          if (row[table]?[field] case final String label) label,
+      };
     }
 
-    final uniqueWords = wordToIndices.keys.toList();
-    final uniqueTitles = grammarToIndices.keys.toList();
-
-    // [Guideline 4] 순차적으로 5번 기다리던 DB 조회를 Future.wait으로 병렬 처리! (속도 5배 향상)
-    final catalog = await Future.wait([
-      uniqueWords.isNotEmpty
-          ? client
-              .from('vocabulary')
-              .select('id, word')
-              .inFilter('word', uniqueWords)
-          : Future.value([]),
-      uniqueTitles.isNotEmpty
-          ? client
-              .from('grammar')
-              .select('id, title')
-              .inFilter('title', uniqueTitles)
-          : Future.value([]),
-    ]);
-    final wordIdByWord = {
-      for (final row in catalog[0]) row['word'].toString(): row['id'] as int,
+    final (words, grammar) =
+        await (savedLabels('word'), savedLabels('grammar')).wait;
+    return {
+      for (final (index, item) in recommendations.indexed)
+        if ((item.type == 'word' ? words : grammar).contains(item.word)) index,
     };
-    final grammarIdByTitle = {
-      for (final row in catalog[1]) row['title'].toString(): row['id'] as int,
-    };
-    final saved = await Future.wait([
-      wordIdByWord.isEmpty
-          ? Future.value([])
-          : client
-              .from('user_recommendations')
-              .select('word_id')
-              .eq('user_id', userId)
-              .eq('item_type', 'word')
-              .eq('is_bookmarked', true)
-              .inFilter('word_id', wordIdByWord.values.toList()),
-      grammarIdByTitle.isEmpty
-          ? Future.value([])
-          : client
-              .from('user_recommendations')
-              .select('grammar_id')
-              .eq('user_id', userId)
-              .eq('item_type', 'grammar')
-              .eq('is_bookmarked', true)
-              .inFilter('grammar_id', grammarIdByTitle.values.toList()),
-    ]);
-    final savedWordIds = saved[0].map((row) => row['word_id']).toSet();
-    final savedGrammarIds = saved[1].map((row) => row['grammar_id']).toSet();
-    final bookmarkedIndices = <int>{
-      for (final entry in wordIdByWord.entries)
-        if (savedWordIds.contains(entry.value)) ...wordToIndices[entry.key]!,
-      for (final entry in grammarIdByTitle.entries)
-        if (savedGrammarIds.contains(entry.value))
-          ...grammarToIndices[entry.key]!,
-    };
-
-    return bookmarkedIndices;
   }
 
   /// 추천 표현 북마크 토글

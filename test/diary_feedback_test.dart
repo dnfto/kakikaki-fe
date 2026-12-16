@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:kakikaki/core/domain/model/jlpt_level.dart';
 import 'package:kakikaki/core/utils/supabase_utils.dart';
 import 'package:kakikaki/features/diary/data/repository/diary_recommendation_repository_impl.dart';
+import 'package:kakikaki/features/diary/data/source/bookmark_remote_data_source.dart';
 import 'package:kakikaki/features/diary/data/source/diary_recommendation_remote_data_source.dart';
 import 'package:kakikaki/features/diary/data/source/diary_remote_data_source.dart';
 import 'package:kakikaki/features/diary/data/source/local_diary_ai.dart';
@@ -70,7 +71,7 @@ void main() {
     expect(result.correctedText, input);
     expect(result.contentFurigana, '[日記] [今日](きょう)は学校で本を読む。');
     expect(result.correctedContentFurigana, '[日記] [今日](きょう)は学校で本を[読](よ)む。');
-    expect(result.spellingFeedback.single.reason, '本을 읽다');
+    expect(result.spellingFeedback, isEmpty);
   });
 
   test('limits count supplementary kanji as single characters', () {
@@ -546,7 +547,95 @@ End.
     );
   });
 
-  test('offline feedback ranks N2, N3, N1, N4, then N5', () async {
+  test('mixed recommendations use one read and two parallel bookmark reads',
+      () async {
+    final requests = <Uri>[];
+    final supabase = await Supabase.initialize(
+      url: 'https://example.test',
+      publishableKey: 'test-key',
+      authOptions: const FlutterAuthClientOptions(
+        autoRefreshToken: false,
+        detectSessionInUri: false,
+        localStorage: EmptyLocalStorage(),
+      ),
+      httpClient: MockClient((request) async {
+        requests.add(request.url);
+        final query = request.url.queryParameters;
+        if (query.containsKey('is_bookmarked')) {
+          final saved = query['item_type'] == 'eq.word';
+          return http.Response(
+            saved ? '[{"vocabulary":{"word":"車"}}]' : '[]',
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+            request: request,
+          );
+        }
+        return http.Response(
+          jsonEncode([
+            {
+              'word_id': 1,
+              'vocabulary': {
+                'word': '車',
+                'level': ['N5']
+              }
+            },
+            {
+              'grammar_id': 2,
+              'grammar': {'title': '〜に応じて', 'level': 'N2'}
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+          request: request,
+        );
+      }),
+    );
+    addTearDown(() async {
+      SupabaseUtils.isInitialized = false;
+      await supabase.dispose();
+    });
+    final results = await DiaryRecommendationRepositoryImpl(
+      DiaryRecommendationRemoteDataSource(),
+    ).fetchRecommendationsByDiaryId(diaryId: 'diary');
+    expect(requests.single.path, '/rest/v1/user_recommendations');
+    expect(requests.single.queryParameters['diary_id'], 'eq.diary');
+    final fields = requests.single.queryParameters['select'];
+    expect(fields, contains('vocabulary('));
+    expect(fields, contains('grammar('));
+    expect(results.map((item) => item.word), ['〜に応じて', '車']);
+    final bookmarks = BookmarkRemoteDataSource();
+    requests.clear();
+    expect(
+        await bookmarks.fetchBookmarkedIndices(
+          diaryId: 'diary',
+          userId: 'owner',
+          recommendations: [...results, results.last],
+        ),
+        {1, 2});
+    expect(requests, hasLength(2));
+    for (final uri in requests) {
+      expect(uri.path, '/rest/v1/user_recommendations');
+      final params = uri.queryParameters;
+      expect(params['user_id'], 'eq.owner');
+      expect(params['is_bookmarked'], 'eq.true');
+      final word = params['item_type'] == 'eq.word';
+      expect(params['select'],
+          word ? 'vocabulary!inner(word)' : 'grammar!inner(title)');
+      expect(params[word ? 'vocabulary.word' : 'grammar.title'],
+          contains(word ? '車' : '〜に応じて'));
+    }
+    requests.clear();
+    expect(
+        await bookmarks.fetchBookmarkedIndices(
+          diaryId: 'diary',
+          userId: 'owner',
+          recommendations: [results.last],
+        ),
+        {0});
+    expect(requests, hasLength(1));
+  });
+
+  test('online and offline feedback rank N2, N3, N1, N4, then N5', () async {
     final diaryRepository = _DiaryRepository();
     diaryRepository.diary = diaryRepository.diary.copyWith(
       feedbackStatus: 'completed',
@@ -578,7 +667,7 @@ End.
     final online = await getFeedback('diary');
     expect(
       online.result?.recommendations.map((item) => item.word),
-      ['偶然', 'きっかけ', '友達', '機会', '話題', '〜を機に', '〜てから'],
+      ['きっかけ', '偶然', '機会', '〜を機に', '〜てから', '友達', '話題'],
     );
   });
 
@@ -626,7 +715,7 @@ End.
     var calls = 0;
     final supabase = await Supabase.initialize(
       url: 'https://example.test',
-      anonKey: 'test-key',
+      publishableKey: 'test-key',
       authOptions: const FlutterAuthClientOptions(
         autoRefreshToken: false,
         detectSessionInUri: false,
@@ -687,7 +776,7 @@ End.
     var structuredAvailable = true;
     final supabase = await Supabase.initialize(
       url: 'https://example.test',
-      anonKey: 'test-key',
+      publishableKey: 'test-key',
       authOptions: const FlutterAuthClientOptions(
         autoRefreshToken: false,
         detectSessionInUri: false,
@@ -811,7 +900,7 @@ class _RecommendationData extends Fake
   }
 
   @override
-  Future<DiaryRecommendationRawData> fetchRecommendations(
+  Future<List<Map<String, dynamic>>> fetchRecommendations(
       String diaryId) async {
     const words = <int, Map<String, dynamic>>{
       1: {
@@ -820,11 +909,11 @@ class _RecommendationData extends Fake
       },
       2: {
         'word': 'きっかけ',
-        'level': ['ETC', 'N2']
+        'level': ['N2', 'N5']
       },
       3: {
         'word': '友達',
-        'level': ['N5']
+        'level': ['N5', 'N2']
       },
       4: {
         'word': '機会',
@@ -832,29 +921,19 @@ class _RecommendationData extends Fake
       },
       5: {
         'word': '話題',
-        'level': ['ETC']
+        'level': ['ETC', 'N2']
       },
     };
     const grammar = <int, Map<String, dynamic>>{
       1: {'title': '〜を機に', 'level': 'N1'},
       2: {'title': '〜てから', 'level': 'N4'},
     };
-    if (missing) {
-      return DiaryRecommendationRawData(
-        uniqueRows: [
-          {'word_id': repairs == 0 ? 5 : 3}
-        ],
-        vocabularyById: words,
-        grammarById: grammar,
-      );
-    }
-    return DiaryRecommendationRawData(
-      uniqueRows: [
-        for (final id in words.keys) {'word_id': id},
-        for (final id in grammar.keys) {'grammar_id': id},
-      ],
-      vocabularyById: words,
-      grammarById: grammar,
-    );
+    final wordIds = missing ? [repairs == 0 ? 5 : 3] : words.keys;
+    return [
+      for (final id in wordIds) {'word_id': id, 'vocabulary': words[id]},
+      if (!missing)
+        for (final id in grammar.keys)
+          {'grammar_id': id, 'grammar': grammar[id]},
+    ];
   }
 }

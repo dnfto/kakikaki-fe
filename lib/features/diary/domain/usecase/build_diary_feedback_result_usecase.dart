@@ -49,7 +49,7 @@ class BuildDiaryFeedbackResultUseCase {
         final to = note['corrected']?.toString() ?? '';
         final before = clean(from);
         final after = clean(to);
-        if (from != to && before == after) continue;
+        if (before.trim() == after.trim()) continue;
         spellings.add(SpellingFeedbackItem(
           original: before,
           corrected: after,

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
+import 'package:kakikaki/features/diary/data/mapper/diary_recommendation_mapper.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_recommendation_language.dart';
 
 void main() {
@@ -23,9 +23,30 @@ void main() {
     expect(diaryExamples(examples, 'en'), examples);
     expect(diaryExamples(examples, 'ja'), examples);
   });
+  test(
+      'joined recommendations deduplicate within each type and ignore missing rows',
+      () {
+    final rows = mapDiaryRecommendations([
+      {'word_id': 1, 'vocabulary': null},
+      {
+        'word_id': 1,
+        'vocabulary': <String, dynamic>{'word': '機会'}
+      },
+      {
+        'word_id': 1,
+        'vocabulary': <String, dynamic>{'word': '機会'}
+      },
+      {
+        'grammar_id': 1,
+        'grammar': <String, dynamic>{'title': '〜ながら'}
+      },
+    ], languageCode: 'ko');
+    expect(rows.map((item) => item.word), ['機会', '〜ながら']);
+  });
+
   test('joined grammar uses selected meaning and example', () {
     const raw = {
-      'item_type': 'grammar',
+      'grammar_id': 1,
       'grammar': {
         'title': '〜から',
         'meaning': {'ko': '부터', 'en': 'from'},
@@ -35,13 +56,13 @@ void main() {
         ]
       }
     };
-    final item =
-        DiaryRecommendationItem.fromJoinedData(raw, languageCode: 'en');
+    final item = mapDiaryRecommendations([raw], languageCode: 'en').single;
     expect(item.meaningTranslated, 'from');
     expect(item.exampleJp, '今日から');
     expect(item.exampleEn, 'from today');
     expect(
-        DiaryRecommendationItem.fromJoinedData(raw, languageCode: 'ja')
+        mapDiaryRecommendations([raw], languageCode: 'ja')
+            .single
             .meaningTranslated,
         '');
   });

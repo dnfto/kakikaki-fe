@@ -1,12 +1,11 @@
 import 'package:injectable/injectable.dart';
 import 'package:kakikaki/app/bloc/global_bloc.dart';
 import 'package:kakikaki/core/config/injector.dart';
-import 'package:kakikaki/core/domain/model/jlpt_level.dart';
-import 'package:kakikaki/core/domain/model/part_of_speech.dart';
 import 'package:kakikaki/core/network/base_repository.dart';
+import 'package:kakikaki/features/diary/data/mapper/diary_recommendation_mapper.dart';
 import 'package:kakikaki/features/diary/data/source/diary_recommendation_remote_data_source.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_recommendation_item.dart';
-import 'package:kakikaki/features/diary/domain/model/diary_recommendation_language.dart';
+import 'package:kakikaki/features/diary/domain/model/diary_recommendation_order.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_recommendation_repository.dart';
 
 @Injectable(as: DiaryRecommendationRepository)
@@ -22,113 +21,23 @@ class DiaryRecommendationRepositoryImpl extends BaseRepository
     required String diaryId,
     bool forOfflineFeedback = false,
   }) async {
-    final raw = await _dataSource.fetchRecommendations(diaryId);
-    final recommendations = _readRecommendations(raw, forOfflineFeedback);
-    if (forOfflineFeedback &&
-        recommendations.isEmpty &&
-        await _dataSource.fillMissingOfflineRecommendations(diaryId)) {
-      return _readRecommendations(
-        await _dataSource.fetchRecommendations(diaryId),
-        forOfflineFeedback,
+    Future<List<DiaryRecommendationItem>> load() async {
+      final rows = await _dataSource.fetchRecommendations(diaryId);
+      final languageCode = getIt.isRegistered<GlobalBloc>()
+          ? getIt<GlobalBloc>().state.languageCode
+          : 'ko';
+      return orderDiaryRecommendations(
+        mapDiaryRecommendations(rows, languageCode: languageCode),
+        forOfflineFeedback: forOfflineFeedback,
       );
     }
-    return recommendations;
+
+    final items = await load();
+    if (forOfflineFeedback &&
+        items.isEmpty &&
+        await _dataSource.fillMissingOfflineRecommendations(diaryId)) {
+      return load();
+    }
+    return items;
   }
-
-  List<DiaryRecommendationItem> _readRecommendations(
-    DiaryRecommendationRawData raw,
-    bool forOfflineFeedback,
-  ) {
-    final code = getIt.isRegistered<GlobalBloc>()
-        ? getIt<GlobalBloc>().state.languageCode
-        : 'ko';
-    final recommendations = raw.uniqueRows
-        .map((rec) {
-          final wordId = rec['word_id'] as int?;
-          final grammarId = rec['grammar_id'] as int?;
-
-          if (wordId != null && raw.vocabularyById.containsKey(wordId)) {
-            final item = raw.vocabularyById[wordId]!;
-            final level = _recommendationLevel(
-              (item['level'] as List? ?? [])
-                  .map((value) => JLPTLevel.fromString(value.toString())),
-              forOfflineFeedback,
-            );
-            if (level == null) return null;
-            final posList =
-                (item['pos'] as List?)?.map((e) => e.toString()).toList() ?? [];
-            final examples = diaryExamples(item['examples'], code);
-            final firstExample =
-                examples.firstOrNull ?? const <String, dynamic>{};
-            return DiaryRecommendationItem(
-              type: 'word',
-              word: (item['word'] ?? '').toString(),
-              reading: (item['reading'] ?? '').toString(),
-              ruby: (item['ruby'] as String?)?.isNotEmpty == true
-                  ? item['ruby'] as String?
-                  : null,
-              pos: PartOfSpeech.fromString(
-                  posList.isNotEmpty ? posList.first : ''),
-              meaningTranslated: diaryTranslation(item['meanings'], code),
-              connection: '',
-              exampleJp: (firstExample['jp'] ?? '').toString(),
-              exampleTranslated: (firstExample['ko'] ?? '').toString(),
-              exampleEn: (firstExample['en'] ?? '').toString(),
-              examples: examples,
-              level: level,
-            );
-          } else if (grammarId != null &&
-              raw.grammarById.containsKey(grammarId)) {
-            final item = raw.grammarById[grammarId]!;
-            final level = _recommendationLevel(
-              [JLPTLevel.fromString((item['level'] ?? '').toString())],
-              forOfflineFeedback,
-            );
-            if (level == null) return null;
-            final examples = diaryExamples(item['examples'], code);
-            final firstExample =
-                examples.firstOrNull ?? const <String, dynamic>{};
-            return DiaryRecommendationItem(
-              type: 'grammar',
-              word: (item['title'] ?? '').toString(),
-              reading: (item['reading'] ?? '').toString(),
-              ruby: (item['ruby'] as String?)?.isNotEmpty == true
-                  ? item['ruby'] as String?
-                  : null,
-              pos: PartOfSpeech.etc,
-              meaningTranslated: diaryTranslation(item['meaning'], code),
-              connection: (item['connection'] ?? '').toString(),
-              exampleJp: (firstExample['jp'] ?? '').toString(),
-              exampleTranslated: (firstExample['ko'] ?? '').toString(),
-              exampleEn: (firstExample['en'] ?? '').toString(),
-              examples: examples,
-              level: level,
-            );
-          }
-          return null; // 파싱 실패한 항목은 버림
-        })
-        .whereType<DiaryRecommendationItem>()
-        .toList();
-    if (!forOfflineFeedback) return recommendations;
-    return [
-      for (final level in _offlineLevelPriority)
-        ...recommendations.where((item) => item.level == level),
-    ];
-  }
-}
-
-const _offlineLevelPriority = [
-  JLPTLevel.n2,
-  JLPTLevel.n3,
-  JLPTLevel.n1,
-  JLPTLevel.n4,
-  JLPTLevel.n5,
-];
-
-JLPTLevel? _recommendationLevel(
-  Iterable<JLPTLevel> levels,
-  bool forOfflineFeedback,
-) {
-  if (!forOfflineFeedback) return levels.firstOrNull ?? JLPTLevel.etc;
-  return _offlineLevelPriority.where(levels.contains).firstOrNull;
 }

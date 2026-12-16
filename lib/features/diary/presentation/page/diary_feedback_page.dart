@@ -13,9 +13,9 @@ import 'package:kakikaki/core/config/injector.dart';
 import 'package:kakikaki/core/extension/extension.dart';
 import 'package:kakikaki/core/utils/weekday_utils.dart';
 import 'package:kakikaki/features/diary/domain/model/diary_flow_models.dart';
-import 'package:kakikaki/features/diary/domain/model/diary_recommendation_language.dart';
 import 'package:kakikaki/features/diary/domain/repository/diary_repository.dart';
 import 'package:kakikaki/features/diary/presentation/bloc/feedback/diary_feedback_bloc.dart';
+import 'package:kakikaki/features/diary/presentation/widgets/diary_recommendation_card.dart';
 import 'package:kakikaki/features/diary/presentation/widgets/ruby_text_with_highlights.dart';
 
 class DiaryFeedbackPage extends StatefulWidget {
@@ -446,7 +446,7 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
                 ),
                 const SizedBox(height: 20),
                 Text(
-                    _isFailed
+                    spellings.isEmpty || _isFailed
                         ? context.l10n.diary_feedback_grammar_title
                         : context.l10n
                             .diary_feedback_grammar_count(spellings.length),
@@ -512,10 +512,8 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
   }
 
   Widget _buildRecommendationTab(DiaryFeedbackState state) {
-    final languageCode = Localizations.localeOf(context).languageCode;
     final recommendations = widget.result.recommendations;
 
-    // 💡 변경: Column과 Expanded를 제거하고 순수 ListView만 반환합니다.
     return ListView(
       controller: _recommendationScrollController,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
@@ -523,126 +521,26 @@ class _DiaryFeedbackPageState extends BaseScaffoldPageState<DiaryFeedbackPage,
         ...recommendations.asMap().entries.map((entry) {
           final index = entry.key;
           final item = entry.value;
-          final examples = diaryExamples(item.examples, languageCode);
-          final first = examples.firstOrNull;
-          final exampleJp =
-              first == null ? item.exampleJp : (first['jp'] ?? '').toString();
-          final translated = first == null
-              ? diaryTranslation(
-                  {'ko': item.exampleTranslated, 'en': item.exampleEn},
-                  languageCode)
-              : diaryTranslation(first, languageCode);
           final exampleKey = (item.type, item.word, item.reading);
-          final examplesExpanded = _expandedExamples.contains(exampleKey);
-          final isBookmarked = state.bookmarkedIndices.contains(index);
-          return Container(
+          final expanded = _expandedExamples.contains(exampleKey);
+          return DiaryRecommendationCard(
             key: ValueKey('diary_feedback_rec_${widget.result.diaryId}_$index'),
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-                color: Palette.white, borderRadius: BorderRadius.circular(14)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CommonChip(
-                        label: item.type == 'grammar'
-                            ? context.l10n.diary_feedback_chip_grammar
-                            : context.l10n.diary_feedback_chip_vocabulary,
-                        labelColor: context.palette.onPrimary,
-                        backgroundColor: context.palette.primary),
-                    const SizedBox(width: 6),
-                    CommonChip(label: item.level.nameString),
-                    const Spacer(),
-                    IconButton(
-                      icon: Icon(
-                          isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                          color: isBookmarked
-                              ? context.palette.primary
-                              : Palette.gray50),
-                      onPressed: () => bloc.add(
-                          DiaryFeedbackEvent.bookmarkToggled(
-                              index: index,
-                              item: item,
-                              diaryId: widget.result.diaryId,
-                              shared: widget.readOnly)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                RubyText(
-                    text: (item.ruby != null && item.ruby!.isNotEmpty)
-                        ? item.ruby!
-                        : item.word,
-                    baseStyle: context.h4_700Style.copyWith(height: 1.2)),
-                if (item.meaningTranslated.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  RubyText(
-                      text: item.meaningTranslated,
-                      baseStyle: context.h6_600Style),
-                ],
-                const SizedBox(height: 8),
-                if (item.type == 'grammar' && item.connection.isNotEmpty) ...[
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                        color: Palette.gray10, borderRadius: Dimens.tagRadius),
-                    child: Text(
-                        context.l10n
-                            .diary_feedback_connection_format(item.connection),
-                        style: context.h7_600Style),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                if (exampleJp.isNotEmpty || examples.length > 1)
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(
-                        child: RubyText(
-                            text: exampleJp,
-                            baseStyle: context.h6_400Style
-                                .copyWith(color: Palette.gray70))),
-                    if (examples.length > 1)
-                      IconButton(
-                        tooltip: context.l10n.study_card_other_examples_title,
-                        isSelected: examplesExpanded,
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                        selectedIcon:
-                            const Icon(Icons.keyboard_arrow_up_rounded),
-                        color: context.palette.primary,
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        onPressed: () => setState(() {
-                          if (examplesExpanded) {
-                            _expandedExamples.remove(exampleKey);
-                          } else {
-                            _expandedExamples.add(exampleKey);
-                          }
-                        }),
-                      ),
-                  ]),
-                if (languageCode != 'ja' && translated.isNotEmpty)
-                  Text(translated,
-                      style:
-                          context.h7_400Style.copyWith(color: Palette.gray60)),
-                if (examplesExpanded) ...[
-                  for (final ex in examples.skip(1))
-                    Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              RubyText(
-                                  text: (ex['jp'] ?? '').toString(),
-                                  baseStyle: context.h6_400Style),
-                              if (languageCode != 'ja' &&
-                                  diaryTranslation(ex, languageCode).isNotEmpty)
-                                Text(diaryTranslation(ex, languageCode))
-                            ])),
-                ],
-              ],
-            ),
+            item: item,
+            isBookmarked: state.bookmarkedIndices.contains(index),
+            examplesExpanded: expanded,
+            onBookmark: () => bloc.add(DiaryFeedbackEvent.bookmarkToggled(
+              index: index,
+              item: item,
+              diaryId: widget.result.diaryId,
+              shared: widget.readOnly,
+            )),
+            onToggleExamples: () => setState(() {
+              if (expanded) {
+                _expandedExamples.remove(exampleKey);
+              } else {
+                _expandedExamples.add(exampleKey);
+              }
+            }),
           );
         }),
         if (!commonState.isLoading &&
